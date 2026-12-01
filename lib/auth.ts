@@ -1,0 +1,49 @@
+import crypto from 'node:crypto';
+import { cache } from 'react';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { get, run } from './db';
+
+export type User = { id: number; username: string; location: string | null; public: number };
+const COOKIE = 'g164_sid';
+
+export function hashPass(p: string) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return `${salt}:${crypto.scryptSync(p, salt, 32).toString('hex')}`;
+}
+export function verifyPass(p: string, stored: string) {
+  const [salt, hash] = stored.split(':');
+  if (!salt || !hash) return false;
+  const a = crypto.scryptSync(p, salt, 32);
+  const b = Buffer.from(hash, 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+export const currentUser = cache(async (): Promise<User | null> => {
+  const token = (await cookies()).get(COOKIE)?.value;
+  if (!token) return null;
+  return (
+    get<User>(
+      `SELECT u.id, u.username, u.location, u.public FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?`,
+      token,
+    ) ?? null
+  );
+});
+
+export async function requireUser(next = '/garaje'): Promise<User> {
+  const u = await currentUser();
+  if (!u) redirect(`/login?next=${encodeURIComponent(next)}`);
+  return u;
+}
+
+export async function startSession(userId: number) {
+  const token = crypto.randomBytes(32).toString('hex');
+  run('INSERT INTO sessions (token, user_id) VALUES (?, ?)', token, userId);
+  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 60 });
+}
+export async function endSession() {
+  const jar = await cookies();
+  const token = jar.get(COOKIE)?.value;
+  if (token) run('DELETE FROM sessions WHERE token = ?', token);
+  jar.delete(COOKIE);
+}

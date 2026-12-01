@@ -1,0 +1,92 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { cutoutOf } from './cutout';
+
+const COLORS: [RegExp, string][] = [
+  [/gold|oro/i, '#c9a227'], [/orange|papaya|naranja/i, '#f2731d'], [/red|rojo|plum/i, '#c9302c'],
+  [/pink|rosa|magenta/i, '#e2569c'], [/purple|violet/i, '#7b4bb8'], [/aqua|teal|turquoise/i, '#1fa3a3'],
+  [/blue|azul/i, '#2463c9'], [/green|lime|verde/i, '#3f9b46'], [/yellow|amarillo/i, '#e8c41c'],
+  [/black|negro/i, '#26282c'], [/white|pearl|blanco/i, '#e9e9e4'], [/silver|chrome|gray|grey|zamac/i, '#9aa1a8'],
+  [/brown|tan|copper|bronze/i, '#8a5a34'],
+];
+function tint(color?: string | null) {
+  if (color) for (const [re, hex] of COLORS) if (re.test(color)) return hex;
+  return '#8d949c';
+}
+
+/** Miniatura de las imágenes de wiki (Fandom) para no descargar el original. */
+function sized(url: string, w: number) {
+  if (url.includes('static.wikia.nocookie.net') && url.includes('/revision/latest') && !url.includes('scale-to-width')) {
+    return url.replace('/revision/latest', `/revision/latest/scale-to-width-down/${w}`);
+  }
+  return url;
+}
+/** Las fotos propias (/foto/…) ya llegan recortadas y sin fondo. */
+const isOwn = (url: string) => url.startsWith('/foto/');
+
+export function CarImage({ src, alt, color, width = 420, eager }: { src?: string | null; alt: string; color?: string | null; width?: number; eager?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [cut, setCut] = useState<string | null>(null);
+  const ref = useRef<HTMLImageElement>(null);
+
+  // Si la imagen falló antes de hidratar, onError ya no se dispara: se comprueba al montar.
+  useEffect(() => {
+    const el = ref.current;
+    if (el && el.complete) el.naturalWidth === 0 ? setFailed(true) : setLoaded(true);
+  }, [src]);
+
+  // Cuando la foto entra en pantalla se le quita el fondo (o se recupera el recorte ya guardado).
+  useEffect(() => {
+    setCut(null);
+    const el = ref.current;
+    if (!src || !el || isOwn(src) || typeof IntersectionObserver === 'undefined') return;
+    let alive = true;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        cutoutOf(src, sized(src, 640)).then((url) => { if (alive && url) setCut(url); });
+      },
+      { rootMargin: '300px' },
+    );
+    io.observe(el);
+    return () => { alive = false; io.disconnect(); };
+  }, [src]);
+
+  if (!src || failed) {
+    const c = tint(color);
+    return (
+      <svg className="car-ph" viewBox="0 0 240 120" role="img" aria-label={`${alt} (sin foto)`}>
+        <ellipse cx="120" cy="98" rx="96" ry="6" fill="#000" opacity=".12" />
+        <path
+          d="M22 82c-6 0-9-4-9-10 0-9 5-14 16-16l34-6c12-14 24-21 46-21h28c20 0 33 7 47 21l24 5c12 3 19 9 19 18 0 6-3 9-9 9z"
+          fill={c}
+        />
+        <path d="M72 50c9-9 19-13 36-13h9v13zm53-13h14c14 0 23 4 33 13h-47z" fill="#1c2733" opacity=".8" />
+        <circle cx="66" cy="84" r="16" fill="#17191c" />
+        <circle cx="66" cy="84" r="7" fill="#c9ccd1" />
+        <circle cx="176" cy="84" r="16" fill="#17191c" />
+        <circle cx="176" cy="84" r="7" fill="#c9ccd1" />
+      </svg>
+    );
+  }
+  const clean = !!cut || isOwn(src);
+  return (
+    <>
+      {!loaded && <span className="img-wait" aria-hidden="true" />}
+      <img
+        ref={ref}
+        src={cut ?? sized(src, width)}
+        alt={alt}
+        className={clean ? 'cut' : undefined}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onLoad={() => setLoaded(true)}
+        onError={() => (cut ? setCut(null) : setFailed(true))}
+      />
+    </>
+  );
+}

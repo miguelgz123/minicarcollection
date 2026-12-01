@@ -1,0 +1,30 @@
+{"id":"sample-custom-camaro-1968","casting":"Custom Camaro","name":"Custom Camaro","year":1968,"series":"Original 16","color":"Spectraflame Blue"}
+{"id":"sample-custom-volkswagen-1968","casting":"Custom Volkswagen","name":"Custom Volkswagen","year":1968,"series":"Original 16","color":"Spectraflame Aqua"}
+{"id":"sample-deora-1968","casting":"Deora","name":"Deora","year":1968,"series":"Original 16","color":"Spectraflame Red"}
+{"id":"sample-beatnik-bandit-1968","casting":"Beatnik Bandit","name":"Beatnik Bandit","year":1968,"series":"Original 16","color":"Spectraflame Gold"}
+{"id":"sample-twin-mill-1969","casting":"Twin Mill","name":"Twin Mill","year":1969,"series":"Mainline","color":"Spectraflame Green"}
+{"id":"sample-volkswagen-beach-bomb-1969","casting":"Volkswagen Beach Bomb","name":"Volkswagen Beach Bomb","year":1969,"series":"Mainline","color":"Spectraflame Pink"}
+{"id":"sample-red-baron-1970","casting":"Red Baron","name":"Red Baron","year":1970,"series":"Mainline","color":"Spectraflame Red"}
+{"id":"sample-rodger-dodger-1974","casting":"Rodger Dodger","name":"Rodger Dodger","year":1974,"series":"Flying Colors","color":"Enamel Plum"}
+{"id":"sample-57-chevy-1977","casting":"'57 Chevy","name":"'57 Chevy","year":1977,"series":"Flying Colors","color":"Red"}
+{"id":"sample-hot-bird-1978","casting":"Hot Bird","name":"Hot Bird","year":1978,"series":"Mainline","color":"Black"}
+{"id":"sample-32-ford-vicky-1989","casting":"'32 Ford Vicky","name":"'32 Ford Vicky","year":1989,"series":"Mainline","color":"Yellow"}
+{"id":"sample-purple-passion-1990","casting":"Purple Passion","name":"Purple Passion","year":1990,"series":"Mainline","color":"Metalflake Purple"}
+{"id":"sample-63-split-window-1995","casting":"'63 Split Window","name":"'63 Split Window","year":1995,"series":"Treasure Hunt Series","color":"Metalflake Blue"}
+{"id":"sample-volkswagen-drag-bus-1996","casting":"Volkswagen Drag Bus","name":"Volkswagen Drag Bus","year":1996,"series":"First Editions","color":"Metalflake Blue"}
+{"id":"sample-way-2-fast-1997","casting":"Way 2 Fast","name":"Way 2 Fast","year":1997,"series":"First Editions","color":"Orange"}
+{"id":"sample-nissan-skyline-gt-r-r34-2002","casting":"Nissan Skyline GT-R (R34)","name":"Nissan Skyline GT-R (R34)","year":2002,"series":"First Editions","color":"Silver"}
+{"id":"sample-bone-shaker-2006","casting":"Bone Shaker","name":"Bone Shaker","year":2006,"series":"First Editions","color":"Flat Black"}
+{"id":"sample-67-camaro-2010","casting":"'67 Camaro","name":"'67 Camaro","year":2010,"series":"Super Treasure Hunt","color":"Spectraflame Green"}
+{"id":"sample-datsun-bluebird-510-2013","casting":"Datsun Bluebird 510","name":"Datsun Bluebird 510","year":2013,"series":"HW Showroom","color":"Blue"}
+{"id":"sample-55-chevy-bel-air-gasser-2014","casting":"'55 Chevy Bel Air Gasser","name":"'55 Chevy Bel Air Gasser","year":2014,"series":"Red Line Club","color":"Spectraflame Candy Striper Pink"}
+{"id":"sample-porsche-934-turbo-rsr-2016","casting":"Porsche 934 Turbo RSR","name":"Porsche 934 Turbo RSR","year":2016,"series":"Car Culture: Euro Style","color":"Orange"}
+{"id":"sample-honda-civic-ef-2018","casting":"Honda Civic EF","name":"Honda Civic EF","year":2018,"series":"HW Speed Graphics","color":"White"}
+{"id":"sample-71-datsun-510-2019","casting":"'71 Datsun 510","name":"'71 Datsun 510","year":2019,"series":"Super Treasure Hunt","color":"Spectraflame Green"}
+{"id":"sample-toyota-supra-2020","casting":"Toyota Supra","name":"Toyota Supra","year":2020,"series":"Fast & Furious Premium","color":"Orange"}
+{"id":"sample-mclaren-f1-2021","casting":"McLaren F1","name":"McLaren F1","year":2021,"series":"HW Exotics","color":"Papaya Orange"}
+{"id":"sample-lamborghini-countach-lp-5000-qv-2022","casting":"Lamborghini Countach LP 5000 QV","name":"Lamborghini Countach LP 5000 QV","year":2022,"series":"Car Culture: Speed Machines","color":"White"}
+{"id":"sample-nissan-skyline-gt-r-bnr32-2023","casting":"Nissan Skyline GT-R (BNR32)","name":"Nissan Skyline GT-R (BNR32)","year":2023,"series":"Treasure Hunt","color":"Gray"}
+{"id":"sample-mazda-rx-7-fd-2024","casting":"Mazda RX-7 FD","name":"Mazda RX-7 FD","year":2024,"series":"HW J-Imports","color":"Yellow"}
+{"id":"sample-ford-bronco-r-2025","casting":"Ford Bronco R","name":"Ford Bronco R","year":2025,"series":"Baja Blazers","color":"Red"}
+{"id":"sample-bmw-m3-e30-2026","casting":"BMW M3 E30","name":"BMW M3 E30","year":2026,"series":"HW Turbo","color":"White"}

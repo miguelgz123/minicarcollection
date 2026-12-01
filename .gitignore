@@ -1,0 +1,10 @@
+node_modules/
+.next/
+data/app.db*
+data/uploads/
+data/catalog/raw/
+next-env.d.ts
+*.tsbuildinfo
+public/ort/
+data/3d/
+public/dev/
