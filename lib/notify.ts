@@ -1,0 +1,85 @@
+import crypto from 'node:crypto';
+import { headers } from 'next/headers';
+import { all, get, run } from './db';
+import { sysText } from './deals';
+import { isLocale, makeI18n, type Locale } from './i18n/core';
+import { sendMail } from './mail';
+import { SITE } from './site';
+
+// Avisos por correo. Solo se escribe a quien ha dado un correo, lo ha verificado y mantiene el aviso activado.
+// Los textos van en el idioma que tenía el usuario al guardar su correo.
+
+export const newToken = () => crypto.randomBytes(24).toString('hex');
+export const validEmail = (s: string) => s.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
+
+/** Dirección pública de la web para los enlaces de los correos: SITE_URL o, si no, la de la petición en curso. */
+export async function baseUrl() {
+  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, '');
+  // En producción la dirección no se deduce de la petición (se podría falsear): sin SITE_URL no se envían avisos.
+  if (process.env.NODE_ENV === 'production') { console.error('[mail] falta SITE_URL: no se envían correos'); return ''; }
+  const h = await headers();
+  return `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost'}`;
+}
+
+type Rcpt = { id: number; username: string; email: string; lang: string | null; unsub_token: string };
+const tr = (lang: string | null) => makeI18n(isLocale(lang) ? (lang as Locale) : 'es', 'EUR', 1);
+const foot = (t: (s: string, v?: Record<string, string>) => string, base: string, r: Rcpt) =>
+  `\n\n--\n${t('Recibes este correo porque activaste los avisos en {site}.', { site: SITE.name })}\n${t('Dejar de recibirlos: {url}', { url: `${base}/avisos/baja?t=${r.unsub_token}` })}`;
+
+export async function mailVerification(to: string, lang: string, token: string, base: string) {
+  if (!base) return false;
+  const { t } = tr(lang);
+  return sendMail({
+    to,
+    subject: t('Confirma tu correo en {site}', { site: SITE.name }),
+    text: `${t('Abre este enlace para confirmar que este correo es tuyo y activar los avisos:')}\n\n${base}/cuenta/verificar?t=${token}\n\n${t('Si no lo has pedido tú, ignora este mensaje.')}`,
+  });
+}
+
+/** Un coche deseado ya tiene vendedor: se avisa a quienes lo tienen en su lista de deseos. */
+export async function notifyWish(listingId: number, base: string) {
+  if (!base) return;
+  const l = get<{ id: number; seller_id: number; car_id: string; price: number; name: string; year: number | null; seller: string }>(
+    `SELECT l.id, l.seller_id, l.car_id, l.price, c.name, c.year, u.username seller FROM listings l JOIN cars c ON c.id = l.car_id JOIN users u ON u.id = l.seller_id WHERE l.id = ? AND l.status = 'active'`, listingId);
+  if (!l) return;
+  const rcpts = all<Rcpt>(
+    `SELECT u.id, u.username, u.email, u.lang, u.unsub_token FROM wishlist w JOIN users u ON u.id = w.user_id
+     WHERE w.car_id = ? AND u.id != ? AND u.email IS NOT NULL AND u.notify_wish = 1 AND u.suspended = 0 AND u.deleted_at IS NULL LIMIT 500`, l.car_id, l.seller_id);
+  for (const r of rcpts) {
+    const { t, money } = tr(r.lang);
+    const car = [l.name, l.year].filter(Boolean).join(' ');
+    await sendMail({
+      to: r.email,
+      subject: t('Ya venden un coche de tu lista de deseos: {car}', { car }),
+      text: `${t('Hola, @{name}:', { name: r.username })}\n\n${t('@{seller} acaba de poner a la venta {car} por {price}.', { seller: l.seller, car, price: money(l.price) })}\n\n${base}/anuncio/${l.id}${foot(t, base, r)}`,
+    });
+  }
+}
+
+/**
+ * Novedad en un trato (mensaje o cambio de paso): se avisa a la otra parte, una sola vez hasta que abra la
+ * conversación, para no mandar un correo por cada mensaje.
+ */
+export async function notifyDeal(dealId: number, fromUserId: number, base: string) {
+  const d = get<{ id: number; seller_id: number; buyer_id: number; name: string; buyer_seen: string | null; seller_seen: string | null; buyer_mailed_at: string | null; seller_mailed_at: string | null }>(
+    `SELECT d.id, d.seller_id, d.buyer_id, c.name, d.buyer_seen, d.seller_seen, d.buyer_mailed_at, d.seller_mailed_at FROM deals d JOIN cars c ON c.id = d.car_id WHERE d.id = ?`, dealId);
+  if (!base || !d || (fromUserId !== d.seller_id && fromUserId !== d.buyer_id)) return;
+  const toBuyer = fromUserId === d.seller_id;
+  const seen = toBuyer ? d.buyer_seen : d.seller_seen;
+  const mailed = toBuyer ? d.buyer_mailed_at : d.seller_mailed_at;
+  if (mailed && (!seen || mailed > seen)) return;
+  const r = get<Rcpt>(
+    `SELECT id, username, email, lang, unsub_token FROM users WHERE id = ? AND email IS NOT NULL AND notify_msgs = 1 AND suspended = 0 AND deleted_at IS NULL`, toBuyer ? d.buyer_id : d.seller_id);
+  if (!r) return;
+  const last = get<{ body: string; sender: string | null }>(
+    `SELECT m.body, u.username sender FROM messages m LEFT JOIN users u ON u.id = m.sender_id WHERE m.deal_id = ? ORDER BY m.id DESC LIMIT 1`, dealId);
+  const from = get<{ username: string }>('SELECT username FROM users WHERE id = ?', fromUserId)?.username ?? '';
+  const { t } = tr(r.lang);
+  const preview = last ? (last.sender ? `@${last.sender}: ${last.body}` : sysText(t, last.body)).slice(0, 300) : '';
+  run(`UPDATE deals SET ${toBuyer ? 'buyer_mailed_at' : 'seller_mailed_at'} = datetime('now', '+2 seconds') WHERE id = ?`, dealId);
+  await sendMail({
+    to: r.email,
+    subject: t('Novedades en tu trato por {car}', { car: d.name }),
+    text: `${t('Hola, @{name}:', { name: r.username })}\n\n${t('@{from} ha escrito o ha dado un paso en vuestro trato por {car}.', { from, car: d.name })}\n\n${preview}\n\n${base}/tratos/${d.id}\n\n${t('No recibirás más correos de este trato hasta que abras la conversación.')}${foot(t, base, r)}`,
+  });
+}

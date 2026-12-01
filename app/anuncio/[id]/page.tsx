@@ -2,60 +2,98 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CarImage } from '@/components/CarImage';
-import { Flash, TierBadge } from '@/components/ui';
-import { getListing } from '@/lib/queries';
-import { carUrl, dateEs, eur } from '@/lib/format';
+import { Flash, Stars, TierBadge } from '@/components/ui';
+import { get } from '@/lib/db';
+import { scores } from '@/lib/deals';
+import { contactEmail } from '@/lib/legal';
+import { isAdmin } from '@/lib/moderation';
+import { getListing, listingPhoto } from '@/lib/queries';
+import { carUrl } from '@/lib/format';
 import { currentUser } from '@/lib/auth';
-import { cancelListing } from '@/app/actions';
-import { ConfirmButton } from '@/components/client';
+import { cancelListing, startDeal } from '@/app/actions';
+import { ConfirmButton, SubmitButton } from '@/components/client';
+import { i18n } from '@/lib/i18n';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const l = getListing(Number((await params).id));
-  return { title: l ? `${l.name} en venta` : 'Anuncio no encontrado' };
+  const { t } = await i18n();
+  return { title: l ? t('{name} en venta', { name: l.name }) : t('Anuncio no encontrado') };
 }
 
 export default async function Anuncio({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const l = getListing(Number((await params).id));
   if (!l) notFound();
+  const { t, money, date } = await i18n();
   const user = await currentUser();
   const mine = user?.id === l.seller_id;
+  const score = scores([l.seller_id])[l.seller_id];
+  // Si ya hay un trato abierto con este comprador, se le lleva a él en vez de abrir otro.
+  const myDeal = user && !mine
+    ? get<{ id: number }>(`SELECT id FROM deals WHERE listing_id = ? AND buyer_id = ? AND status NOT IN ('cancelled','declined') ORDER BY id DESC`, l.id, user.id)
+    : undefined;
+  const shown = ['active', 'reserved', 'sold'].includes(l.status) || mine || isAdmin(user);
+  const removed = l.status === 'removed' ? get<{ removed_reason: string | null }>('SELECT removed_reason FROM listings WHERE id = ?', l.id) : undefined;
+  const pending = mine ? get<{ n: number }>(`SELECT COUNT(*) n FROM deals WHERE listing_id = ? AND status NOT IN ('cancelled','declined','received')`, l.id)!.n : 0;
   return (
     <>
-      <p className="crumbs"><Link href="/mercado">Mercado</Link> › Anuncio #{l.id}</p>
+      <p className="crumbs"><Link href="/mercado">{t('Mercado')}</Link> › {t('Anuncio #{id}', { id: l.id })}</p>
       <Flash error={(await searchParams).error} />
       <div className="detail">
-        <div className="detail-img"><CarImage src={l.image_url} alt={l.name} color={l.color} width={900} eager /></div>
+        <div className="detail-img">
+          {l.photo && shown
+            ? <img src={listingPhoto(l.id, l.photo)} alt={t('Foto del vendedor: {name}', { name: l.name })} className="real" />
+            : <CarImage src={l.image_url} alt={l.name} color={l.color} width={900} eager />}
+        </div>
         <div>
           <TierBadge tier={l.tier} />
           <h1>{l.name}</h1>
           <p className="muted">{[l.year, l.series, l.color].filter(Boolean).join(' · ')}</p>
           <div className="price-box">
-            <div><span className="muted small">Precio</span><strong className="big">{eur(l.price)}</strong></div>
-            <div><span className="muted small">Estado</span><strong>{l.condition}</strong></div>
-            <div><span className="muted small">Formato</span><strong>{l.packaging}</strong></div>
+            <div><span className="muted small">{t('Precio')}</span><strong className="big">{money(l.price)}</strong></div>
+            <div><span className="muted small">{t('Estado')}</span><strong>{t(l.condition)}</strong></div>
+            <div><span className="muted small">{t('Formato')}</span><strong>{t(l.packaging)}</strong></div>
           </div>
-          {l.description && <p>{l.description}</p>}
+          {l.description && shown && <p>{l.description}</p>}
           <p className="muted">
-            Vende <strong>{l.seller_public ? <Link href={`/u/${encodeURIComponent(l.seller)}`}>@{l.seller}</Link> : `@${l.seller}`}</strong>{l.seller_location && ` desde ${l.seller_location}`} · publicado el {dateEs(l.created_at)}
+            {t('Vende')} <strong><Link href={`/u/${encodeURIComponent(l.seller)}`}>@{l.seller}</Link></strong>{l.seller_location && ` ${t('desde {place}', { place: l.seller_location })}`} · {t('publicado el {date}', { date: date(l.created_at) })}
+            <br /><Stars score={score} />
           </p>
-          {l.status === 'sold' && <p className="flash ok">Vendido el {dateEs(l.sold_at)}.</p>}
-          {l.status === 'cancelled' && <p className="flash err">Este anuncio se ha retirado.</p>}
+          {l.status === 'reserved' && <p className="flash ok">{t('Reservado: hay un trato en curso por este coche.')}</p>}
+          {myDeal && <p><Link href={`/tratos/${myDeal.id}`} className="btn">{t('Ir a mi trato con @{seller}', { seller: l.seller })}</Link></p>}
+          {mine && pending > 0 && <p><Link href="/tratos" className="btn">{pending === 1 ? t('Ver el trato abierto') : t('Ver los {n} tratos abiertos', { n: pending })}</Link></p>}
+          {l.status === 'sold' && <p className="flash ok">{t('Vendido el {date}.', { date: date(l.sold_at) })}</p>}
+          {l.status === 'cancelled' && <p className="flash err">{t('Este anuncio se ha retirado.')}</p>}
+          {l.status === 'removed' && (
+            <p className="flash err">
+              {t('Este anuncio ha sido retirado por moderación.')}
+              {mine && <> {t('Motivo: {reason}', { reason: removed?.removed_reason ?? '—' })} {t('Si no estás de acuerdo, escribe a {email}.', { email: contactEmail() })}</>}
+            </p>
+          )}
           {l.status === 'active' && (mine ? (
             <form action={cancelListing}>
               <input type="hidden" name="id" value={l.id} />
-              <p className="muted">Este anuncio es tuyo.</p>
-              <ConfirmButton className="btn ghost" danger title="¿Retirar este anuncio?" confirmLabel="Sí, retirar"
-                body={<p>Dejará de verse en el mercado. El coche sigue en tu garaje y puedes volver a anunciarlo cuando quieras.</p>}>
-                Retirar mi anuncio
+              <p className="muted">{t('Este anuncio es tuyo.')}</p>
+              <ConfirmButton className="btn ghost" danger title={t('¿Retirar este anuncio?')} confirmLabel={t('Sí, retirar')}
+                body={<p>{t('Dejará de verse en el mercado. El coche sigue en tu garaje y puedes volver a anunciarlo cuando quieras.')}</p>}>
+                {t('Retirar mi anuncio')}
               </ConfirmButton>
             </form>
           ) : (
-            <div className="panel soft">
-              <p><strong>Contacto con el vendedor: en desarrollo.</strong></p>
-              <p className="muted small">Aquí irá el botón «Lo quiero», que abre la conversación con @{l.seller} y el trato guiado. La compra simulada de la demo se ha retirado.</p>
-            </div>
+            !myDeal && (
+              <form action={startDeal} className="panel form-col">
+                <input type="hidden" name="listing" value={l.id} />
+                <label>{t('Mensaje para @{seller} (opcional)', { seller: l.seller })}
+                  <textarea name="message" rows={2} maxLength={1000} placeholder={t('Hola, me interesa. ¿Haces envío a…?')} />
+                </label>
+                <div className="row">
+                  <SubmitButton pendingText={t('Abriendo…')}>{t('Lo quiero')}</SubmitButton>
+                  <span className="muted small">{t('Abre la conversación con el vendedor. No compromete a nada hasta que acordéis el pago.')}</span>
+                </div>
+              </form>
+            )
           ))}
-          <p><Link href={carUrl(l.car_id)}>Ver la ficha del coche y sus vendedores →</Link></p>
+          <p><Link href={carUrl(l.car_id)}>{t('Ver la ficha del coche y sus vendedores →')}</Link></p>
+          {!mine && <p><Link href={`/denunciar?tipo=listing&id=${l.id}`} className="report-link">{t('Denunciar este anuncio')}</Link></p>}
         </div>
       </div>
     </>

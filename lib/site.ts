@@ -7,14 +7,18 @@ export const SITE = {
     'Catálogo completo de Hot Wheels, tu colección ordenada en un garaje digital y compraventa entre coleccionistas.',
 };
 
-// Coches de portada, elegidos a mano por la calidad de su foto. Rota uno por día.
+// Coches de portada: deportivos elegidos a mano por la calidad de su foto. Rota uno por día.
+// Cada uno tiene su recorte ya hecho en public/hero/ (se generan desde /dev/hero y /dev/save-hero).
 export const HERO_CARS: string[] = [
+  'lamborghini-countach-lp-5000-qv-2023-hkc47-giallo-sole',
+  'porsche-911-gt3-2023-hkc44-shark-blue',
+  'mclaren-720s-2023-hkc43-ventura-orange',
   'ferrari-f50-2025-jbk56-rosso-barchetta',
+  '21-pagani-huayra-r-2024-hwf21-spectraflame-indigo-blue',
   'lamborghini-huracan-lp-610-4-2021-grj74-verde-ithaca',
-  '2021-toyota-gr-supra-2024-hrx54-yellow',
+  'porsche-carrera-gt-2025-jbk91-fayence-yellow',
+  'mclaren-senna-2025-jbl92-mira-orange',
   'nissan-skyline-gt-r-bnr34-2023-hnt21-silver',
-  '69-chevy-c-10-2024-hwf22-spectraflame-navy-blue',
   'lamborghini-aventador-lp-700-4-2022-hff32-metalflake-grigio-telesto',
-  '55-chevy-2006-2026-jjk21-red',
-  '72-ford-gran-torino-sport-2019-green',
+  '2021-toyota-gr-supra-2024-hrx54-yellow',
 ];

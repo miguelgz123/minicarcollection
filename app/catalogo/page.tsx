@@ -2,26 +2,37 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CarCard, ModelCard } from '@/components/ui';
 import { FilterForm } from '@/components/client';
-import { brandList, PAGE_SIZE, currentYear, kindCounts, marks, searchCars, seriesContext, searchModels, topSeries, years } from '@/lib/queries';
-import { KIND_LABEL, TIER_LABEL, num } from '@/lib/format';
+import { brandList, COLORS, COUNTRIES, PAGE_SIZE, currentYear, kindCounts, marks, searchCars, seriesContext, searchModels, topSeries, years } from '@/lib/queries';
+import { KIND_LABEL, TIER_LABEL } from '@/lib/format';
 import { currentUser } from '@/lib/auth';
+import { i18n } from '@/lib/i18n';
 
-export const metadata: Metadata = { title: 'Catálogo' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await i18n();
+  return { title: t('Catálogo') };
+}
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
-const KEYS = ['q', 'year', 'tier', 'series', 'casting', 'img', 'sort', 'vista', 'clase', 'decada', 'marca'];
+const KEYS = ['q', 'year', 'tier', 'series', 'casting', 'img', 'sort', 'vista', 'clase', 'decada', 'marca', 'color', 'pais', 'venta', 'mio'];
 const BRANDS = ['Porsche', 'Nissan', 'Ferrari', 'Lamborghini', 'Ford', 'Chevrolet', 'Dodge', 'Volkswagen', 'Honda', 'Toyota', 'BMW', 'Mercedes-Benz', 'Mazda', 'McLaren', 'Shelby', 'Pontiac'];
+const MINE: Record<string, string> = { tengo: 'Los que tengo', falta: 'Los que me faltan', deseo: 'En mi lista de deseos' };
 const DECADES = [1960, 1970, 1980, 1990, 2000, 2010, 2020];
 
 export default async function Catalogo({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const user = await currentUser();
+  const { t, tn, num } = await i18n();
   const f = {
     q: one(sp.q).trim(), year: parseInt(one(sp.year), 10) || undefined, tier: one(sp.tier) || undefined,
     series: one(sp.series) || undefined, casting: one(sp.casting) || undefined, img: one(sp.img) === '1',
-    sort: one(sp.sort) || undefined, page: parseInt(one(sp.page), 10) || 1,
+    sort: one(sp.sort) || undefined, page: Math.min(100000, Math.max(1, parseInt(one(sp.page), 10) || 1)),
     brand: one(sp.marca) || undefined,
+    colour: COLORS[one(sp.color)] ? one(sp.color) : undefined,
+    country: COUNTRIES[one(sp.pais)] ? one(sp.pais) : undefined,
+    selling: one(sp.venta) === '1',
+    mine: user && MINE[one(sp.mio)] ? one(sp.mio) : undefined,
+    userId: user?.id,
     decade: DECADES.includes(parseInt(one(sp.decada), 10)) ? parseInt(one(sp.decada), 10) : undefined,
   };
   // Clase de producto: por defecto solo coches 1:64. Dentro de un modelo o una serie no se filtra.
@@ -53,65 +64,88 @@ export default async function Catalogo({ searchParams }: { searchParams: SP }) {
   };
   const chips: [string, string][] = [];
   if (f.q) chips.push(['q', `«${f.q}»`]);
-  if (f.casting) chips.push(['casting', `Modelo: ${f.casting}`]);
-  if (f.series) chips.push(['series', `Serie: ${f.series}`]);
+  if (f.casting) chips.push(['casting', t('Modelo: {name}', { name: f.casting })]);
+  if (f.series) chips.push(['series', t('Serie: {name}', { name: f.series })]);
   if (f.brand) chips.push(['marca', f.brand]);
-  if (f.year) chips.push(['year', `Año ${f.year}`]);
-  if (f.decade) chips.push(['decada', `Años ${f.decade}–${f.decade + 9}`]);
-  if (f.tier) chips.push(['tier', TIER_LABEL[f.tier] ?? f.tier]);
-  if (f.img) chips.push(['img', 'Solo con foto']);
-  if (kind && kind !== 'car') chips.push(['clase', KIND_LABEL[kind]]);
-  if (clase === 'todo' && !f.casting && !f.series) chips.push(['clase', 'Todo el catálogo']);
-  const unit = byModel ? ['modelo', 'modelos'] : ['versión', 'versiones'];
+  if (f.year) chips.push(['year', t('Año {year}', { year: f.year })]);
+  if (f.decade) chips.push(['decada', t('Años {from}–{to}', { from: f.decade, to: f.decade + 9 })]);
+  if (f.tier) chips.push(['tier', TIER_LABEL[f.tier] ? t(TIER_LABEL[f.tier]) : f.tier]);
+  if (f.img) chips.push(['img', t('Solo con foto')]);
+  if (f.colour) chips.push(['color', t('Color: {color}', { color: t(COLORS[f.colour].label).toLowerCase() })]);
+  if (f.country) chips.push(['pais', t('Fabricado en {country}', { country: t(COUNTRIES[f.country].label) })]);
+  if (f.selling) chips.push(['venta', t('Con vendedores')]);
+  if (f.mine) chips.push(['mio', t(MINE[f.mine])]);
+  if (kind && kind !== 'car') chips.push(['clase', t(KIND_LABEL[kind])]);
+  if (clase === 'todo' && !f.casting && !f.series) chips.push(['clase', t('Todo el catálogo')]);
   const first = (res.page - 1) * PAGE_SIZE + 1;
   const last = Math.min(res.total, res.page * PAGE_SIZE);
+  const range = { first: num(first), last: num(last), total: num(res.total) };
 
   return (
     <>
-      <h1>Catálogo</h1>
+      <h1>{t('Catálogo')}</h1>
+      <nav className="tabs search-tabs" aria-label={t('Qué buscar')}>
+        <Link href="/catalogo" className="on" aria-current="page">{t('Coches')}</Link>
+        <Link href={f.q ? `/usuarios?q=${encodeURIComponent(f.q)}` : '/usuarios'}>{t('Coleccionistas')}</Link>
+      </nav>
       <FilterForm action="/catalogo">
-        <input name="q" type="search" defaultValue={f.q} placeholder="Nombre, serie, color, Toy #…" aria-label="Buscar en el catálogo" />
-        <select name="year" defaultValue={f.year ?? ''} aria-label="Año">
-          <option value="">Todos los años</option>
+        <input name="q" type="search" defaultValue={f.q} placeholder={t('Nombre, serie, color, Toy #…')} aria-label={t('Buscar en el catálogo')} />
+        <select name="year" defaultValue={f.year ?? ''} aria-label={t('Año')}>
+          <option value="">{t('Todos los años')}</option>
           {years().map((y) => <option key={y}>{y}</option>)}
         </select>
-        <select name="marca" defaultValue={f.brand ?? ''} aria-label="Marca">
-          <option value="">Todas las marcas</option>
+        <select name="marca" defaultValue={f.brand ?? ''} aria-label={t('Marca')}>
+          <option value="">{t('Todas las marcas')}</option>
           {brandList().map((b) => <option key={b.brand} value={b.brand}>{b.brand}</option>)}
         </select>
-        <select name="tier" defaultValue={f.tier ?? ''} aria-label="Tipo">
-          <option value="">Todos los tipos</option>
-          {Object.entries(TIER_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        <select name="tier" defaultValue={f.tier ?? ''} aria-label={t('Tipo')}>
+          <option value="">{t('Todos los tipos')}</option>
+          {Object.entries(TIER_LABEL).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
         </select>
         {!f.casting && !f.series && (
-          <select name="clase" defaultValue={clase} aria-label="Clase de producto">
-            <option value="">Coches 1:64</option>
-            <option value="monster">Monster trucks</option>
-            <option value="other">Otros productos</option>
-            <option value="todo">Todo el catálogo</option>
+          <select name="clase" defaultValue={clase} aria-label={t('Clase de producto')}>
+            <option value="">{t('Coches 1:64')}</option>
+            <option value="monster">{t('Monster trucks')}</option>
+            <option value="other">{t('Otros productos')}</option>
+            <option value="todo">{t('Todo el catálogo')}</option>
           </select>
         )}
-        <select name="sort" defaultValue={f.sort ?? ''} aria-label="Orden">
-          <option value="">{byModel ? 'Orden: más versiones' : 'Orden: relevancia'}</option>
-          <option value="recientes">Más recientes</option>
-          <option value="antiguos">Más antiguos</option>
-          <option value="nombre">Por nombre</option>
+        <select name="color" defaultValue={f.colour ?? ''} aria-label={t('Color')}>
+          <option value="">{t('Todos los colores')}</option>
+          {Object.entries(COLORS).map(([k, v]) => <option key={k} value={k}>{t(v.label)}</option>)}
         </select>
-        <label className="check"><input type="checkbox" name="img" value="1" defaultChecked={f.img} /> Solo con foto</label>
+        <select name="pais" defaultValue={f.country ?? ''} aria-label={t('País de fabricación')}>
+          <option value="">{t('Fabricado en cualquier país')}</option>
+          {Object.entries(COUNTRIES).map(([k, v]) => <option key={k} value={k}>{t(v.label)}</option>)}
+        </select>
+        {user && (
+          <select name="mio" defaultValue={f.mine ?? ''} aria-label={t('Mi colección')}>
+            <option value="">{t('Los tenga o no')}</option>
+            {Object.entries(MINE).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
+          </select>
+        )}
+        <select name="sort" defaultValue={f.sort ?? ''} aria-label={t('Orden')}>
+          <option value="">{byModel ? t('Orden: más versiones') : t('Orden: relevancia')}</option>
+          <option value="recientes">{t('Más recientes')}</option>
+          <option value="antiguos">{t('Más antiguos')}</option>
+          <option value="nombre">{t('Por nombre')}</option>
+        </select>
+        <label className="check"><input type="checkbox" name="venta" value="1" defaultChecked={f.selling} /> {t('Con vendedores')}</label>
+        <label className="check"><input type="checkbox" name="img" value="1" defaultChecked={f.img} /> {t('Solo con foto')}</label>
         {f.series && <input type="hidden" name="series" value={f.series} />}
         {f.casting && <input type="hidden" name="casting" value={f.casting} />}
         {one(sp.vista) && <input type="hidden" name="vista" value={one(sp.vista)} />}
         {f.decade && <input type="hidden" name="decada" value={f.decade} />}
-        <button className="btn">Buscar</button>
+        <button className="btn">{t('Buscar')}</button>
       </FilterForm>
 
       {browsing && (
-        <section className="explore" aria-label="Explorar el catálogo">
+        <section className="explore" aria-label={t('Explorar el catálogo')}>
           <div>
-            <h2>Lo último</h2>
+            <h2>{t('Lo último')}</h2>
             <p className="chips">
-              <Link href={`/catalogo?year=${thisYear}&sort=recientes`}>Novedades {thisYear}</Link>
-              <Link href={`/catalogo?year=${thisYear + 1}`}>Anunciados {thisYear + 1}</Link>
+              <Link href="/novedades">{t('Novedades {year}', { year: thisYear })}</Link>
+              <Link href={`/novedades?anio=${thisYear + 1}`}>{t('Anunciados {year}', { year: thisYear + 1 })}</Link>
               <Link href={`/catalogo?tier=sth&vista=versiones&sort=recientes`}>Super Treasure Hunts</Link>
               <Link href={`/catalogo?tier=th&vista=versiones&sort=recientes`}>Treasure Hunts</Link>
               <Link href={`/catalogo?tier=rlc&vista=versiones&sort=recientes`}>Red Line Club</Link>
@@ -119,17 +153,25 @@ export default async function Catalogo({ searchParams }: { searchParams: SP }) {
             </p>
           </div>
           <div>
-            <h2>Por marca</h2>
+            <h2>{t('Por marca')}</h2>
             <p className="chips">{BRANDS.map((b) => <Link key={b} href={`/catalogo?marca=${encodeURIComponent(b)}`}>{b}</Link>)}</p>
           </div>
           <div>
-            <h2>Por época</h2>
+            <h2>{t('Por color')}</h2>
             <p className="chips">
-              {DECADES.map((d) => <Link key={d} href={`/catalogo?decada=${d}`}>{d === 1960 ? 'Los originales (1968–69)' : `Años ${String(d).slice(2)}`}</Link>)}
+              {Object.entries(COLORS).map(([k, v]) => (
+                <Link key={k} href={`/catalogo?color=${k}`}><i className="sw" style={{ background: v.hex }} />{t(v.label)}</Link>
+              ))}
             </p>
           </div>
           <div>
-            <h2>Series de {thisYear}</h2>
+            <h2>{t('Por época')}</h2>
+            <p className="chips">
+              {DECADES.map((d) => <Link key={d} href={`/catalogo?decada=${d}`}>{d === 1960 ? t('Los originales (1968–69)') : t('Años {d}', { d: String(d).slice(2) })}</Link>)}
+            </p>
+          </div>
+          <div>
+            <h2>{t('Series de {year}', { year: thisYear })}</h2>
             <p className="chips">
               {topSeries(thisYear, 12).map((s) => (
                 <Link key={s.series} href={`/catalogo?series=${encodeURIComponent(s.series)}&year=${thisYear}`}>{s.series} <span className="count">{s.n}</span></Link>
@@ -141,43 +183,43 @@ export default async function Catalogo({ searchParams }: { searchParams: SP }) {
 
       <div className="result-bar">
         <p className="muted" role="status">
-          {res.total === 0 ? 'Sin resultados' : res.pages > 1
-            ? `${num(first)}–${num(last)} de ${num(res.total)} ${unit[1]}`
-            : `${num(res.total)} ${res.total === 1 ? unit[0] : unit[1]}`}
+          {res.total === 0 ? t('Sin resultados') : res.pages > 1
+            ? (byModel ? t('{first}–{last} de {total} modelos', range) : t('{first}–{last} de {total} versiones', range))
+            : (byModel ? tn(res.total, '{n} modelo', '{n} modelos') : tn(res.total, '{n} versión', '{n} versiones'))}
         </p>
         {ctx && f.year && (
           <p className="series-have">
             <span className={`bar${ctx.have >= ctx.total ? ' done' : ''}`}><i style={{ width: `${Math.max(2, (ctx.have / ctx.total) * 100)}%` }} /></span>
-            {ctx.have >= ctx.total ? '✓ Serie completa' : `Tienes ${ctx.have} de ${ctx.total}`}
+            {ctx.have >= ctx.total ? t('✓ Serie completa') : t('Tienes {have} de {total}', { have: ctx.have, total: ctx.total })}
           </p>
         )}
         {!f.casting && !f.series && res.total > 0 && (
-          <p className="seg" role="group" aria-label="Agrupar resultados">
-            <Link href={url(1, 'vista')} className={byModel ? 'on' : ''} aria-current={byModel ? 'true' : undefined}>Por modelo</Link>
-            <Link href={url(1, undefined, { vista: 'versiones' })} className={byModel ? '' : 'on'} aria-current={byModel ? undefined : 'true'}>Todas las versiones</Link>
+          <p className="seg" role="group" aria-label={t('Agrupar resultados')}>
+            <Link href={url(1, 'vista')} className={byModel ? 'on' : ''} aria-current={byModel ? 'true' : undefined}>{t('Por modelo')}</Link>
+            <Link href={url(1, undefined, { vista: 'versiones' })} className={byModel ? '' : 'on'} aria-current={byModel ? undefined : 'true'}>{t('Todas las versiones')}</Link>
           </p>
         )}
         {chips.length > 0 && (
-          <ul className="chips" aria-label="Filtros activos">
+          <ul className="chips" aria-label={t('Filtros activos')}>
             {chips.map(([k, label]) => (
               <li key={k}>
-                <Link href={url(1, k)} aria-label={`Quitar filtro ${label}`}>{label} <span aria-hidden="true">✕</span></Link>
+                <Link href={url(1, k)} aria-label={t('Quitar filtro {label}', { label })}>{label} <span aria-hidden="true">✕</span></Link>
               </li>
             ))}
-            {chips.length > 1 && <li><Link href="/catalogo" className="clear">Limpiar todo</Link></li>}
+            {chips.length > 1 && <li><Link href="/catalogo" className="clear">{t('Limpiar todo')}</Link></li>}
           </ul>
         )}
       </div>
       {elsewhere.length > 0 && (f.q || res.total === 0) && (
         <p className="hint">
-          También hay resultados fuera de {KIND_LABEL[kind!].toLowerCase()}:{' '}
+          {t('También hay resultados fuera de {kind}:', { kind: t(KIND_LABEL[kind!]).toLowerCase() })}{' '}
           {elsewhere.map(([k, n], i) => (
-            <span key={k}>{i > 0 && ' · '}<Link href={url(1, undefined, { clase: k })}>{num(n)} en {KIND_LABEL[k].toLowerCase()}</Link></span>
+            <span key={k}>{i > 0 && ' · '}<Link href={url(1, undefined, { clase: k })}>{t('{n} en {kind}', { n: num(n), kind: t(KIND_LABEL[k]).toLowerCase() })}</Link></span>
           ))}
         </p>
       )}
       {!byModel && res.total > 0 && !user && (
-        <p className="hint">Pulsa <strong>+</strong> para guardar un coche en tu garaje, o el corazón si es uno que quieres conseguir.</p>
+        <p className="hint">{t('Pulsa')} <strong>+</strong> {t('para guardar un coche en tu garaje, o el corazón si es uno que quieres conseguir.')}</p>
       )}
 
       <div className="grid">
@@ -188,10 +230,10 @@ export default async function Catalogo({ searchParams }: { searchParams: SP }) {
       </div>
       {res.total === 0 && (
         <div className="empty">
-          <p><strong>No hemos encontrado ningún coche con esa búsqueda.</strong></p>
+          <p><strong>{t('No hemos encontrado ningún coche con esa búsqueda.')}</strong></p>
           <p>
-            Prueba con menos palabras o con el nombre en inglés, que es como figura en el catálogo
-            {chips.length > 1 && <>, o <Link href={url(1, chips[chips.length - 1][0])}>quita el último filtro</Link></>}.
+            {t('Prueba con menos palabras o con el nombre en inglés, que es como figura en el catálogo')}
+            {chips.length > 1 && <>{t(', o')} <Link href={url(1, chips[chips.length - 1][0])}>{t('quita el último filtro')}</Link></>}.
           </p>
           <p className="chips center">
             {['Skyline', 'Bone Shaker', 'Camaro', 'Porsche 911', 'Twin Mill'].map((s) => (
@@ -201,10 +243,10 @@ export default async function Catalogo({ searchParams }: { searchParams: SP }) {
         </div>
       )}
       {res.pages > 1 && (
-        <nav className="pager" aria-label="Paginación">
-          {res.page > 1 ? <Link href={url(res.page - 1)} className="btn ghost">← Anterior</Link> : <span />}
-          <span className="muted">Página {res.page} de {num(res.pages)}</span>
-          {res.page < res.pages ? <Link href={url(res.page + 1)} className="btn ghost">Siguiente →</Link> : <span />}
+        <nav className="pager" aria-label={t('Paginación')}>
+          {res.page > 1 ? <Link href={url(res.page - 1)} className="btn ghost">{t('← Anterior')}</Link> : <span />}
+          <span className="muted">{t('Página {page} de {pages}', { page: res.page, pages: num(res.pages) })}</span>
+          {res.page < res.pages ? <Link href={url(res.page + 1)} className="btn ghost">{t('Siguiente →')}</Link> : <span />}
         </nav>
       )}
     </>

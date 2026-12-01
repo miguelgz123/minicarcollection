@@ -139,11 +139,82 @@ exigen que la web esté ya publicada.
 
 - **Fase 0**: hecho quitar precios estimados, tendencias inventadas y compra simulada (ahora solo se muestran
   vendedores, precio más bajo y ventas registradas); hecho el repositorio; hecho el campo de marca real
-  (reconocida en unas 24.700 entradas). Pendiente: textos traducibles y tipo de vehículo.
+  (reconocida en unas 24.700 entradas); hechos los textos traducibles. Pendiente: tipo de vehículo.
 - **Paso 1.1**: hecho. Nombre de trabajo «Paddock» (sin comprobar como marca ni dominio; se cambia en
   `lib/site.ts`), tipografía, barra superior, pie y portada nueva con coche del día.
-- **Paso 1.2**: adelantado el filtro por marca.
-- El resto de la fase 1 está sin empezar. La ficha del anuncio muestra «contacto en desarrollo».
+- **Paso 1.2**: hechos los filtros de marca, color (doce familias a partir del color en inglés del catálogo),
+  país de fabricación, «con vendedores» y «los que tengo / me faltan / en mi lista de deseos». En la vista por
+  modelo, la foto es de una versión que cumple el filtro. Pendiente: tipo de vehículo (deportivo, pickup,
+  furgoneta, moto…), que el catálogo no trae y hay que deducir.
+- **Paso 1.3**: hecho. Ficha del coche con su mercado arriba (precio más bajo, vendedores, precio medio de
+  ventas) y la lista de vendedores debajo, cada uno con su foto real, estado, formato, descripción y precio.
+  El anuncio admite una foto del artículo, sin recortar. Pendiente dentro de este paso: varias fotos por
+  anuncio y la valoración del vendedor, que depende del paso 1.6.
+- La portada rota entre once deportivos elegidos a mano (`lib/site.ts`).
+- **Paso 1.4**: hecho. Perfil en `/u/usuario` siempre visible (reputación, ventas, compras, lo que vende,
+  valoraciones, ubicación y texto «sobre mí»); la colección solo si el garaje es público. Buscador de
+  coleccionistas en `/usuarios` (nombre o ciudad; con coches a la venta; con garaje público) y pestañas
+  Coches | Coleccionistas en la búsqueda. Pendiente: foto de avatar y país como campo propio.
+- **Paso 1.5**: hecho. Cada trato tiene su conversación; aviso de mensajes sin leer en la barra superior
+  («Tratos»). No hay mensajes sueltos fuera de un anuncio.
+- **Paso 1.6**: hecho. «Lo quiero» abre el trato: interesado → reservado → pagado → enviado → recibido, cada
+  paso lo marca quien corresponde; se puede rechazar o cancelar. Al recibirlo, el anuncio queda vendido con
+  su precio, el coche pasa al garaje del comprador y los dos se valoran (1–5 estrellas y comentario). La
+  nota del vendedor ya sale en la ficha del coche, el anuncio y el perfil. Probado de punta a punta entre
+  dos cuentas demo. Pendiente: denunciar un trato, plazo para valorar y aviso por correo (paso 1.7).
+- **Paso 1.8**: hecha la página `/novedades` (en la barra superior): modelos que debutan en el año, Super
+  Treasure Hunts, Red Line Club y exclusivos, todas las series del año con lo que ya tiene el usuario, y
+  selector de año con los anunciados del siguiente. Sale del catálogo: no hay fecha exacta de salida (solo el
+  año) ni noticias escritas por nosotros.
+- **Paso 1.10**: hecho para español e inglés y para euros y dólares. Los textos se escriben en español en el
+  código y esa frase es la clave (`t('Mis tratos')`); el inglés está en `lib/i18n/en/` (unas 640 frases).
+  Añadir un idioma es añadir otro diccionario. El idioma sale de lo que elija el usuario (selector en la
+  cabecera y el pie) o, si no ha elegido, del navegador: español si lo tiene, inglés para el resto. Los
+  precios se guardan siempre en euros; en dólares se muestran convertidos con el cambio diario del BCE y
+  marcados con «≈». Pendiente antes de publicar: una dirección por idioma (`/en/...`) para que los
+  buscadores indexen las dos versiones; revisión del inglés por un nativo; no se traduce lo que escriben
+  los usuarios (descripciones, mensajes, comentarios).
+- **Paso 1.12**: hecho, a falta de los datos del titular y de la revisión de un abogado.
+  - Textos legales en español e inglés (`/legal/aviso-legal`, `terminos`, `privacidad`, `cookies`), escritos
+    en `lib/legal.ts`. Los datos del titular se rellenan en `LEGAL`, en ese mismo archivo; mientras falten,
+    cada página avisa de que es un borrador. Solo hay cookies técnicas, así que no hace falta aviso de cookies.
+  - Registro: casilla obligatoria de mayoría de edad (18) y aceptación de condiciones, con fecha guardada.
+  - Denuncias: enlace «Denunciar» en anuncios, perfiles y tratos (los dos primeros, también sin cuenta).
+    Panel en `/admin/denuncias` para desestimar, retirar el anuncio o suspender la cuenta, siempre con
+    motivo, que ve el afectado. Moderan los usuarios de la variable `ADMIN_USERS` (en local, `demo`).
+  - Mi cuenta (`/cuenta`): idioma y moneda, descarga de los datos propios en JSON y borrado de la cuenta.
+  - Pendiente: aviso al denunciante de la decisión (no hay correo), plazo de conservación automático de las
+    denuncias, y nombre del proveedor de alojamiento en la política de privacidad.
+- **Paso 1.11**: hecho el enlace «Buscar este coche en eBay» en la ficha (`lib/ebay.ts`): destacado cuando
+  nadie lo vende aquí y discreto bajo los vendedores propios cuando los hay. Lleva a ebay.es en español y a
+  ebay.com en inglés. Hoy es un enlace normal; pasa a ser de afiliado, con su aviso al lado, al poner el
+  número de campaña en la variable `EBAY_CAMPAIGN_ID`. Pendiente: darse de alta en eBay Partner Network y
+  confirmar con su generador de enlaces el identificador de rotación de ebay.es. No se muestran anuncios
+  ni precios de eBay.
+- **Paso 1.7**: hecho. El correo es opcional, se añade en «Mi cuenta» y hay que confirmarlo con un enlace.
+  Avisos: se pone a la venta un coche de tu lista de deseos, y novedades en un trato (un solo correo hasta
+  que abras la conversación). Cada correo trae un enlace de baja que funciona sin entrar en la cuenta, y los
+  textos van en el idioma del usuario. El envío es por SMTP (`SMTP_URL`, `MAIL_FROM`, `SITE_URL`); sin
+  configurar, los correos se guardan en `data/outbox/` y no salen. Pendiente: contratar el proveedor de
+  correo, recuperar la contraseña por correo y avisar al denunciante de la decisión de moderación.
+- **Paso 1.13**: hecha la revisión general (1 de diciembre de 2026).
+  - Compilación de producción y tipos: sin errores. Recorrido de 39 pantallas en ancho de móvil: un
+    desborde (tabla de ventas), corregido; sin imágenes sin texto alternativo ni campos sin etiqueta.
+  - Revisión independiente de seguridad y lógica. Corregido: una acción de compra instantánea heredada de
+    la demo que seguía activa y permitía «comprar» cualquier anuncio sin el vendedor; redirecciones a otras
+    webs tras entrar; anuncios retirados por moderación que seguían mostrando texto y foto; enlaces de los
+    correos falseables; moderadores identificados por nombre (ahora por número, `ADMIN_USER_IDS`); una fila
+    de garaje ajena que podía borrarse al cerrar un trato; tratos atascados tras una suspensión; mensajes en
+    tratos cerrados; límites de uso en acceso, registro, anuncios, tratos, mensajes, denuncias y correos;
+    caducidad de sesiones y cookie segura; cabeceras de seguridad; páginas de trabajo fuera de producción;
+    confirmación del correo con botón y caducidad.
+  - Queda sin resolver, para antes de publicar (1.14): un trato pagado o enviado en el que la otra parte no
+    responde solo lo puede cerrar un moderador tras una denuncia (no hay plazo automático); la base de datos
+    y las fotos viven en un único servidor con disco (no vale un alojamiento sin disco persistente) y sin
+    copias de seguridad; no usar nunca los datos de ejemplo en producción (cuentas con contraseña conocida);
+    definir `SITE_URL`, `ADMIN_USER_IDS` y el correo; datos del titular y abogado; una dirección por idioma;
+    recuperar la contraseña; tipo de vehículo; varias fotos por anuncio.
+- Sin empezar: 1.9 (tendencias, oculta) y 1.14 (publicación).
 
 ### Fase 0 — Limpieza y base
 

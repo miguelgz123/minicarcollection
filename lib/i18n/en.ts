@@ -1,0 +1,9 @@
+// Diccionario de inglés: la clave es la frase en español tal y como aparece en el código.
+// Está partido por zonas de la web para que sea manejable; aquí solo se juntan.
+import { BASE } from './en/base';
+import { CATALOG } from './en/catalog';
+import { GARAGE } from './en/garage';
+import { DEALS } from './en/deals';
+import { LEGAL_UI } from './en/legal';
+
+export const EN: Record<string, string> = { ...BASE, ...CATALOG, ...GARAGE, ...DEALS, ...LEGAL_UI };

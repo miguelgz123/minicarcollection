@@ -18,6 +18,44 @@ export type Filters = {
   brand?: string;
   /** Década (1970, 1980…): años de `decade` a `decade + 9`. */
   decade?: number;
+  /** Familia de color (clave de COLORS). */
+  colour?: string;
+  /** País de fabricación (clave de COUNTRIES). */
+  country?: string;
+  /** Solo coches con algún anuncio activo. */
+  selling?: boolean;
+  /** Respecto a la colección de `userId`: 'tengo' | 'falta' | 'deseo'. */
+  mine?: string;
+  userId?: number;
+};
+
+// El catálogo escribe los colores en inglés y con mil matices («Metalflake Dark Blue»); se agrupan en familias.
+export const COLORS: Record<string, { label: string; hex: string; words: string[] }> = {
+  rojo: { label: 'Rojo', hex: '#d62828', words: ['red', 'crimson', 'burgundy', 'maroon'] },
+  naranja: { label: 'Naranja', hex: '#f77f00', words: ['orange'] },
+  amarillo: { label: 'Amarillo', hex: '#ffd60a', words: ['yellow'] },
+  verde: { label: 'Verde', hex: '#2a9d4b', words: ['green', 'olive', 'lime'] },
+  azul: { label: 'Azul', hex: '#1d6fd8', words: ['blue', 'aqua', 'teal', 'turquoise', 'navy'] },
+  morado: { label: 'Morado', hex: '#7b2cbf', words: ['purple', 'violet', 'magenta'] },
+  rosa: { label: 'Rosa', hex: '#ff6fae', words: ['pink', 'rose'] },
+  blanco: { label: 'Blanco', hex: '#f4f4f4', words: ['white'] },
+  negro: { label: 'Negro', hex: '#1a1a1a', words: ['black'] },
+  gris: { label: 'Gris y plata', hex: '#9aa0a6', words: ['silver', 'gray', 'grey', 'zamac', 'chrome'] },
+  dorado: { label: 'Dorado', hex: '#c9a227', words: ['gold'] },
+  marron: { label: 'Marrón', hex: '#7f5539', words: ['brown', 'tan', 'bronze', 'copper'] },
+};
+// Países de fabricación, con las distintas formas en que los escribe la wiki.
+export const COUNTRIES: Record<string, { label: string; names: string[] }> = {
+  my: { label: 'Malasia', names: ['Malaysia'] },
+  th: { label: 'Tailandia', names: ['Thailand'] },
+  cn: { label: 'China', names: ['China'] },
+  hk: { label: 'Hong Kong', names: ['Hong Kong', 'HK'] },
+  id: { label: 'Indonesia', names: ['Indonesia'] },
+  us: { label: 'Estados Unidos', names: ['USA', 'US', 'United States', 'U.S.A.'] },
+  in: { label: 'India', names: ['India'] },
+  mx: { label: 'México', names: ['Mexico'] },
+  fr: { label: 'Francia', names: ['France'] },
+  it: { label: 'Italia', names: ['Italy'] },
 };
 export const PAGE_SIZE = 48;
 
@@ -45,6 +83,18 @@ function scope(f: Filters) {
   if (f.kind) { where.push('c.kind = ?'); params.push(f.kind); }
   if (f.brand) { where.push('c.brand = ?'); params.push(f.brand); }
   if (f.decade) { where.push('c.year BETWEEN ? AND ?'); params.push(f.decade, f.decade + 9); }
+  const col = f.colour ? COLORS[f.colour] : undefined;
+  if (col) {
+    // Palabra completa: «red» no debe casar con «coloured». Se rodea el texto de espacios.
+    where.push(`(${col.words.map(() => `(' ' || lower(c.color) || ' ') LIKE ?`).join(' OR ')})`);
+    params.push(...col.words.map((x) => `% ${x} %`));
+  }
+  const ctry = f.country ? COUNTRIES[f.country] : undefined;
+  if (ctry) { where.push(`c.country IN (${ctry.names.map(() => '?').join(',')})`); params.push(...ctry.names); }
+  if (f.selling) where.push(`EXISTS (SELECT 1 FROM listings l WHERE l.car_id = c.id AND l.status = 'active')`);
+  if (f.userId && f.mine === 'tengo') { where.push('EXISTS (SELECT 1 FROM garage g WHERE g.car_id = c.id AND g.user_id = ?)'); params.push(f.userId); }
+  if (f.userId && f.mine === 'falta') { where.push('NOT EXISTS (SELECT 1 FROM garage g WHERE g.car_id = c.id AND g.user_id = ?)'); params.push(f.userId); }
+  if (f.userId && f.mine === 'deseo') { where.push('EXISTS (SELECT 1 FROM wishlist wl WHERE wl.car_id = c.id AND wl.user_id = ?)'); params.push(f.userId); }
   return { from, w: where.length ? `WHERE ${where.join(' AND ')}` : '', params, match };
 }
 
@@ -116,6 +166,14 @@ export function searchModels(f: Filters, userId?: number) {
       `SELECT casting, image_url, color, MAX(COALESCE(year, 0)) FROM cars WHERE casting IN (${marks}) AND image_url IS NOT NULL GROUP BY casting`,
       ...names,
     );
+    // Con filtros (color, año, tipo…), la foto debe ser de una versión que los cumpla: buscando «rojo» se ve el rojo.
+    const fit = w
+      ? all<{ casting: string; image_url: string; color: string | null }>(
+          `SELECT c.casting, c.image_url, c.color, MAX(COALESCE(c.year, 0)) FROM ${from} ${w} AND c.casting IN (${marks}) AND c.image_url IS NOT NULL GROUP BY c.casting`,
+          ...params, ...names,
+        )
+      : [];
+    for (const p of fit) { const i = pics.findIndex((x) => x.casting === p.casting); if (i >= 0) pics[i] = p; else pics.push(p); }
     const mine = userId
       ? all<{ casting: string; n: number }>(
           `SELECT c.casting, SUM(g.qty) n FROM garage g JOIN cars c ON c.id = g.car_id WHERE g.user_id = ? AND c.casting IN (${marks}) GROUP BY c.casting`,
@@ -148,7 +206,7 @@ export type Listing = {
   id: number; seller_id: number; seller: string; seller_location: string | null; seller_public: number; car_id: string;
   garage_id: number | null; price: number; condition: string; packaging: string;
   description: string | null; status: string; buyer_id: number | null; buyer: string | null;
-  created_at: string; sold_at: string | null;
+  created_at: string; sold_at: string | null; photo: string | null;
   name: string; year: number | null; series: string | null; color: string | null;
   image_url: string | null; est_price: number; tier: string;
 };
@@ -170,6 +228,8 @@ export type GarageItem = Car & {
   note: string | null; added_at: string; listing_id: number | null; photo: string | null; model: string | null;
 };
 /** Dirección de la foto propia de un coche del garaje (ya recortada y sin fondo). */
+/** Dirección de la foto real de un anuncio. */
+export const listingPhoto = (id: number, version: string) => `/foto/anuncio/${id}?v=${encodeURIComponent(version)}`;
 export const ownPhoto = (gid: number, version: string) => `/foto/${gid}?v=${encodeURIComponent(version)}`;
 export function garageOf(userId: number, sort = 'recientes') {
   const sorts: Record<string, string> = {
@@ -373,3 +433,48 @@ export function tierTiles(tiers: string[]) {
 
 export const carsByIds = (ids: string[]) =>
   ids.length ? all<Car>(`SELECT * FROM cars WHERE id IN (${ids.map(() => '?').join(',')})`, ...ids) : [];
+
+// ---------- novedades ----------
+/** Años con lanzamientos que se pueden consultar en Novedades: el siguiente (anunciados), el actual y dos atrás. */
+export function releaseYears() {
+  const y = currentYear();
+  return all<{ year: number; n: number }>(
+    `SELECT year, COUNT(*) n FROM cars WHERE kind = 'car' AND year BETWEEN ? AND ? GROUP BY year ORDER BY year DESC`, y - 2, y + 1,
+  );
+}
+
+/** Modelos que debutan ese año: su casting no existía en el catálogo en años anteriores. */
+export function debuts(year: number, limit = 18) {
+  const where = `c.kind = 'car' AND c.year = ? AND c.casting IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM cars o WHERE o.casting = c.casting AND o.year < ?)`;
+  const total = get<{ n: number }>(`SELECT COUNT(DISTINCT c.casting) n FROM cars c WHERE ${where}`, year, year)!.n;
+  const cars = all<Car>(
+    `SELECT c.*, MAX(c.image_url IS NOT NULL) FROM cars c WHERE ${where} GROUP BY c.casting
+     ORDER BY (c.image_url IS NULL), (c.brand IS NULL), c.rid DESC LIMIT ${limit}`, year, year,
+  );
+  return { total, cars };
+}
+
+/** Coches de un tipo (Super Treasure Hunt, RLC…) lanzados ese año. */
+export function releasesByTier(year: number, tier: string, limit = 20) {
+  const total = get<{ n: number }>(`SELECT COUNT(*) n FROM cars WHERE kind = 'car' AND year = ? AND tier = ?`, year, tier)!.n;
+  const cars = all<Car>(
+    `SELECT * FROM cars WHERE kind = 'car' AND year = ? AND tier = ? ORDER BY (image_url IS NULL), collector_number, name LIMIT ${limit}`, year, tier,
+  );
+  return { total, cars };
+}
+
+export type SeriesTile = { series: string; n: number; have: number; premium: number; image_url: string | null; color: string | null };
+/** Todas las series del año, con una foto y cuántos coches tiene ya el usuario. */
+export function seriesOfYear(year: number, userId?: number) {
+  return all<SeriesTile>(
+    `SELECT c.series, COUNT(*) n, MAX(c.tier = 'premium') premium,
+       (SELECT COUNT(DISTINCT g.car_id) FROM garage g JOIN cars x ON x.id = g.car_id WHERE g.user_id = ? AND x.series = c.series AND x.year = c.year) have,
+       (SELECT x.image_url FROM cars x WHERE x.series = c.series AND x.year = c.year AND x.image_url IS NOT NULL ORDER BY x.rid DESC LIMIT 1) image_url,
+       (SELECT x.color FROM cars x WHERE x.series = c.series AND x.year = c.year AND x.image_url IS NOT NULL ORDER BY x.rid DESC LIMIT 1) color
+     FROM cars c WHERE c.kind = 'car' AND c.year = ? AND c.series IS NOT NULL AND c.series != ''
+     GROUP BY c.series HAVING n >= 3
+     ORDER BY (c.series LIKE '%pack%' OR c.series LIKE '%exclusive%'), premium, n DESC, c.series`,
+    userId ?? 0, year,
+  );
+}

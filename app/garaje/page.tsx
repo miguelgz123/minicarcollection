@@ -2,18 +2,23 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CarCard, Flash, ShowTile } from '@/components/ui';
 import { garageOf, marks, seriesProgress, seriesUrl, wishlistOf, type GarageItem, type SeriesProgress } from '@/lib/queries';
-import { TIER_LABEL, carUrl, eur, num } from '@/lib/format';
+import { TIER_LABEL, carUrl } from '@/lib/format';
 import { requireUser } from '@/lib/auth';
 import { MODEL3D_ENABLED, modelState } from '@/lib/model3d';
 import { ConfirmButton, CopyLink } from '@/components/client';
 import { setGaragePublic } from '@/app/actions';
+import { i18n } from '@/lib/i18n';
 
-export const metadata: Metadata = { title: 'Mi garaje' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await i18n();
+  return { title: t('Mi garaje') };
+}
 
 type SP = Promise<Record<string, string | undefined>>;
 const TIER_ORDER = ['sth', 'rlc', 'convention', 'redline', 'th', 'premium', 'vintage', 'mainline'];
 
-function SeriesList({ list }: { list: SeriesProgress[] }) {
+async function SeriesList({ list }: { list: SeriesProgress[] }) {
+  const { t, num } = await i18n();
   return (
     <ul className="series-list">
       {list.map((s) => {
@@ -22,11 +27,11 @@ function SeriesList({ list }: { list: SeriesProgress[] }) {
           <li key={`${s.series}-${s.year}`}>
             <Link href={seriesUrl(s)}>
               <span className="s-name">{s.series} {s.year && <span className="muted">{s.year}</span>}</span>
-              <span className="s-count">{done ? '✓ Completa' : `${s.have} de ${num(s.total)}`}</span>
-              <span className={`bar${done ? ' done' : ''}`} role="img" aria-label={`${Math.round((s.have / s.total) * 100)} % completada`}>
+              <span className="s-count">{done ? t('✓ Completa') : t('{n} de {total}', { n: s.have, total: num(s.total) })}</span>
+              <span className={`bar${done ? ' done' : ''}`} role="img" aria-label={t('{n} % completada', { n: Math.round((s.have / s.total) * 100) })}>
                 <i style={{ width: `${Math.max(2, (s.have / s.total) * 100)}%` }} />
               </span>
-              <span className="s-val muted small">{done ? 'La tienes entera' : `Te faltan ${num(s.total - s.have)}`}</span>
+              <span className="s-val muted small">{done ? t('La tienes entera') : t('Te faltan {n}', { n: num(s.total - s.have) })}</span>
             </Link>
           </li>
         );
@@ -38,6 +43,7 @@ function SeriesList({ list }: { list: SeriesProgress[] }) {
 export default async function Garaje({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const user = await requireUser('/garaje');
+  const { t, tn, money, num } = await i18n();
   const pubPath = `/u/${encodeURIComponent(user.username)}`;
   const tab = sp.ver === 'deseos' || sp.ver === 'series' ? sp.ver : 'coleccion';
   const items = garageOf(user.id, sp.orden);
@@ -69,7 +75,7 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
 
   // ----- colección: filtro, agrupación y vista -----
   const q = (sp.q ?? '').trim().toLowerCase();
-  const tiers = TIER_ORDER.map((t) => [t, items.filter((i) => i.tier === t).length] as const).filter(([, n]) => n > 0);
+  const tiers = TIER_ORDER.map((k) => [k, items.filter((i) => i.tier === k).length] as const).filter(([, n]) => n > 0);
   const shown = items.filter(
     (i) =>
       (!sp.tipo || i.tier === sp.tipo) &&
@@ -80,9 +86,9 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
   const groups = new Map<string, GarageItem[]>();
   for (const it of shown) {
     const key =
-      groupBy === 'serie' ? [it.series ?? 'Sin serie', it.year].filter(Boolean).join(' · ')
-      : groupBy === 'anio' ? String(it.year ?? 'Sin año')
-      : groupBy === 'tipo' ? TIER_LABEL[it.tier] ?? it.tier
+      groupBy === 'serie' ? [it.series ?? t('Sin serie'), it.year].filter(Boolean).join(' · ')
+      : groupBy === 'anio' ? String(it.year ?? t('Sin año'))
+      : groupBy === 'tipo' ? t(TIER_LABEL[it.tier] ?? it.tier)
       : '';
     groups.set(key, [...(groups.get(key) ?? []), it]);
   }
@@ -91,33 +97,33 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
     : groupBy === 'tipo' ? TIER_ORDER.indexOf(a[1][0].tier) - TIER_ORDER.indexOf(b[1][0].tier)
     : b[1].length - a[1].length || a[0].localeCompare(b[0]),
   );
-  const sorts = [['recientes', 'Recientes'], ['valor', 'Valor'], ['anio', 'Año'], ['nombre', 'Nombre'], ['sube', 'Tendencia']];
+  const sorts = [['recientes', t('Recientes')], ['valor', t('Valor')], ['anio', t('Año')], ['nombre', t('Nombre')], ['sube', t('Tendencia')]];
   const filtered = !!(q || sp.tipo);
   let seen = 0;
 
   return (
     <>
       <div className="sec-head">
-        <h1>El garaje de {user.username}</h1>
-        <Link href="/catalogo" className="btn">+ Añadir coches</Link>
+        <h1>{t('El garaje de {name}', { name: user.username })}</h1>
+        <Link href="/catalogo" className="btn">{t('+ Añadir coches')}</Link>
       </div>
       <Flash ok={sp.ok} />
       <form action={setGaragePublic} className="share">
         {user.public ? (
           <>
-            <span><strong>Garaje público.</strong> Cualquiera con el enlace ve tu vitrina (no lo que pagaste ni tus notas):</span>
+            <span><strong>{t('Garaje público.')}</strong> {t('Cualquiera con el enlace ve tu vitrina (no lo que pagaste ni tus notas):')}</span>
             <Link href={pubPath}>{pubPath}</Link>
             <CopyLink path={pubPath} />
             <input type="hidden" name="public" value="0" />
-            <button className="btn sm ghost">Hacerlo privado</button>
+            <button className="btn sm ghost">{t('Hacerlo privado')}</button>
           </>
         ) : (
           <>
-            <span><strong>Garaje privado.</strong> Solo tú lo ves. <Link href={pubPath}>Vista previa</Link></span>
+            <span><strong>{t('Garaje privado.')}</strong> {t('Solo tú lo ves.')} <Link href={pubPath}>{t('Vista previa')}</Link></span>
             <input type="hidden" name="public" value="1" />
-            <ConfirmButton className="btn sm ghost" title="¿Hacer público tu garaje?" confirmLabel="Sí, hacerlo público"
-              body={<p>Cualquiera con el enlace verá tus coches, cuántos tienes y tus anuncios. No se muestra lo que pagaste ni tus notas. Puedes volver a hacerlo privado cuando quieras.</p>}>
-              Compartir mi garaje
+            <ConfirmButton className="btn sm ghost" title={t('¿Hacer público tu garaje?')} confirmLabel={t('Sí, hacerlo público')}
+              body={<p>{t('Cualquiera con el enlace verá tus coches, cuántos tienes y tus anuncios. No se muestra lo que pagaste ni tus notas. Puedes volver a hacerlo privado cuando quieras.')}</p>}>
+              {t('Compartir mi garaje')}
             </ConfirmButton>
           </>
         )}
@@ -126,65 +132,65 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
       {items.length > 0 && (
         <section className="g-head">
           <dl className="g-stats">
-            <div><dt>Coches</dt><dd><strong className="big">{num(units)}</strong></dd></div>
-            <div><dt>Modelos distintos</dt><dd><strong className="big">{num(models)}</strong></dd></div>
-            <div><dt>Series que sigues</dt><dd><strong className="big">{num(following.length)}</strong></dd></div>
-            <div><dt>A la venta</dt><dd><strong className="big">{num(selling)}</strong></dd></div>
-            <div><dt>Has pagado (lo que anotaste)</dt><dd><strong className="big">{paidItems.length ? eur(paid) : '—'}</strong></dd></div>
+            <div><dt>{t('Coches')}</dt><dd><strong className="big">{num(units)}</strong></dd></div>
+            <div><dt>{t('Modelos distintos')}</dt><dd><strong className="big">{num(models)}</strong></dd></div>
+            <div><dt>{t('Series que sigues')}</dt><dd><strong className="big">{num(following.length)}</strong></dd></div>
+            <div><dt>{t('A la venta')}</dt><dd><strong className="big">{num(selling)}</strong></dd></div>
+            <div><dt>{t('Has pagado (lo que anotaste)')}</dt><dd><strong className="big">{paidItems.length ? money(paid) : '—'}</strong></dd></div>
           </dl>
-          <p className="muted small g-note">El valor de la colección se mostrará cuando haya ventas reales suficientes dentro de la web; no usamos precios estimados.</p>
+          <p className="muted small g-note">{t('El valor de la colección se mostrará cuando haya ventas reales suficientes dentro de la web; no usamos precios estimados.')}</p>
         </section>
       )}
 
-      <nav className="tabs" aria-label="Secciones del garaje">
+      <nav className="tabs" aria-label={t('Secciones del garaje')}>
         <Link href={url({ ver: '' })} className={tab === 'coleccion' ? 'on' : ''} aria-current={tab === 'coleccion' ? 'page' : undefined}>
-          Colección <span>{num(units)}</span>
+          {t('Colección')} <span>{num(units)}</span>
         </Link>
         <Link href={url({ ver: 'series' })} className={tab === 'series' ? 'on' : ''} aria-current={tab === 'series' ? 'page' : undefined}>
-          Mis series <span>{following.length}</span>
+          {t('Mis series')} <span>{following.length}</span>
         </Link>
         <Link href={url({ ver: 'deseos' })} className={tab === 'deseos' ? 'on' : ''} aria-current={tab === 'deseos' ? 'page' : undefined}>
-          Lista de deseos <span>{wishes.length}</span>
+          {t('Lista de deseos')} <span>{wishes.length}</span>
         </Link>
       </nav>
 
       {tab === 'coleccion' && (items.length === 0 ? (
         <div className="empty">
-          <p><strong>Tu garaje está vacío.</strong></p>
-          <p>Busca tus coches en el catálogo y pulsa <strong>+</strong> en cada uno: se guardan aquí al momento.</p>
-          <p><Link href="/catalogo" className="btn">Buscar mis coches</Link></p>
+          <p><strong>{t('Tu garaje está vacío.')}</strong></p>
+          <p>{t('Busca tus coches en el catálogo y pulsa')} <strong>+</strong> {t('en cada uno: se guardan aquí al momento.')}</p>
+          <p><Link href="/catalogo" className="btn">{t('Buscar mis coches')}</Link></p>
         </div>
       ) : (
         <>
           <div className="toolbar">
             <form action="/garaje" className="toolbar-search" role="search">
-              <input name="q" type="search" defaultValue={sp.q} placeholder="Buscar en mi garaje…" aria-label="Buscar en mi garaje" />
+              <input name="q" type="search" defaultValue={sp.q} placeholder={t('Buscar en mi garaje…')} aria-label={t('Buscar en mi garaje')} />
               {['vista', 'grupo', 'tipo', 'orden'].map((k) => sp[k] && <input key={k} type="hidden" name={k} value={sp[k]} />)}
             </form>
-            <p className="seg" role="group" aria-label="Vista">
-              <Link href={url({ vista: '' })} className={wall ? 'on' : ''} aria-current={wall ? 'true' : undefined}>Vitrina</Link>
-              <Link href={url({ vista: 'detalle' })} className={wall ? '' : 'on'} aria-current={wall ? undefined : 'true'}>Detalle</Link>
+            <p className="seg" role="group" aria-label={t('Vista')}>
+              <Link href={url({ vista: '' })} className={wall ? 'on' : ''} aria-current={wall ? 'true' : undefined}>{t('Vitrina')}</Link>
+              <Link href={url({ vista: 'detalle' })} className={wall ? '' : 'on'} aria-current={wall ? undefined : 'true'}>{t('Detalle')}</Link>
             </p>
           </div>
           {tiers.length > 1 && (
-            <p className="sortbar" role="group" aria-label="Filtrar por tipo">
-              <Link href={url({ tipo: '' })} className={!sp.tipo ? 'on' : ''}>Todos</Link>
-              {tiers.map(([t, n]) => (
-                <Link key={t} href={url({ tipo: t })} className={sp.tipo === t ? 'on' : ''} aria-current={sp.tipo === t ? 'true' : undefined}>
-                  {TIER_LABEL[t]} <span className="count">{n}</span>
+            <p className="sortbar" role="group" aria-label={t('Filtrar por tipo')}>
+              <Link href={url({ tipo: '' })} className={!sp.tipo ? 'on' : ''}>{t('Todos')}</Link>
+              {tiers.map(([k, n]) => (
+                <Link key={k} href={url({ tipo: k })} className={sp.tipo === k ? 'on' : ''} aria-current={sp.tipo === k ? 'true' : undefined}>
+                  {t(TIER_LABEL[k])} <span className="count">{n}</span>
                 </Link>
               ))}
             </p>
           )}
           <div className="toolbar tight">
             <p className="sortbar plain">
-              <span>Agrupar:</span>
-              {[['', 'No'], ['serie', 'Serie'], ['anio', 'Año'], ['tipo', 'Tipo']].map(([k, label]) => (
+              <span>{t('Agrupar:')}</span>
+              {[['', t('No')], ['serie', t('Serie')], ['anio', t('Año')], ['tipo', t('Tipo')]].map(([k, label]) => (
                 <Link key={k} href={url({ grupo: k })} className={groupBy === k ? 'on' : ''} aria-current={groupBy === k ? 'true' : undefined}>{label}</Link>
               ))}
             </p>
             <p className="sortbar plain">
-              <span>Ordenar:</span>
+              <span>{t('Ordenar:')}</span>
               {sorts.map(([k, label]) => (
                 <Link key={k} href={url({ orden: k === 'recientes' ? '' : k })} className={(sp.orden ?? 'recientes') === k ? 'on' : ''}
                   aria-current={(sp.orden ?? 'recientes') === k ? 'true' : undefined}>{label}</Link>
@@ -193,7 +199,7 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
           </div>
           {filtered && (
             <p className="muted" role="status">
-              {shown.length} de {items.length} coches · <Link href={url({ q: '', tipo: '' })}>ver todos</Link>
+              {t('{n} de {total} coches', { n: shown.length, total: items.length })} · <Link href={url({ q: '', tipo: '' })}>{t('ver todos')}</Link>
             </p>
           )}
 
@@ -202,7 +208,7 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
               {name && (
                 <h2 className="group-h">
                   {name}
-                  <span>{list.length} {list.length === 1 ? 'coche' : 'coches'}</span>
+                  <span>{tn(list.length, '{n} coche', '{n} coches')}</span>
                 </h2>
               )}
               {wall ? (
@@ -214,16 +220,16 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
                       <CarCard key={it.gid} car={it} href={`/garaje/${it.gid}`} eager={seen++ < 8}>
                         <div className="g-foot">
                           <div>
-                            <p className="muted small">{it.qty > 1 && `×${it.qty} · `}{it.packaging} · {it.condition}</p>
-                            {it.paid != null && <p className="muted small">Pagado {eur(it.paid)}</p>}
+                            <p className="muted small">{it.qty > 1 && `×${it.qty} · `}{t(it.packaging)} · {t(it.condition)}</p>
+                            {it.paid != null && <p className="muted small">{t('Pagado {price}', { price: money(it.paid) })}</p>}
                           </div>
                           <div className="g-actions">
                             {it.listing_id ? (
-                              <Link className="btn sm ghost" href={`/anuncio/${it.listing_id}`}>En venta</Link>
+                              <Link className="btn sm ghost" href={`/anuncio/${it.listing_id}`}>{t('En venta')}</Link>
                             ) : (
-                              <Link className="btn sm" href={`/vender?garaje=${it.gid}`}>Vender</Link>
+                              <Link className="btn sm" href={`/vender?garaje=${it.gid}`}>{t('Vender')}</Link>
                             )}
-                            <Link className="btn sm ghost" href={`/garaje/${it.gid}`} aria-label={`Editar ${it.name}`}>Editar</Link>
+                            <Link className="btn sm ghost" href={`/garaje/${it.gid}`} aria-label={t('Editar {name}', { name: it.name })}>{t('Editar')}</Link>
                           </div>
                         </div>
                       </CarCard>
@@ -233,25 +239,25 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
               )}
             </section>
           ))}
-          {shown.length === 0 && <p className="empty">Ningún coche de tu garaje coincide. <Link href={url({ q: '', tipo: '' })}>Ver todos</Link>.</p>}
+          {shown.length === 0 && <p className="empty">{t('Ningún coche de tu garaje coincide.')} <Link href={url({ q: '', tipo: '' })}>{t('Ver todos')}</Link>.</p>}
         </>
       ))}
 
       {tab === 'series' && (following.length + loose.length === 0 ? (
         <div className="empty">
-          <p><strong>Aún no hay series que seguir.</strong></p>
-          <p>Cuando guardes un coche, aquí verás cuántos tienes de su serie y cuáles te faltan.</p>
+          <p><strong>{t('Aún no hay series que seguir.')}</strong></p>
+          <p>{t('Cuando guardes un coche, aquí verás cuántos tienes de su serie y cuáles te faltan.')}</p>
         </div>
       ) : (
         <>
           <p className="muted">
-            Cada serie cuenta todas sus versiones del catálogo (los cambios de color cuentan aparte). Pulsa una para ver cuáles te faltan.
+            {t('Cada serie cuenta todas sus versiones del catálogo (los cambios de color cuentan aparte). Pulsa una para ver cuáles te faltan.')}
           </p>
           <SeriesList list={following} />
-          {following.length === 0 && <p className="empty">Todavía no tienes dos coches de una misma serie.</p>}
+          {following.length === 0 && <p className="empty">{t('Todavía no tienes dos coches de una misma serie.')}</p>}
           {loose.length > 0 && (
             <details className="series-more">
-              <summary>Series de las que solo tienes un coche ({loose.length})</summary>
+              <summary>{t('Series de las que solo tienes un coche ({n})', { n: loose.length })}</summary>
               <SeriesList list={loose} />
             </details>
           )}
@@ -260,23 +266,23 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
 
       {tab === 'deseos' && (wishes.length === 0 ? (
         <div className="empty">
-          <p><strong>Tu lista de deseos está vacía.</strong></p>
-          <p>Pulsa el corazón de cualquier coche del catálogo para guardarlo aquí. Te diremos si alguien lo vende y a qué precio.</p>
-          <p><Link href="/catalogo" className="btn">Explorar el catálogo</Link></p>
+          <p><strong>{t('Tu lista de deseos está vacía.')}</strong></p>
+          <p>{t('Pulsa el corazón de cualquier coche del catálogo para guardarlo aquí. Te diremos si alguien lo vende y a qué precio.')}</p>
+          <p><Link href="/catalogo" className="btn">{t('Explorar el catálogo')}</Link></p>
         </div>
       ) : (
         <>
           <p className="muted">
-            {wishes.filter((w) => w.listing_id).length} de {wishes.length} están a la venta ahora mismo. Al añadir uno a tu garaje sale de esta lista.
+            {t('{n} de {total} están a la venta ahora mismo. Al añadir uno a tu garaje sale de esta lista.', { n: wishes.filter((w) => w.listing_id).length, total: wishes.length })}
           </p>
           <div className="grid">
             {wishes.map((w, i) => (
               <CarCard key={w.id} car={w} marks={wishMarks} eager={i < 8}>
                 <div className="g-foot">
                   {w.listing_id ? (
-                    <Link className="btn sm" href={`/anuncio/${w.listing_id}`}>A la venta desde {eur(w.min_price)}</Link>
+                    <Link className="btn sm" href={`/anuncio/${w.listing_id}`}>{t('A la venta desde {price}', { price: money(w.min_price) })}</Link>
                   ) : (
-                    <Link className="btn sm ghost" href={carUrl(w.id)}>Nadie lo vende ahora</Link>
+                    <Link className="btn sm ghost" href={carUrl(w.id)}>{t('Nadie lo vende ahora')}</Link>
                   )}
                 </div>
               </CarCard>

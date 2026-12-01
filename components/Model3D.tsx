@@ -3,18 +3,20 @@
 import { createElement, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { cutoutOf } from './cutout';
+import { useI18n } from './i18n';
 
 type State = { state: 'none' | 'pending' | 'failed' | 'ready'; version?: string; waited?: number };
 
 /** Visor 3D: se gira arrastrando, se acerca con la rueda o pellizcando, y se puede mirar por debajo. */
 export function ModelViewer({ src, alt }: { src: string; alt: string }) {
   const [ready, setReady] = useState(false);
+  const { t } = useI18n();
   useEffect(() => {
     let alive = true;
     import('@google/model-viewer').then(() => alive && setReady(true));
     return () => { alive = false; };
   }, []);
-  if (!ready) return <div className="viewer3d wait" role="status">Cargando el visor 3D…</div>;
+  if (!ready) return <div className="viewer3d wait" role="status">{t('Cargando el visor 3D…')}</div>;
   return createElement('model-viewer', {
     // Pintura de coche: algo de brillo y reflejos, en vez del acabado mate que trae el modelo.
     ref: (el: HTMLElement | null) => {
@@ -64,6 +66,7 @@ export function Model3D({
   const [error, setError] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const router = useRouter();
+  const { t } = useI18n();
 
   // Mientras se genera, se pregunta el estado cada pocos segundos.
   useEffect(() => {
@@ -87,14 +90,14 @@ export function Model3D({
       if (!photo.startsWith('/foto/')) {
         // Sin foto propia: se envía el recorte de la foto del catálogo que ya hizo este navegador.
         const cut = await cutoutOf(photo, photo.replace('/revision/latest', '/revision/latest/scale-to-width-down/640'));
-        if (!cut) throw new Error('No hemos podido separar el coche del fondo en esta foto. Sube una foto tuya del coche y vuelve a intentarlo.');
+        if (!cut) throw new Error(t('No hemos podido separar el coche del fondo en esta foto. Sube una foto tuya del coche y vuelve a intentarlo.'));
         fd.set('photo', await (await fetch(cut)).blob(), 'coche.webp');
       }
       const r = await request(fd);
-      if (!r.ok) throw new Error(r.error ?? 'No se pudo pedir el modelo.');
+      if (!r.ok) throw new Error(r.error ?? t('No se pudo pedir el modelo.'));
       setSt({ state: 'pending', waited: 0 });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo pedir el modelo.');
+      setError(e instanceof Error ? e.message : t('No se pudo pedir el modelo.'));
     }
     setBusy(false);
   };
@@ -109,14 +112,13 @@ export function Model3D({
   if (st.state === 'ready') {
     return (
       <div className="m3d">
-        <ModelViewer src={`/modelo/${gid}?v=${st.version}`} alt={`Modelo 3D de ${name}`} />
+        <ModelViewer src={`/modelo/${gid}?v=${st.version}`} alt={t('Modelo 3D de {name}', { name })} />
         <p className="muted small">
-          Arrastra para girarlo, también por debajo. Modelo generado por IA a partir de una sola foto: lo que no se ve en ella
-          (el otro lado, los bajos) es una recreación, no el coche real.
+          {t('Arrastra para girarlo, también por debajo. Modelo generado por IA a partir de una sola foto: lo que no se ve en ella (el otro lado, los bajos) es una recreación, no el coche real.')}
         </p>
         <p className="row">
-          <button type="button" className="btn sm ghost" onClick={ask} disabled={busy || !photo}>{busy ? 'Enviando…' : 'Volver a generar'}</button>
-          <button type="button" className="link" onClick={drop}>Quitar el modelo 3D</button>
+          <button type="button" className="btn sm ghost" onClick={ask} disabled={busy || !photo}>{busy ? t('Enviando…') : t('Volver a generar')}</button>
+          <button type="button" className="link" onClick={drop}>{t('Quitar el modelo 3D')}</button>
         </p>
         {error && <p className="flash err" role="alert">{error}</p>}
       </div>
@@ -128,10 +130,10 @@ export function Model3D({
       <div className="m3d">
         <div className="viewer3d wait" role="status">
           <span className="spin" aria-hidden="true" />
-          {stuck ? 'En cola: el generador 3D no está respondiendo.' : 'Generando el modelo 3D… suele tardar menos de un minuto.'}
+          {stuck ? t('En cola: el generador 3D no está respondiendo.') : t('Generando el modelo 3D… suele tardar menos de un minuto.')}
         </div>
-        {stuck && <p className="muted small">El generador se arranca aparte con <code>npm run 3d:worker</code>. En cuanto esté en marcha, el modelo aparecerá aquí.</p>}
-        <p className="row"><button type="button" className="link" onClick={drop}>Cancelar</button></p>
+        {stuck && <p className="muted small">{t('El generador se arranca aparte con')} <code>npm run 3d:worker</code>. {t('En cuanto esté en marcha, el modelo aparecerá aquí.')}</p>}
+        <p className="row"><button type="button" className="link" onClick={drop}>{t('Cancelar')}</button></p>
       </div>
     );
   }
@@ -139,15 +141,15 @@ export function Model3D({
     <div className="m3d">
       <p className="row">
         <button type="button" className="btn ghost" onClick={ask} disabled={busy || !photo}>
-          {busy ? 'Preparando la foto…' : st.state === 'failed' ? 'Reintentar el modelo 3D' : 'Generar modelo 3D'}
+          {busy ? t('Preparando la foto…') : st.state === 'failed' ? t('Reintentar el modelo 3D') : t('Generar modelo 3D')}
         </button>
       </p>
-      {st.state === 'failed' && <p className="flash err" role="alert">No se pudo generar el modelo con esta foto. Prueba con otra, con el coche solo y de lado.</p>}
+      {st.state === 'failed' && <p className="flash err" role="alert">{t('No se pudo generar el modelo con esta foto. Prueba con otra, con el coche solo y de lado.')}</p>}
       {error && <p className="flash err" role="alert">{error}</p>}
       <p className="muted small">
         {photo
-          ? 'Crea un modelo que puedes girar y ver por debajo, a partir de la foto de arriba. Funciona mejor con el coche en tres cuartos, entero y bien iluminado.'
-          : 'Este coche no tiene foto: sube una tuya para poder generar su modelo 3D.'}
+          ? t('Crea un modelo que puedes girar y ver por debajo, a partir de la foto de arriba. Funciona mejor con el coche en tres cuartos, entero y bien iluminado.')
+          : t('Este coche no tiene foto: sube una tuya para poder generar su modelo 3D.')}
       </p>
     </div>
   );

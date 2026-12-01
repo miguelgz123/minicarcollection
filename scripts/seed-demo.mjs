@@ -79,6 +79,41 @@ const sets = db.prepare(`SELECT series, year, COUNT(*) n FROM cars
     addGarage.run(demo, car.id, 'Como nuevo', r() < 0.5 ? 'Blíster' : 'Suelto', 1, paid, daysAgo(Math.floor(r() * 200)));
   });
 });
+// Coches de escaparate con varios vendedores y un historial de ventas, para que la ficha (lista de
+// vendedores y gráfico de precios reales) se vea como se verá con uso real.
+const SHOWCASE = [
+  'lamborghini-countach-lp-5000-qv-2023-hkc47-giallo-sole', 'porsche-911-gt3-2023-hkc44-shark-blue',
+  'mclaren-720s-2023-hkc43-ventura-orange', 'nissan-skyline-gt-r-bnr34-2023-hnt21-silver',
+  'ferrari-f50-2025-jbk56-rosso-barchetta', 'lamborghini-huracan-lp-610-4-2021-grj74-verde-ithaca',
+];
+const NOTES = [
+  'En su blíster original, cartón sin dobleces. Envío en caja rígida.',
+  'Suelto, siempre en vitrina. Sin marcas en la pintura.',
+  'Pequeño roce en el alerón, se ve en la foto. Por eso el precio.',
+  'Lo vendo porque lo tengo repetido. Envío certificado.',
+  'Cartón con una esquina tocada; el coche, perfecto.',
+];
+for (const id of SHOWCASE) {
+  const car = db.prepare('SELECT id, est_price FROM cars WHERE id = ?').get(id);
+  if (!car) continue;
+  const base = Math.max(6, car.est_price);
+  ids.slice(1).forEach((seller, i) => {
+    if (r() < 0.2) return;
+    const pack = PACKS[Math.floor(r() * PACKS.length)];
+    const cond = pack === 'Blíster' ? 'Nuevo' : CONDS[1 + Math.floor(r() * 3)];
+    const price = Math.round(base * (0.8 + r() * 0.55) * 100) / 100;
+    const g = addGarage.run(seller, id, cond, pack, 1, Math.round(price * 0.7 * 100) / 100, daysAgo(60 + Math.floor(r() * 300)));
+    addListing.run(seller, id, Number(g.lastInsertRowid), price, cond, pack, NOTES[i % NOTES.length], 'active', null, daysAgo(Math.floor(r() * 25)), null);
+  });
+  // ventas pasadas, con una deriva suave al alza
+  for (let k = 0; k < 9; k++) {
+    const days = 330 - k * 36 + Math.floor(r() * 12);
+    const price = Math.round(base * (0.72 + k * 0.035 + (r() - 0.5) * 0.12) * 100) / 100;
+    const seller = ids[1 + (k % (ids.length - 1))];
+    const buyer = ids[1 + ((k + 2) % (ids.length - 1))];
+    addListing.run(seller, id, null, price, CONDS[k % CONDS.length], PACKS[k % 2], null, 'sold', buyer, daysAgo(days + 6), daysAgo(days));
+  }
+}
 const addWish = db.prepare('INSERT OR IGNORE INTO wishlist (user_id, car_id) VALUES (?, ?)');
 const mineIds = `SELECT car_id FROM garage WHERE user_id = ${demo}`;
 for (const w of db.prepare(`SELECT DISTINCT car_id id FROM listings WHERE status = 'active' AND seller_id != ? AND car_id NOT IN (${mineIds}) ORDER BY RANDOM() LIMIT 4`).all(demo)) addWish.run(demo, w.id);

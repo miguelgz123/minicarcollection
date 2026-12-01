@@ -17,7 +17,9 @@
   "dependencies": {
     "@google/model-viewer": "^4.4.0",
     "@mkkellogg/gaussian-splats-3d": "^0.4.7",
+    "@types/nodemailer": "^8.0.2",
     "next": "^16.4.6",
+    "nodemailer": "^10.6.2",
     "onnxruntime-web": "^1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

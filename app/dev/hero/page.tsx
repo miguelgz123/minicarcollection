@@ -9,7 +9,7 @@ export default function HeroCandidates() {
   try { ids = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'data', 'hero-candidates.json'), 'utf8')); } catch { /* sin lista */ }
   const cars = carsByIds(ids);
   return (
-    <div className="wall" style={{ gridTemplateColumns: 'repeat(6, 1fr)' }}>
+    <div className="wall" style={{ gridTemplateColumns: 'repeat(5, 1fr)' }}>
       {cars.map((c, i) => (
         <div key={c.id} className="tile">
           <span className="tile-img"><CarImage src={c.image_url} alt={c.name} width={640} eager /></span>

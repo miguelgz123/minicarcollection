@@ -24,7 +24,8 @@ export const currentUser = cache(async (): Promise<User | null> => {
   if (!token) return null;
   return (
     get<User>(
-      `SELECT u.id, u.username, u.location, u.public FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?`,
+      `SELECT u.id, u.username, u.location, u.public FROM sessions s JOIN users u ON u.id = s.user_id
+       WHERE s.token = ? AND s.created_at > datetime('now', '-60 days') AND u.suspended = 0 AND u.deleted_at IS NULL`,
       token,
     ) ?? null
   );
@@ -38,8 +39,9 @@ export async function requireUser(next = '/garaje'): Promise<User> {
 
 export async function startSession(userId: number) {
   const token = crypto.randomBytes(32).toString('hex');
+  run(`DELETE FROM sessions WHERE created_at < datetime('now', '-60 days')`);
   run('INSERT INTO sessions (token, user_id) VALUES (?, ?)', token, userId);
-  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 60 });
+  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 60 * 60 * 24 * 60 });
 }
 export async function endSession() {
   const jar = await cookies();

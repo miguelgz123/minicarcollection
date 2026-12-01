@@ -1,0 +1,165 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { CarImage } from '@/components/CarImage';
+import { AutoRefresh, ConfirmButton, StarsInput, SubmitButton } from '@/components/client';
+import { Stars } from '@/components/ui';
+import { run } from '@/lib/db';
+import { STEPS, STEP_LABEL, getDeal, isClosed, messagesOf, myRating, scores, sysText } from '@/lib/deals';
+import { listingPhoto } from '@/lib/queries';
+import { carUrl } from '@/lib/format';
+import { i18n } from '@/lib/i18n';
+import { requireUser } from '@/lib/auth';
+import { dealStep, rateDeal, sendMessage } from '@/app/actions';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await i18n();
+  return { title: t('Trato') };
+}
+
+export default async function Trato({ params }: { params: Promise<{ id: string }> }) {
+  const id = Number((await params).id);
+  const user = await requireUser(`/tratos/${id}`);
+  const { t, money, dateTime } = await i18n();
+  const d = getDeal(id, user.id);
+  if (!d) notFound();
+  const selling = d.seller_id === user.id;
+  // Abrir la conversación la marca como leída.
+  run(`UPDATE deals SET ${selling ? 'seller_seen' : 'buyer_seen'} = datetime('now') WHERE id = ?`, d.id);
+  const msgs = messagesOf(d.id);
+  const other = selling ? d.buyer : d.seller;
+  const otherId = selling ? d.buyer_id : d.seller_id;
+  const score = scores([otherId])[otherId];
+  const rated = myRating(d.id, user.id);
+  const at = STEPS.indexOf(d.status as (typeof STEPS)[number]);
+  const closed = isClosed(d.status);
+
+  // Qué le toca hacer a cada uno en cada paso.
+  const next: { step: string; label: string; help: string } | null =
+    d.status === 'open' && selling ? { step: 'accept', label: t('Aceptar y reservar'), help: t('El coche deja de verse a la venta mientras cerráis el trato.') }
+    : d.status === 'accepted' && !selling ? { step: 'paid', label: t('He pagado'), help: t('Paga a @{who} por el medio que acordéis y márcalo aquí.', { who: d.seller }) }
+    : d.status === 'paid' && selling ? { step: 'shipped', label: t('Lo he enviado'), help: t('Comprueba que has recibido el pago antes de enviar.') }
+    : d.status === 'shipped' && !selling ? { step: 'received', label: t('Lo he recibido'), help: t('Al confirmarlo, el coche pasa a tu garaje y podéis valoraros.') }
+    : null;
+  const waiting =
+    d.status === 'open' ? t('Esperando a que @{who} acepte.', { who: d.seller })
+    : d.status === 'accepted' ? t('Esperando a que @{who} pague.', { who: d.buyer })
+    : d.status === 'paid' ? t('Esperando a que @{who} lo envíe.', { who: d.seller })
+    : d.status === 'shipped' ? t('Esperando a que @{who} confirme que lo ha recibido.', { who: d.buyer })
+    : null;
+  const canCancel = ['open', 'accepted'].includes(d.status) || (d.status === 'paid' && selling);
+
+  return (
+    <div className="trato">
+      <AutoRefresh seconds={closed ? 0 : 12} />
+      <p className="crumbs"><Link href="/tratos">{t('Mis tratos')}</Link> › {d.name}</p>
+
+      <header className="trato-head">
+        <Link href={`/anuncio/${d.listing_id}`} className="trato-img tile-img">
+          {d.photo ? <img src={listingPhoto(d.listing_id, d.photo)} alt={t('Foto del vendedor: {name}', { name: d.name })} className="real" /> : <CarImage src={d.image_url} alt={d.name} color={d.color} width={420} eager />}
+        </Link>
+        <div>
+          <p className="eyebrow">{selling ? t('Vendes') : t('Compras')}</p>
+          <h1><Link href={carUrl(d.car_id)}>{d.name}</Link></h1>
+          <p className="muted">{[d.year, d.series, d.color].filter(Boolean).join(' · ')}</p>
+          <p><span className="pill">{t(d.condition)}</span> <span className="pill">{t(d.packaging)}</span></p>
+        </div>
+        <div className="trato-price">
+          <strong>{money(d.price)}</strong>
+          <span className="muted small">
+            {selling ? t('Comprador') : t('Vendedor')}: <Link href={`/u/${encodeURIComponent(other)}`}>@{other}</Link>
+          </span>
+          <Stars score={score} />
+        </div>
+      </header>
+
+      {d.status === 'cancelled' || d.status === 'declined' ? (
+        <p className="flash err" role="status">{t('Trato {status}.', { status: t(STEP_LABEL[d.status]).toLowerCase() })}</p>
+      ) : (
+        <ol className="steps" aria-label={t('Pasos del trato')}>
+          {STEPS.map((s, i) => (
+            <li key={s} className={i < at ? 'done' : i === at ? 'now' : ''} aria-current={i === at ? 'step' : undefined}>
+              <span>{i + 1}</span>{t(STEP_LABEL[s])}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {!closed && (
+        <section className="panel trato-next">
+          {next ? (
+            <form action={dealStep} className="row">
+              <input type="hidden" name="deal" value={d.id} />
+              <input type="hidden" name="step" value={next.step} />
+              <ConfirmButton title={t('¿Marcar «{label}»?', { label: next.label })} confirmLabel={next.label} body={<p>{next.help} {t('Este paso queda registrado y la otra persona lo verá.')}</p>}>
+                {next.label}
+              </ConfirmButton>
+              <span className="muted small">{next.help}</span>
+            </form>
+          ) : (
+            <p className="muted" style={{ margin: 0 }}>{waiting}</p>
+          )}
+          <div className="row trato-alt">
+            {d.status === 'open' && selling && (
+              <form action={dealStep}>
+                <input type="hidden" name="deal" value={d.id} /><input type="hidden" name="step" value="decline" />
+                <button className="link">{t('Rechazar')}</button>
+              </form>
+            )}
+            {canCancel && !(d.status === 'open' && selling) && (
+              <form action={dealStep}>
+                <input type="hidden" name="deal" value={d.id} /><input type="hidden" name="step" value="cancel" />
+                <ConfirmButton className="link" danger title={t('¿Cancelar este trato?')} confirmLabel={t('Sí, cancelar')}
+                  body={<p>{d.status === 'open' ? t('Se cerrará la conversación.') : t('El coche volverá a estar a la venta. Si ya hubo un pago, acordad antes la devolución.')}</p>}>
+                  {t('Cancelar el trato')}
+                </ConfirmButton>
+              </form>
+            )}
+          </div>
+          <p className="muted small" style={{ margin: 0 }}>
+            {t('El pago y el envío los acordáis entre vosotros: la web no cobra ni custodia el dinero y no puede garantizar la operación.')}
+          </p>
+        </section>
+      )}
+      <p style={{ textAlign: 'right' }}><Link href={`/denunciar?tipo=deal&id=${d.id}`} className="report-link">{t('¿Algo va mal? Denunciar este trato')}</Link></p>
+
+      {d.status === 'received' && (
+        <section className="panel">
+          {rated ? (
+            <p style={{ margin: 0 }}>{t('Tu valoración a @{who}:', { who: other })} <Stars score={{ avg: rated.stars, n: 1 }} bare /> {rated.comment && <span className="muted">«{rated.comment}»</span>}</p>
+          ) : (
+            <form action={rateDeal} className="form-col">
+              <input type="hidden" name="deal" value={d.id} />
+              <h2>{t('Valora a @{who}', { who: other })}</h2>
+              <StarsInput name="stars" />
+              <label>{t('Comentario (opcional)')}<input name="comment" maxLength={500} placeholder={t('Trato rápido, bien embalado…')} /></label>
+              <div><SubmitButton pendingText={t('Enviando…')}>{t('Enviar valoración')}</SubmitButton></div>
+            </form>
+          )}
+        </section>
+      )}
+
+      <section className="chat" aria-label={t('Conversación')}>
+        <ol className="chat-list">
+          {msgs.map((m) => (
+            m.sender_id == null
+              ? <li key={m.id} className="sys"><span>{sysText(t, m.body)}</span><time>{dateTime(m.created_at)}</time></li>
+              : (
+                <li key={m.id} className={m.sender_id === user.id ? 'me' : 'them'}>
+                  <p>{m.body}</p>
+                  <time>{m.sender_id === user.id ? t('Tú') : `@${m.sender}`} · {dateTime(m.created_at)}</time>
+                </li>
+              )
+          ))}
+        </ol>
+        {closed && d.status !== 'received' ? null : (
+          <form action={sendMessage} className="chat-form">
+            <input type="hidden" name="deal" value={d.id} />
+            <textarea name="body" rows={2} maxLength={2000} required placeholder={t('Escribe a @{who}…', { who: other })} aria-label={t('Mensaje')} />
+            <SubmitButton pendingText={t('Enviando…')}>{t('Enviar')}</SubmitButton>
+          </form>
+        )}
+      </section>
+    </div>
+  );
+}

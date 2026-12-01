@@ -3,14 +3,20 @@ import Link from 'next/link';
 import { CarCard } from '@/components/ui';
 import { FilterForm } from '@/components/client';
 import { listings } from '@/lib/queries';
-import { PACKAGINGS, TIER_LABEL, eur } from '@/lib/format';
+import { PACKAGINGS, TIER_LABEL } from '@/lib/format';
+import { i18n } from '@/lib/i18n';
+import { flat } from '@/lib/safe';
 
 type SP = Promise<Record<string, string | undefined>>;
 
-export const metadata: Metadata = { title: 'Mercado' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await i18n();
+  return { title: t('Mercado') };
+}
 
 export default async function Mercado({ searchParams }: { searchParams: SP }) {
-  const sp = await searchParams;
+  const sp = flat(await searchParams);
+  const { t, tn, money } = await i18n();
   const where = [`l.status = 'active'`];
   const params: (string | number)[] = [];
   if (sp.q?.trim()) {
@@ -28,45 +34,45 @@ export default async function Mercado({ searchParams }: { searchParams: SP }) {
   return (
     <>
       <div className="sec-head">
-        <h1>Mercado</h1>
-        <Link href="/vender" className="btn">Vender un coche</Link>
+        <h1>{t('Mercado')}</h1>
+        <Link href="/vender" className="btn">{t('Vender un coche')}</Link>
       </div>
       <FilterForm action="/mercado">
-        <input name="q" type="search" defaultValue={sp.q} placeholder="Buscar entre los anuncios…" aria-label="Buscar entre los anuncios" />
-        <select name="tier" defaultValue={sp.tier ?? ''} aria-label="Tipo">
-          <option value="">Todos los tipos</option>
-          {Object.entries(TIER_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        <input name="q" type="search" defaultValue={sp.q} placeholder={t('Buscar entre los anuncios…')} aria-label={t('Buscar entre los anuncios')} />
+        <select name="tier" defaultValue={sp.tier ?? ''} aria-label={t('Tipo')}>
+          <option value="">{t('Todos los tipos')}</option>
+          {Object.entries(TIER_LABEL).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
         </select>
-        <select name="pack" defaultValue={sp.pack ?? ''} aria-label="Formato">
-          <option value="">Suelto o en blíster</option>
-          {PACKAGINGS.map((p) => <option key={p}>{p}</option>)}
+        <select name="pack" defaultValue={sp.pack ?? ''} aria-label={t('Formato')}>
+          <option value="">{t('Suelto o en blíster')}</option>
+          {PACKAGINGS.map((p) => <option key={p} value={p}>{t(p)}</option>)}
         </select>
-        <input name="max" inputMode="decimal" defaultValue={sp.max} placeholder="Precio máx. €" aria-label="Precio máximo en euros" className="narrow" />
-        <select name="orden" defaultValue={sp.orden ?? ''} aria-label="Orden">
-          <option value="">Más recientes</option>
-          <option value="barato">Más baratos</option>
-          <option value="caro">Más caros</option>
+        <input name="max" inputMode="decimal" defaultValue={sp.max} placeholder={t('Precio máx. €')} aria-label={t('Precio máximo en euros')} className="narrow" />
+        <select name="orden" defaultValue={sp.orden ?? ''} aria-label={t('Orden')}>
+          <option value="">{t('Más recientes')}</option>
+          <option value="barato">{t('Más baratos')}</option>
+          <option value="caro">{t('Más caros')}</option>
         </select>
-        <button className="btn">Buscar</button>
+        <button className="btn">{t('Buscar')}</button>
       </FilterForm>
       <p className="muted" role="status">
-        {items.length} {items.length === 1 ? 'anuncio' : 'anuncios'}{items.length === 120 ? ' (se muestran los 120 primeros; afina con los filtros)' : ''}
-        {filtered && <> · <Link href="/mercado">quitar filtros</Link></>}
+        {tn(items.length, '{n} anuncio', '{n} anuncios')}{items.length === 120 ? ` ${t('(se muestran los 120 primeros; afina con los filtros)')}` : ''}
+        {filtered && <> · <Link href="/mercado">{t('quitar filtros')}</Link></>}
       </p>
       <div className="grid">
         {items.map((l, i) => {
           return (
             <CarCard key={l.id} car={{ ...l, id: l.car_id }} href={`/anuncio/${l.id}`} eager={i < 8}>
               <div>
-                <strong>{eur(l.price)}</strong>
-                <p className="muted small">{l.packaging} · {l.condition} · @{l.seller}</p>
+                <strong>{money(l.price)}</strong>
+                <p className="muted small">{t(l.packaging)} · {t(l.condition)} · @{l.seller}</p>
               </div>
             </CarCard>
           );
         })}
       </div>
       {items.length === 0 && (
-        <p className="empty">No hay anuncios con esos filtros. <Link href="/mercado">Ver todos los anuncios</Link>.</p>
+        <p className="empty">{t('No hay anuncios con esos filtros.')} <Link href="/mercado">{t('Ver todos los anuncios')}</Link>.</p>
       )}
     </>
   );

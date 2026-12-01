@@ -8,9 +8,10 @@ import {
   carsByIds, currentYear, marketCars, marks, missingInSeries, moreOfMyModels, newReleases, seriesProgress, seriesUrl,
   stats, tierTiles, topBrands, wishlistOf,
 } from '@/lib/queries';
-import { TIER_LABEL, carUrl, eur, num } from '@/lib/format';
+import { TIER_LABEL, carUrl } from '@/lib/format';
 import { currentUser } from '@/lib/auth';
 import { HERO_CARS, SITE } from '@/lib/site';
+import { i18n } from '@/lib/i18n';
 
 /** Coche de portada: uno de la lista curada, distinto cada día. */
 function heroCar(pick?: number) {
@@ -24,6 +25,7 @@ function heroCar(pick?: number) {
 export default async function Home({ searchParams }: { searchParams: Promise<{ pieza?: string }> }) {
   const pieza = Number((await searchParams).pieza);
   const user = await currentUser();
+  const { t, tn, money, num } = await i18n();
   const s = stats();
   const year = currentYear();
   const hero = heroCar(Number.isInteger(pieza) && pieza >= 0 ? pieza : undefined);
@@ -51,35 +53,34 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
     <div className="home">
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">{user ? `Hola, ${user.username}` : 'Catálogo · Garaje · Mercado'}</p>
+          <p className="eyebrow">{user ? t('Hola, {name}', { name: user.username }) : t('Catálogo · Garaje · Mercado')}</p>
           <h1>
-            Cada coche<br />tiene su <em>sitio</em>.
+            {t('Cada coche')}<br />{t('tiene su')} <em>{t('sitio')}</em>.
           </h1>
           <p className="lead">
-            {num(s.cars)} Hot Wheels catalogados desde {s.miny}. Guarda los tuyos, descubre los que te faltan y encuentra a
-            quien los vende.
+            {t('{n} Hot Wheels catalogados desde {year}. Guarda los tuyos, descubre los que te faltan y encuentra a quien los vende.', { n: num(s.cars), year: s.miny })}
           </p>
           <form action="/catalogo" className="hero-search" role="search">
-            <input name="q" type="search" placeholder="Busca un modelo: Skyline, 911, Bone Shaker…" aria-label="Buscar en el catálogo" />
-            <button className="btn">Buscar</button>
+            <input name="q" type="search" placeholder={t('Busca un modelo: Skyline, 911, Bone Shaker…')} aria-label={t('Buscar en el catálogo')} />
+            <button className="btn">{t('Buscar')}</button>
           </form>
           <p className="row">
             {user ? (
               <>
-                <Link href="/garaje" className="btn ghost">Mi garaje · {num(mine?.units ?? 0)}</Link>
-                <Link href="/garaje?ver=series" className="btn ghost">Mis series · {following}</Link>
-                <Link href="/garaje?ver=deseos" className="btn ghost">Deseos · {wishes.length}</Link>
+                <Link href="/garaje" className="btn ghost">{t('Mi garaje')} · {num(mine?.units ?? 0)}</Link>
+                <Link href="/garaje?ver=series" className="btn ghost">{t('Mis series')} · {following}</Link>
+                <Link href="/garaje?ver=deseos" className="btn ghost">{t('Deseos')} · {wishes.length}</Link>
               </>
             ) : (
               <>
-                <Link href="/registro" className="btn ghost">Crear mi garaje</Link>
-                <Link href="/catalogo" className="link-arrow">Explorar el catálogo</Link>
+                <Link href="/registro" className="btn ghost">{t('Crear mi garaje')}</Link>
+                <Link href="/catalogo" className="link-arrow">{t('Explorar el catálogo')}</Link>
               </>
             )}
           </p>
         </div>
         {hero && (
-          <Link href={carUrl(hero.id)} className="hero-stage" aria-label={`Coche destacado: ${hero.name}`}>
+          <Link href={carUrl(hero.id)} className="hero-stage" aria-label={t('Coche destacado: {name}', { name: hero.name })}>
             <span className="hero-year" aria-hidden="true">{hero.year ?? ''}</span>
             <span className="hero-car">
               {heroCut
@@ -87,7 +88,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
                 : <CarImage src={hero.image_url} alt={hero.name} color={hero.color} width={900} eager />}
             </span>
             <span className="hero-plate">
-              <span className="eyebrow">Pieza del día</span>
+              <span className="eyebrow">{t('Pieza del día')}</span>
               <strong>{hero.name}</strong>
               <span>{[hero.year, hero.series].filter(Boolean).join(' · ')}</span>
             </span>
@@ -95,23 +96,23 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
         )}
       </section>
 
-      <ul className="figures" aria-label="El catálogo en cifras">
-        <li><strong>{num(s.cars)}</strong><span>coches catalogados</span></li>
-        <li><strong>{num(s.castings)}</strong><span>modelos distintos</span></li>
-        <li><strong>{s.miny}–{year}</strong><span>años cubiertos</span></li>
-        <li><strong>{num(s.active)}</strong><span>a la venta ahora</span></li>
+      <ul className="figures" aria-label={t('El catálogo en cifras')}>
+        <li><strong>{num(s.cars)}</strong><span>{t('coches catalogados')}</span></li>
+        <li><strong>{num(s.castings)}</strong><span>{t('modelos distintos')}</span></li>
+        <li><strong>{s.miny}–{year}</strong><span>{t('años cubiertos')}</span></li>
+        <li><strong>{num(s.active)}</strong><span>{t('a la venta ahora')}</span></li>
       </ul>
 
       {onSale.length > 0 && (
         <section>
           <header className="sec-head">
-            <div><p className="eyebrow">Tu lista de deseos</p><h2>Ya hay quien los vende</h2></div>
-            <Link href="/garaje?ver=deseos" className="link-arrow">Ver mi lista</Link>
+            <div><p className="eyebrow">{t('Tu lista de deseos')}</p><h2>{t('Ya hay quien los vende')}</h2></div>
+            <Link href="/garaje?ver=deseos" className="link-arrow">{t('Ver mi lista')}</Link>
           </header>
           <div className="rail">
             {onSale.map((w) => (
               <CarCard key={w.id} car={w} href={`/anuncio/${w.listing_id}`} eager>
-                <strong>desde {eur(w.min_price)}</strong>
+                <strong>{t('desde {price}', { price: money(w.min_price) })}</strong>
               </CarCard>
             ))}
           </div>
@@ -121,8 +122,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
       {missing.map((ms) => (
         <section key={`${ms.series}-${ms.year}`}>
           <header className="sec-head">
-            <div><p className="eyebrow">Te faltan {ms.total - ms.have} para completarla</p><h2>{ms.series} {ms.year}</h2></div>
-            <Link href={seriesUrl(ms)} className="link-arrow">Tienes {ms.have} de {ms.total}</Link>
+            <div><p className="eyebrow">{tn(ms.total - ms.have, 'Te falta {n} para completarla', 'Te faltan {n} para completarla')}</p><h2>{ms.series} {ms.year}</h2></div>
+            <Link href={seriesUrl(ms)} className="link-arrow">{t('Tienes {have} de {total}', { have: ms.have, total: ms.total })}</Link>
           </header>
           <div className="rail">{ms.cars.map((c) => <CarCard key={c.id} car={c} marks={m} />)}</div>
         </section>
@@ -130,8 +131,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
 
       <section>
         <header className="sec-head">
-          <div><p className="eyebrow">Explora por marca</p><h2>Del asfalto a la escala 1:64</h2></div>
-          <Link href="/catalogo" className="link-arrow">Todas las marcas</Link>
+          <div><p className="eyebrow">{t('Explora por marca')}</p><h2>{t('Del asfalto a la escala 1:64')}</h2></div>
+          <Link href="/catalogo" className="link-arrow">{t('Todas las marcas')}</Link>
         </header>
         <div className="brands">
           {brands.map((b, i) => (
@@ -139,7 +140,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
               <span className="brand-n">{String(i + 1).padStart(2, '0')}</span>
               <span className="brand-img"><CarImage src={b.image_url} alt="" color={b.color} width={420} /></span>
               <strong>{b.brand}</strong>
-              <span className="muted small">{num(b.models)} modelos · {num(b.n)} versiones</span>
+              <span className="muted small">{tn(b.models, '{n} modelo', '{n} modelos')} · {tn(b.n, '{n} versión', '{n} versiones')}</span>
             </Link>
           ))}
         </div>
@@ -147,23 +148,23 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
 
       <section>
         <header className="sec-head">
-          <div><p className="eyebrow">Recién salidos</p><h2>Novedades {year}</h2></div>
-          <Link href={`/catalogo?year=${year}&sort=recientes`} className="link-arrow">Ver todas</Link>
+          <div><p className="eyebrow">{t('Recién salidos')}</p><h2>{t('Novedades {year}', { year })}</h2></div>
+          <Link href="/novedades" className="link-arrow">{t('Todas las novedades')}</Link>
         </header>
         <div className="rail">{fresh.map((c, i) => <CarCard key={c.id} car={c} marks={m} eager={i < 5 && !user} />)}</div>
       </section>
 
       <section className="split">
         <div>
-          <p className="eyebrow">Tu garaje</p>
-          <h2>Tu colección, expuesta como se merece</h2>
+          <p className="eyebrow">{t('Tu garaje')}</p>
+          <h2>{t('Tu colección, expuesta como se merece')}</h2>
           <ul className="ticks">
-            <li><strong>Añade un coche con un toque.</strong> Búscalo y pulsa +; no hay que rellenar nada.</li>
-            <li><strong>Mira qué te falta.</strong> Cada serie te dice cuántos tienes y cuáles no.</li>
-            <li><strong>Enséñala o guárdatela.</strong> Tu garaje es privado hasta que decidas compartirlo.</li>
+            <li><strong>{t('Añade un coche con un toque.')}</strong> {t('Búscalo y pulsa +; no hay que rellenar nada.')}</li>
+            <li><strong>{t('Mira qué te falta.')}</strong> {t('Cada serie te dice cuántos tienes y cuáles no.')}</li>
+            <li><strong>{t('Enséñala o guárdatela.')}</strong> {t('Tu garaje es privado hasta que decidas compartirlo.')}</li>
           </ul>
           <p className="row">
-            <Link href={user ? '/garaje' : '/registro'} className="btn">{user ? 'Ir a mi garaje' : 'Crear mi garaje gratis'}</Link>
+            <Link href={user ? '/garaje' : '/registro'} className="btn">{user ? t('Ir a mi garaje') : t('Crear mi garaje gratis')}</Link>
           </p>
         </div>
         <div className="shelf" aria-hidden="true">
@@ -176,8 +177,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
       {onMarket.length > 0 && (
         <section>
           <header className="sec-head">
-            <div><p className="eyebrow">Mercado</p><h2>Coches con vendedor ahora mismo</h2></div>
-            <Link href="/mercado" className="link-arrow">Ir al mercado</Link>
+            <div><p className="eyebrow">{t('Mercado')}</p><h2>{t('Coches con vendedor ahora mismo')}</h2></div>
+            <Link href="/mercado" className="link-arrow">{t('Ir al mercado')}</Link>
           </header>
           <div className="rail">{onMarket.map((c) => <CarCard key={c.id} car={c} marks={m} />)}</div>
         </section>
@@ -185,14 +186,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
 
       <section>
         <header className="sec-head">
-          <div><p className="eyebrow">Los más buscados</p><h2>Las piezas que todos persiguen</h2></div>
+          <div><p className="eyebrow">{t('Los más buscados')}</p><h2>{t('Las piezas que todos persiguen')}</h2></div>
         </header>
         <div className="tiers">
-          {tiers.map((t) => t.car && (
-            <Link key={t.tier} href={`/catalogo?tier=${t.tier}&vista=versiones&sort=recientes`} className="tier">
-              <span className="tier-img"><CarImage src={t.car.image_url} alt="" color={t.car.color} width={420} /></span>
-              <strong>{TIER_LABEL[t.tier]}</strong>
-              <span className="muted small">{num(t.n)} en el catálogo</span>
+          {tiers.map((tt) => tt.car && (
+            <Link key={tt.tier} href={`/catalogo?tier=${tt.tier}&vista=versiones&sort=recientes`} className="tier">
+              <span className="tier-img"><CarImage src={tt.car.image_url} alt="" color={tt.car.color} width={420} /></span>
+              <strong>{t(TIER_LABEL[tt.tier])}</strong>
+              <span className="muted small">{t('{n} en el catálogo', { n: num(tt.n) })}</span>
             </Link>
           ))}
         </div>
@@ -201,7 +202,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
       {more.length > 0 && (
         <section>
           <header className="sec-head">
-            <div><p className="eyebrow">Porque ya los tienes</p><h2>Más versiones de tus modelos</h2></div>
+            <div><p className="eyebrow">{t('Porque ya los tienes')}</p><h2>{t('Más versiones de tus modelos')}</h2></div>
           </header>
           <div className="rail">{more.map((c) => <CarCard key={c.id} car={c} marks={m} />)}</div>
         </section>
@@ -209,13 +210,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
 
       {!user && (
         <section className="closing">
-          <h2>Empieza por un coche.</h2>
-          <p>Busca el primero que tengas a mano y guárdalo. El resto de tu colección viene detrás.</p>
+          <h2>{t('Empieza por un coche.')}</h2>
+          <p>{t('Busca el primero que tengas a mano y guárdalo. El resto de tu colección viene detrás.')}</p>
           <p className="row center">
-            <Link href="/registro" className="btn big-btn">Crear mi garaje gratis</Link>
-            <Link href="/catalogo" className="link-arrow">Antes quiero mirar</Link>
+            <Link href="/registro" className="btn big-btn">{t('Crear mi garaje gratis')}</Link>
+            <Link href="/catalogo" className="link-arrow">{t('Antes quiero mirar')}</Link>
           </p>
-          <p className="muted small">{SITE.name} es un proyecto independiente, sin relación con Mattel.</p>
+          <p className="muted small">{t('{name} es un proyecto independiente, sin relación con Mattel.', { name: SITE.name })}</p>
         </section>
       )}
     </div>

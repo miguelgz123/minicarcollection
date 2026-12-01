@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { cutoutOf } from './cutout';
+import { useI18n } from './i18n';
 
 const COLORS: [RegExp, string][] = [
   [/gold|oro/i, '#c9a227'], [/orange|papaya|naranja/i, '#f2731d'], [/red|rojo|plum/i, '#c9302c'],
@@ -30,6 +31,7 @@ export function CarImage({ src, alt, color, width = 420, eager }: { src?: string
   const [loaded, setLoaded] = useState(false);
   const [cut, setCut] = useState<string | null>(null);
   const ref = useRef<HTMLImageElement>(null);
+  const { t } = useI18n();
 
   // Si la imagen falló antes de hidratar, onError ya no se dispara: se comprueba al montar.
   useEffect(() => {
@@ -58,7 +60,7 @@ export function CarImage({ src, alt, color, width = 420, eager }: { src?: string
   if (!src || failed) {
     const c = tint(color);
     return (
-      <svg className="car-ph" viewBox="0 0 240 120" role="img" aria-label={`${alt} (sin foto)`}>
+      <svg className="car-ph" viewBox="0 0 240 120" role="img" aria-label={t('{name} (sin foto)', { name: alt })}>
         <ellipse cx="120" cy="98" rx="96" ry="6" fill="#000" opacity=".12" />
         <path
           d="M22 82c-6 0-9-4-9-10 0-9 5-14 16-16l34-6c12-14 24-21 46-21h28c20 0 33 7 47 21l24 5c12 3 19 9 19 18 0 6-3 9-9 9z"
