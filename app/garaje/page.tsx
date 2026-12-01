@@ -152,6 +152,7 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
         <Link href={url({ ver: 'deseos' })} className={tab === 'deseos' ? 'on' : ''} aria-current={tab === 'deseos' ? 'page' : undefined}>
           {t('Lista de deseos')} <span>{wishes.length}</span>
         </Link>
+        <Link href="/listas">{t('Mis listas')}</Link>
       </nav>
 
       {tab === 'coleccion' && (items.length === 0 ? (

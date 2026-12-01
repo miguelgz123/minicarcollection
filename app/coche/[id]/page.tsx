@@ -5,6 +5,8 @@ import { CarImage } from '@/components/CarImage';
 import { CarCard, PriceChart, Stars, TierBadge } from '@/components/ui';
 import { scores } from '@/lib/deals';
 import { decode } from '@/lib/safe';
+import { listsForCar } from '@/lib/social';
+import { addToList } from '@/app/social-actions';
 import { ebayAffiliate, ebayUrl } from '@/lib/ebay';
 import { SITE } from '@/lib/site';
 import { SubmitButton, WishButton } from '@/components/client';
@@ -15,7 +17,7 @@ import { currentUser } from '@/lib/auth';
 import { addToGarage } from '@/app/actions';
 import { i18n } from '@/lib/i18n';
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; orden?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; orden?: string; lista?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const car = getCar(decode((await params).id));
@@ -33,6 +35,8 @@ export default async function CarPage({ params, searchParams }: Props) {
   const { t, tn, money, date, locale } = await i18n();
   const order = sp.orden === 'recientes' ? 'l.created_at DESC' : 'l.price ASC';
   const forSale = listings({ where: `l.status = 'active' AND l.car_id = ?`, params: [car.id], order, limit: 100 });
+  const myLists = user ? listsForCar(user.id, car.id) : [];
+  const inLists = myLists.filter((l) => l.has).length;
   const ebay = ebayUrl(car, locale);
   const ebayNote = ebayAffiliate()
     ? t('Enlace de afiliado: sales de {site} y, si compras allí, podemos recibir una comisión sin coste para ti.', { site: SITE.name })
@@ -120,6 +124,31 @@ export default async function CarPage({ params, searchParams }: Props) {
             <Link className="btn ghost" href={`/vender?coche=${encodeURIComponent(car.id)}`}>{t('Vender el mío')}</Link>
           </div>
 
+          <details className="ficha-more" id="listas" open={!!sp.lista}>
+            <summary>{t('Guardar en una lista')}{inLists > 0 && <span className="count">{inLists}</span>}</summary>
+            {sp.lista && (
+              <p className={`flash ${sp.lista === 'ok' ? 'ok' : 'err'}`} role="status">
+                {t(({ ok: 'Guardado en la lista.', elige: 'Elige una lista o escribe el nombre de una nueva.', limite: 'Has llegado al máximo de listas.', llena: 'Esa lista está llena.' } as Record<string, string>)[sp.lista] ?? 'No se pudo completar la operación.')}
+              </p>
+            )}
+            {myLists.filter((l) => l.has).length > 0 && (
+              <p className="small muted">{t('Ya está en:')} {myLists.filter((l) => l.has).map((l, i) => <span key={l.id}>{i > 0 && ', '}<Link href={`/lista/${l.id}`}>{l.name}</Link></span>)}</p>
+            )}
+            <form action={addToList} className="form-grid">
+              <input type="hidden" name="car_id" value={car.id} />
+              {myLists.some((l) => !l.has) && (
+                <label>{t('Lista')}
+                  <select name="list" defaultValue="">
+                    <option value="">{t('Elige una lista')}</option>
+                    {myLists.filter((l) => !l.has).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                  </select>
+                </label>
+              )}
+              <label>{t('O crea una nueva')}<input name="new" maxLength={60} placeholder={t('Nombre de la lista nueva')} /></label>
+              <div className="form-end"><SubmitButton className="btn ghost" pendingText={t('Guardando…')}>{t('Guardar en la lista')}</SubmitButton></div>
+            </form>
+          </details>
+
           <details className="ficha-more">
             <summary>{t('Añadirlo al garaje con más detalle')}</summary>
             <form action={addToGarage} className="form-grid">
@@ -191,6 +220,8 @@ export default async function CarPage({ params, searchParams }: Props) {
           </p>
         )}
       </section>
+
+      <p className="small" style={{ textAlign: 'right', margin: '10px 0 0' }}><Link href={`/sugerir?coche=${encodeURIComponent(car.id)}`} className="report-link">{t('¿Falta una versión o hay un dato mal? Avísanos')}</Link></p>
 
       <section className="two">
         <div className="panel">

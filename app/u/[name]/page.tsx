@@ -10,6 +10,9 @@ import { SITE } from '@/lib/site';
 import { TIER_LABEL, carUrl } from '@/lib/format';
 import { i18n } from '@/lib/i18n';
 import { decode } from '@/lib/safe';
+import { followerCount, isFollowing, listsOf } from '@/lib/social';
+import { toggleFollow } from '@/app/social-actions';
+import { CarImage } from '@/components/CarImage';
 import { currentUser } from '@/lib/auth';
 import { updateProfile } from '@/app/actions';
 
@@ -45,6 +48,9 @@ export default async function Perfil({ params, searchParams }: {
   const reviews = ratingsFor(owner.id);
   const done = dealStats(owner.id);
   const base = `/u/${encodeURIComponent(owner.username)}`;
+  const followers = followerCount(owner.id);
+  const following = isFollowing(viewer?.id, owner.id);
+  const pubLists = listsOf(owner.id, !mine);
 
   return (
     <>
@@ -58,12 +64,19 @@ export default async function Perfil({ params, searchParams }: {
           </p>
           <p><Stars score={score} /></p>
           {owner.bio && <p className="bio">{owner.bio}</p>}
+          {!mine && (
+            <form action={toggleFollow}>
+              <input type="hidden" name="user" value={owner.id} />
+              <SubmitButton className={following ? 'btn ghost' : 'btn'}>{following ? t('✓ Siguiendo') : t('Seguir')}</SubmitButton>
+            </form>
+          )}
           {!mine && <p><Link href={`/denunciar?tipo=user&id=${owner.id}`} className="report-link">{t('Denunciar a este usuario')}</Link></p>}
         </div>
         <ul className="stats">
           <li><strong>{num(done.sold)}</strong> {done.sold === 1 ? t('venta') : t('ventas')}</li>
           <li><strong>{num(done.bought)}</strong> {done.bought === 1 ? t('compra') : t('compras')}</li>
           <li><strong>{num(selling.length)}</strong> {t('a la venta')}</li>
+          <li><strong>{num(followers)}</strong> {followers === 1 ? t('seguidor') : t('seguidores')}</li>
           {showGarage && <li><strong>{num(units)}</strong> {units === 1 ? t('coche') : t('coches')}</li>}
         </ul>
       </section>
@@ -97,6 +110,23 @@ export default async function Perfil({ params, searchParams }: {
           </div>
         )}
       </section>
+
+      {pubLists.length > 0 && (
+        <section>
+          <div className="sec-head"><h2>{mine ? t('Mis listas') : t('Listas')}</h2>{mine && <Link href="/listas" className="link-arrow">{t('Gestionar')}</Link>}</div>
+          <div className="series-grid">
+            {pubLists.map((l) => (
+              <Link key={l.id} href={`/lista/${l.id}`} className="series-card">
+                <span className="tile-img"><CarImage src={l.cover} alt="" color={l.cover_color} width={360} /></span>
+                <span>
+                  <strong>{l.name}</strong>
+                  <span className="muted small">{l.n === 1 ? t('{n} coche', { n: 1 }) : t('{n} coches', { n: l.n })}{mine && ` · ${l.public ? t('Pública') : t('Privada')}`}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section>
         <div className="sec-head"><h2>{t('Valoraciones')} {reviews.length > 0 && <span className="count">{score?.n ?? reviews.length}</span>}</h2></div>

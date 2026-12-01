@@ -777,3 +777,11 @@ label.check.terms input { margin-top: 2px; flex: none; }
 /* Las tablas anchas se desplazan dentro de su caja, sin ensanchar la pagina en movil. */
 section:has(> .table-wrap) { min-width: 0; max-width: 100%; }
 .table-wrap { max-width: calc(100vw - 40px); }
+
+/* ============ LISTAS Y SEGUIR ============ */
+.list-new { margin-top: 14px; align-items: center; }
+.list-new input[name=name] { flex: 1; min-width: 180px; }
+.list-item { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.list-item form { text-align: right; }
+.ficha-more summary .count { margin-left: 8px; }
+.profile form { margin-top: 10px; }

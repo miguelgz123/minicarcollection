@@ -122,6 +122,10 @@ export async function deleteAccount(fd: FormData) {
     run('UPDATE listings SET garage_id = NULL, description = NULL, photo = NULL WHERE seller_id = ?', user.id);
     run('DELETE FROM garage WHERE user_id = ?', user.id);
     run('DELETE FROM wishlist WHERE user_id = ?', user.id);
+    run('DELETE FROM list_items WHERE list_id IN (SELECT id FROM lists WHERE user_id = ?)', user.id);
+    run('DELETE FROM lists WHERE user_id = ?', user.id);
+    run('DELETE FROM follows WHERE follower_id = ? OR followed_id = ?', user.id, user.id);
+    run('UPDATE suggestions SET user_id = NULL WHERE user_id = ?', user.id);
     run('DELETE FROM sessions WHERE user_id = ?', user.id);
     run('UPDATE reports SET contact = NULL WHERE reporter_id = ?', user.id);
     run(`UPDATE users SET username = ?, pass_hash = 'x', location = NULL, bio = NULL, public = 0, email = NULL, email_pending = NULL, email_token = NULL, unsub_token = NULL, deleted_at = datetime('now') WHERE id = ?`, gone, user.id);

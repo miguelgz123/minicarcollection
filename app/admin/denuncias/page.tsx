@@ -25,6 +25,7 @@ export default async function Denuncias({ searchParams }: { searchParams: Promis
       <nav className="tabs" aria-label={t('Denuncias')}>
         <Link href="/admin/denuncias" className={closed ? '' : 'on'}>{t('Pendientes')} <span>{open.length}</span></Link>
         <Link href="/admin/denuncias?ver=cerradas" className={closed ? 'on' : ''}>{t('Resueltas')}</Link>
+        <Link href="/admin/sugerencias">{t('Avisos del catálogo')}</Link>
       </nav>
       {sp.ok && <p className="flash ok" role="status">{t('Decisión guardada.')}</p>}
       {sp.error && <p className="flash err" role="alert">{t('Para retirar un anuncio o suspender una cuenta hay que escribir el motivo: es lo que verá el usuario afectado.')}</p>}

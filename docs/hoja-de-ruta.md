@@ -214,6 +214,17 @@ exigen que la web esté ya publicada.
     copias de seguridad; no usar nunca los datos de ejemplo en producción (cuentas con contraseña conocida);
     definir `SITE_URL`, `ADMIN_USER_IDS` y el correo; datos del titular y abogado; una dirección por idioma;
     recuperar la contraseña; tipo de vehículo; varias fotos por anuncio.
+- **Ideas tomadas de Hot Wheels Showcase** (1 de diciembre de 2026), hechas las tres primeras:
+  - Listas propias (`/listas`, `/lista/N`): se crean desde la ficha con «Guardar en una lista» o desde la
+    página de listas; privadas salvo que se hagan públicas, y entonces salen en el perfil. Hasta 50 listas
+    de 500 coches.
+  - Seguir a coleccionistas: botón «Seguir» en el perfil, número de seguidores, y página «Siguiendo» con lo
+    último que ponen a la venta. A quién sigue cada uno no es público.
+  - Avisos sobre el catálogo (`/sugerir`): «falta una versión», «la foto no es de este coche», «un dato
+    está mal» o «falta un coche», desde la ficha y desde una búsqueda sin resultados. Los revisa un
+    moderador en `/admin/sugerencias`; corregir el dato sigue siendo manual.
+  - Pendientes de esa lista: compartir un coche, perfil con código QR, insignias, páginas de diseñador,
+    comparar garajes, multipacks y aviso por correo cuando publica alguien a quien sigues.
 - Sin empezar: 1.9 (tendencias, oculta) y 1.14 (publicación).
 
 ### Fase 0 — Limpieza y base
@@ -249,8 +260,17 @@ membresías de vendedor, información fiscal de vendedores.
 
 ### Fase 3 — Extras
 
-Modelos 3D (prueba hecha con Idol; pendiente de acceso a DINOv3), app móvil, escáner de coches, suscripción
-premium.
+Ideas para el futuro, sin fecha:
+
+- **Modelos 3D** de los coches (prueba hecha con Idol; pendiente de acceso a DINOv3). El piloto sigue en el
+  código, apagado.
+- **Reconocimiento por foto**: identificar un coche con la cámara para añadirlo al garaje (lo que la app
+  Hot Wheels Showcase llama «Lens» y cobra aparte). Decidido el 1 de diciembre de 2026 dejarlo como idea.
+- App móvil, escáner de código de barras del blíster, suscripción premium.
+
+Ideas tomadas de Hot Wheels Showcase que sí se pueden hacer antes: hechas las listas propias, seguir a
+coleccionistas y avisar de datos o variantes que faltan. Pendientes de decidir: compartir un coche, perfil
+con código QR, insignias, páginas de diseñador, comparar garajes y tratar los multipacks como packs.
 
 ## 9. Nota legal sobre las fotos
 

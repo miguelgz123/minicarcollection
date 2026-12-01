@@ -7,6 +7,7 @@ import { get } from '@/lib/db';
 import { i18n } from '@/lib/i18n';
 import { LEGAL_DOCS, LEGAL_TITLES } from '@/lib/legal';
 import { isAdmin, openReports } from '@/lib/moderation';
+import { openSuggestions } from '@/lib/social';
 import { deleteAccount, removeEmail, setEmail, setNotify } from '@/app/account-actions';
 import { SubmitButton } from '@/components/client';
 import { mailConfigured } from '@/lib/mail';
@@ -34,7 +35,7 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
     <div className="settings">
       <h1>{t('Mi cuenta')}</h1>
       {isAdmin(user) && (
-        <p className="flash ok"><Link href="/admin/denuncias">{t('Moderación')}</Link> · {tn(openReports(), '{n} denuncia pendiente', '{n} denuncias pendientes')}</p>
+        <p className="flash ok"><Link href="/admin/denuncias">{t('Moderación')}</Link> · {tn(openReports(), '{n} denuncia pendiente', '{n} denuncias pendientes')} · <Link href="/admin/sugerencias">{t('Avisos del catálogo')}</Link> ({openSuggestions()})</p>
       )}
 
       <section className="panel">
@@ -43,6 +44,8 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
         <p className="row">
           <Link href={`/u/${encodeURIComponent(user.username)}`} className="btn ghost">{t('Ver y editar mi perfil')}</Link>
           <Link href="/garaje" className="btn ghost">{t('Privacidad del garaje')}</Link>
+          <Link href="/listas" className="btn ghost">{t('Mis listas')}</Link>
+          <Link href="/siguiendo" className="btn ghost">{t('Siguiendo')}</Link>
         </p>
       </section>
 

@@ -17,6 +17,9 @@ export async function GET() {
     messages_sent: all('SELECT deal_id, body, created_at FROM messages WHERE sender_id = ?', id),
     ratings_given: all('SELECT deal_id, stars, comment, created_at FROM ratings WHERE from_id = ?', id),
     ratings_received: all('SELECT deal_id, stars, comment, created_at FROM ratings WHERE to_id = ?', id),
+    lists: all('SELECT l.name, l.note, l.public, l.created_at, (SELECT group_concat(car_id) FROM list_items i WHERE i.list_id = l.id) cars FROM lists l WHERE l.user_id = ?', id),
+    following: all('SELECT u.username, f.created_at FROM follows f JOIN users u ON u.id = f.followed_id WHERE f.follower_id = ?', id),
+    catalog_suggestions: all('SELECT car_id, kind, details, url, status, created_at FROM suggestions WHERE user_id = ?', id),
     reports_made: all('SELECT kind, target_id, reason, details, status, created_at FROM reports WHERE reporter_id = ?', id),
   };
   return new Response(JSON.stringify(data, null, 2), {

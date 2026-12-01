@@ -23,6 +23,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
       <nav className="tabs search-tabs" aria-label={t('Qué buscar')}>
         <Link href={q ? `/catalogo?q=${encodeURIComponent(q)}` : '/catalogo'}>{t('Coches')}</Link>
         <Link href="/usuarios" className="on" aria-current="page">{t('Coleccionistas')}</Link>
+        <Link href="/siguiendo">{t('Siguiendo')}</Link>
       </nav>
       <FilterForm action="/usuarios">
         <input name="q" type="search" defaultValue={q} placeholder={t('Nombre de usuario o ciudad…')} aria-label={t('Buscar coleccionistas')} />

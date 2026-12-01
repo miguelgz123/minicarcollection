@@ -231,6 +231,7 @@ export default async function Catalogo({ searchParams }: { searchParams: SP }) {
       {res.total === 0 && (
         <div className="empty">
           <p><strong>{t('No hemos encontrado ningún coche con esa búsqueda.')}</strong></p>
+          <p><Link href="/sugerir">{t('¿Falta un coche en el catálogo? Avísanos')}</Link></p>
           <p>
             {t('Prueba con menos palabras o con el nombre en inglés, que es como figura en el catálogo')}
             {chips.length > 1 && <>{t(', o')} <Link href={url(1, chips[chips.length - 1][0])}>{t('quita el último filtro')}</Link></>}.
