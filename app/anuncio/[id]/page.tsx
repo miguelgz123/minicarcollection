@@ -2,12 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CarImage } from '@/components/CarImage';
-import { Flash, Stars, TierBadge } from '@/components/ui';
+import { CarCard, Flash, Stars, TierBadge } from '@/components/ui';
 import { get } from '@/lib/db';
 import { scores } from '@/lib/deals';
 import { contactEmail } from '@/lib/legal';
 import { isAdmin } from '@/lib/moderation';
-import { getListing, listingPhoto } from '@/lib/queries';
+import { getListing, listingPhoto, listings } from '@/lib/queries';
 import { carUrl } from '@/lib/format';
 import { currentUser } from '@/lib/auth';
 import { cancelListing, startDeal } from '@/app/actions';
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function Anuncio({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const l = getListing(Number((await params).id));
   if (!l) notFound();
-  const { t, money, date } = await i18n();
+  const { t, tn, money, date } = await i18n();
   const user = await currentUser();
   const mine = user?.id === l.seller_id;
   const score = scores([l.seller_id])[l.seller_id];
@@ -33,6 +33,9 @@ export default async function Anuncio({ params, searchParams }: { params: Promis
     : undefined;
   const shown = ['active', 'reserved', 'sold'].includes(l.status) || mine || isAdmin(user);
   const removed = l.status === 'removed' ? get<{ removed_reason: string | null }>('SELECT removed_reason FROM listings WHERE id = ?', l.id) : undefined;
+  // Para seguir mirando: el mismo coche con otros vendedores y el resto de anuncios de este.
+  const same = listings({ where: `l.status = 'active' AND l.car_id = ? AND l.id <> ?`, params: [l.car_id, l.id], order: 'l.price ASC', limit: 5 });
+  const more = listings({ where: `l.status = 'active' AND l.seller_id = ? AND l.id <> ?`, params: [l.seller_id, l.id], limit: 5 });
   const pending = mine ? get<{ n: number }>(`SELECT COUNT(*) n FROM deals WHERE listing_id = ? AND status NOT IN ('cancelled','declined','received')`, l.id)!.n : 0;
   return (
     <>
@@ -96,6 +99,36 @@ export default async function Anuncio({ params, searchParams }: { params: Promis
           {!mine && <p><Link href={`/denunciar?tipo=listing&id=${l.id}`} className="report-link">{t('Denunciar este anuncio')}</Link></p>}
         </div>
       </div>
+      {same.length > 0 && (
+        <section>
+          <header className="sec-head">
+            <div><p className="eyebrow">{tn(same.length, '{n} anuncio más', '{n} anuncios más')}</p><h2>{t('El mismo coche, otros vendedores')}</h2></div>
+            <Link href={carUrl(l.car_id)} className="link-arrow">{t('Ver la ficha')}</Link>
+          </header>
+          <div className="rail">
+            {same.map((x) => (
+              <CarCard key={x.id} car={{ ...x, id: x.car_id }} href={`/anuncio/${x.id}`}>
+                <div><strong>{money(x.price)}</strong><p className="muted small">{t(x.packaging)} · {t(x.condition)} · @{x.seller}</p></div>
+              </CarCard>
+            ))}
+          </div>
+        </section>
+      )}
+      {more.length > 0 && (
+        <section>
+          <header className="sec-head">
+            <div><p className="eyebrow">{t('Del mismo vendedor')}</p><h2>{t('Más anuncios de @{seller}', { seller: l.seller })}</h2></div>
+            <Link href={`/u/${encodeURIComponent(l.seller)}`} className="link-arrow">{t('Ver su perfil')}</Link>
+          </header>
+          <div className="rail">
+            {more.map((x) => (
+              <CarCard key={x.id} car={{ ...x, id: x.car_id }} href={`/anuncio/${x.id}`}>
+                <div><strong>{money(x.price)}</strong><p className="muted small">{t(x.packaging)} · {t(x.condition)}</p></div>
+              </CarCard>
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }

@@ -1,7 +1,7 @@
 /* ================================================================ FERRARI
    Barra negra fina, fotos a sangre, rótulos anchos en mayúsculas, botones de contorno
    y el rojo solo como señal. */
-.fe { --red: #da291c; background: #fff; color: #181818; font-family: var(--f-archivo), Arial, sans-serif; }
+.fe { --red: #da291c; background: var(--bg, #fff); color: var(--text, #181818); font-family: var(--f-archivo), Arial, sans-serif; }
 .fe-top { position: fixed; inset: 0 0 auto 0; z-index: 20; height: 44px; background: #181818; color: #fff; display: flex; align-items: center; gap: 44px; padding: 0 26px; }
 .fe-logo { display: flex; color: #fff; }
 .fe-top nav { display: flex; gap: 44px; }
@@ -32,17 +32,17 @@
 .fe-new { width: 100%; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 40px; text-align: left; }
 .fe-new-txt { display: flex; flex-direction: column; gap: 12px; padding-left: 8%; }
 .fe-new-txt span { font-size: 12px; font-weight: 600; font-stretch: 112%; color: #8f8f8f; }
-.fe-new-txt h3 { font-size: clamp(1.4rem, 2.4vw, 2.1rem); font-weight: 700; font-stretch: 125%; text-transform: uppercase; line-height: 1.12; color: #181818; }
-.fe-new-txt em { font-size: 13px; color: #666; }
-.fe-new-img { position: relative; aspect-ratio: 4 / 3; background: #ebebeb; }
+.fe-new-txt h3 { font-size: clamp(1.4rem, 2.4vw, 2.1rem); font-weight: 700; font-stretch: 125%; text-transform: uppercase; line-height: 1.12; color: var(--text, #181818); }
+.fe-new-txt em { font-size: 13px; color: var(--muted, #666); }
+.fe-new-img { position: relative; aspect-ratio: 4 / 3; background: var(--stage, #ebebeb); }
 .fe-new-img img { position: absolute; inset: 9%; width: 82%; height: 82%; object-fit: contain; }
 .fe-new-img img:not(.cut) { mix-blend-mode: multiply; }
-.fe-news-sl .sl-prev, .fe-news-sl .sl-next { display: block; position: absolute; top: 38%; font-size: 30px; line-height: 1; color: #181818; }
+.fe-news-sl .sl-prev, .fe-news-sl .sl-next { display: block; position: absolute; top: 38%; font-size: 30px; line-height: 1; color: var(--text, #181818); }
 .fe-news-sl .sl-prev { left: 60px; } .fe-news-sl .sl-next { right: 60px; }
 .fe-news-sl .sl-dots { display: flex; gap: 16px; align-items: center; position: absolute; left: 50%; bottom: 0; transform: translateX(-100%); padding-right: 30px; }
-.fe-news-sl .sl-dots button { color: #181818; }
+.fe-news-sl .sl-dots button { color: var(--text, #181818); }
 .fe-all { display: inline-flex; align-items: center; gap: 14px; margin-left: 150px; transform: translateY(-9px); font-size: 11px; font-weight: 600; font-stretch: 125%; text-transform: uppercase; letter-spacing: .5px; }
-.fe-all::before { content: ''; width: 60px; height: 1px; background: #181818; }
+.fe-all::before { content: ''; width: 60px; height: 1px; background: currentColor; }
 .fe-all:hover { color: var(--red); }
 
 .fe-tiles { display: grid; grid-template-columns: 1fr 1fr; }

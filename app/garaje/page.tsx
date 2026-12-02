@@ -105,7 +105,10 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
     <>
       <div className="sec-head">
         <h1>{t('El garaje de {name}', { name: user.username })}</h1>
-        <Link href="/catalogo" className="btn">{t('+ Añadir coches')}</Link>
+        <span className="row">
+          {items.length > 0 && <a href="/garaje/exportar" className="btn ghost" download>{t('Exportar (CSV)')}</a>}
+          <Link href="/catalogo" className="btn">{t('+ Añadir coches')}</Link>
+        </span>
       </div>
       <Flash ok={sp.ok} />
       <form action={setGaragePublic} className="share">

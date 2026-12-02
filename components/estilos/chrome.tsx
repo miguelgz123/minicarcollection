@@ -5,6 +5,8 @@ import { TIER_LABEL } from '@/lib/format';
 import type { User } from '@/lib/auth';
 import type { Tema } from '@/lib/estilo';
 import { Menu, NavA } from './Menu';
+import { ModoSwitch } from './Modo';
+import { Buscador } from './Buscador';
 import { Arrow, Burger, Mark } from './parts';
 
 /** Lo que necesitan la cabecera y el pie de un estilo para pintarse en cualquier página. */
@@ -12,6 +14,8 @@ export type Chrome = {
   t: (s: string, v?: Record<string, string | number>) => string;
   site: string; user: User | null; garage: string; unread: number; year: number;
   brands: { brand: string }[]; tiers: { tier: string }[]; cars: string; miny: number;
+  /** El diseño de la web tiene modo noche; los ejemplos no. */
+  modo: boolean;
 };
 const LEGAL = 'Proyecto independiente de coleccionistas. Hot Wheels es una marca de Mattel, Inc.; este sitio no está afiliado ni patrocinado por Mattel. Datos e imágenes de catálogo aportados por la comunidad (Hot Wheels Wiki, CC BY-SA).';
 const brandUrl = (b: string) => `/catalogo?marca=${encodeURIComponent(b)}`;
@@ -61,6 +65,7 @@ function Panel({ c }: { c: Chrome }) {
           )}
         </div>
         <PrefsSwitch />
+        {c.modo && <ModoSwitch label={t('Cambiar entre modo día y modo noche')} />}
       </div>
     </>
   );
@@ -76,9 +81,12 @@ export function ThemeHeader({ slug, c }: { slug: Tema; c: Chrome }) {
       return (
         <header className="fe-top">
           <Link href="/" className="fe-logo" aria-label={c.site}><Mark /></Link>
-          <nav aria-label={t('Principal')}>{mainNav(c).map(([h, l]) => <NavA key={h} href={h}>{t(l)}</NavA>)}</nav>
+          <nav aria-label={t('Principal')}>
+            {mainNav(c).map(([h, l]) => <NavA key={h} href={h}>{t(l)}{h === '/tratos' && c.unread > 0 && <b aria-label={t('{n} sin leer', { n: c.unread })}>{c.unread > 9 ? '9+' : c.unread}</b>}</NavA>)}
+          </nav>
           <span className="fe-tools">
-            <Link href="/catalogo" className="fe-search">{t('Buscar')}</Link>
+            <Buscador className="fe-search fe-find"><Search /><span>{t('Buscar')}</span></Buscador>
+            <ModoSwitch label={t('Cambiar entre modo día y modo noche')} />
             <Link href={acct(c)} className="fe-search">{c.user ? `@${c.user.username}` : t('Entrar')}</Link>
             {menu('fe-burger', <Burger />)}
           </span>

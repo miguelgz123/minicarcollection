@@ -70,7 +70,7 @@ export function legalDoc(doc: LegalDoc, locale: Locale): Doc {
       { h: 'Minors', p: [`The site is for people aged ${age} or over. We delete accounts we learn belong to minors.`] },
     ] };
     return { title, intro: 'Only the cookies needed for the site to work. No advertising, no tracking.', sections: [
-      { h: 'Cookies we use', p: ['Session (g164_sid): keeps you logged in. Lasts up to 60 days or until you log out.', 'Language (lang) and currency (cur): remember your choice. Last one year.'] },
+      { h: 'Cookies we use', p: ['Session (g164_sid): keeps you logged in. Lasts up to 60 days or until you log out.', 'Language (lang) and currency (cur): remember your choice. Last one year.', 'Day or night mode (modo): remembers your choice if you change it by hand. Lasts one year.'] },
       { h: 'No consent banner', p: ['These cookies are strictly necessary to provide what you ask for, so the law does not require asking for consent. We use no analytics, advertising or third-party tracking cookies. If that ever changes, we will ask first.'] },
       { h: 'Local storage', p: ['To remove photo backgrounds on your device, your browser stores the processed images locally. They are not sent to us unless you save a photo.'] },
       { h: 'How to delete them', p: ['You can delete or block cookies in your browser settings. Without the session cookie you will not be able to log in.'] },
@@ -108,7 +108,7 @@ export function legalDoc(doc: LegalDoc, locale: Locale): Doc {
     { h: 'Menores', p: [`El sitio es para mayores de ${age} años. Eliminamos las cuentas que sepamos que pertenecen a menores.`] },
   ] };
   return { title, intro: 'Solo las cookies necesarias para que el sitio funcione. Sin publicidad ni seguimiento.', sections: [
-    { h: 'Cookies que usamos', p: ['Sesión (g164_sid): te mantiene dentro de tu cuenta. Dura hasta 60 días o hasta que salgas.', 'Idioma (lang) y moneda (cur): recuerdan tu elección. Duran un año.'] },
+    { h: 'Cookies que usamos', p: ['Sesión (g164_sid): te mantiene dentro de tu cuenta. Dura hasta 60 días o hasta que salgas.', 'Idioma (lang) y moneda (cur): recuerdan tu elección. Duran un año.', 'Modo día o noche (modo): recuerda tu elección si la cambias a mano. Dura un año.'] },
     { h: 'Sin aviso de consentimiento', p: ['Estas cookies son estrictamente necesarias para darte lo que pides, así que la ley no exige pedir consentimiento. No usamos cookies de analítica, de publicidad ni de seguimiento de terceros. Si eso cambia alguna vez, te lo preguntaremos antes.'] },
     { h: 'Almacenamiento local', p: ['Para quitar el fondo de las fotos en tu dispositivo, tu navegador guarda en local las imágenes ya procesadas. No se nos envían salvo que guardes una foto.'] },
     { h: 'Cómo borrarlas', p: ['Puedes borrar o bloquear las cookies en los ajustes de tu navegador. Sin la cookie de sesión no podrás entrar en tu cuenta.'] },

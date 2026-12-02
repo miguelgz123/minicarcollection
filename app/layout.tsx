@@ -10,7 +10,8 @@ import { SITE } from '@/lib/site';
 import { unreadCount } from '@/lib/deals';
 import { i18n } from '@/lib/i18n';
 import { I18nProvider } from '@/components/i18n';
-import { activeEstilo, pickedEstilo } from '@/lib/estilo';
+import { TEMA_BASE, activeEstilo, pickedEstilo } from '@/lib/estilo';
+import { MODO_AUTO, pickedModo } from '@/lib/modo';
 import { currentYear, stats, tierTiles, topBrands } from '@/lib/queries';
 import { FONT_VARS } from '@/components/estilos/fonts';
 import { ThemeFooter, ThemeHeader, type Chrome } from '@/components/estilos/chrome';
@@ -32,14 +33,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // El diseño de la web, o el ejemplo que se esté probando desde /estilos (entonces se enseña el conmutador).
   const estilo = await activeEstilo();
   const probando = await pickedEstilo();
+  // Modo noche: solo en el diseño de la web. Sin elección guardada, un guion lo decide por el sistema antes de pintar.
+  const conModo = estilo === TEMA_BASE;
+  const modo = conModo ? await pickedModo() : 'dia';
   const s = stats();
   const c: Chrome = {
     t, site: SITE.name, user, garage: user ? '/garaje' : '/registro', unread: user ? unreadCount(user.id) : 0, year: currentYear(),
-    brands: topBrands(6), tiers: tierTiles(['sth', 'th', 'rlc', 'redline']).filter((x) => x.car), cars: num(s.cars), miny: s.miny,
+    brands: topBrands(6), tiers: tierTiles(['sth', 'th', 'rlc', 'redline']).filter((x) => x.car), cars: num(s.cars), miny: s.miny, modo: conModo,
   };
   return (
-    <html lang={locale}>
+    <html lang={locale} className={modo === 'noche' ? 'noche' : undefined} suppressHydrationWarning>
       <body className={`t t-${estilo} ${FONT_VARS[estilo]}`}>
+        {modo === null && <script dangerouslySetInnerHTML={{ __html: MODO_AUTO }} />}
         <I18nProvider locale={locale} currency={currency} rate={rate}>
           <a href="#contenido" className="skip">{t('Saltar al contenido')}</a>
           <div className={`estilo t-chrome t-head ${ROOT[estilo]}`}><ThemeHeader slug={estilo} c={c} /></div>
