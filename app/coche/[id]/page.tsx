@@ -61,6 +61,10 @@ export default async function CarPage({ params, searchParams }: Props) {
     ['Interior', car.interior_color], ['Ruedas', car.wheel_type], ['Fabricado en', car.country], ['Notas', car.notes],
   ];
 
+  // Las cifras que identifican la pieza, a la vista junto al nombre.
+  const keys = ([['Año', car.year], ['Nº en la serie', car.series_number], ['Nº de colección', car.collector_number], ['Toy #', car.toy_number]] as [string, string | number | null][])
+    .filter(([, v]) => v != null && v !== '');
+
   return (
     <div className="ficha">
       <p className="crumbs">
@@ -89,6 +93,12 @@ export default async function CarPage({ params, searchParams }: Props) {
                 {tn(ctx.total, 'Serie de {n} versión', 'Serie de {n} versiones')}{user ? ` · ${t('tienes {n}', { n: ctx.have })}` : ''}
               </Link>
             </p>
+          )}
+
+          {keys.length > 0 && (
+            <dl className="keyfigs">
+              {keys.map(([k, v]) => <div key={k}><dt>{t(k)}</dt><dd>{v}</dd></div>)}
+            </dl>
           )}
 
           <dl className="market">

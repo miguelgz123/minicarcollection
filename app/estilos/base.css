@@ -1,0 +1,47 @@
+/* Ejemplos de portada: cada uno trae su propia cabecera y pie, así que se oculta el marco del sitio. */
+body:has(.e-solo) :is(header.top, footer.foot, .skip, .t-chrome) { display: none; }
+body:has(.e-solo), body.t { padding-bottom: 0; }
+body:has(.e-solo) { background: #000; }
+main.wrap:has(.e-solo, .e-home) { max-width: none; padding: 0; min-height: 0; }
+.estilo, .estilo * { box-sizing: border-box; }
+.estilo { font-size: 16px; line-height: 1.5; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+.estilo :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure) { margin: 0; padding: 0; font: inherit; letter-spacing: inherit; }
+.estilo :where(section) { margin: 0; }
+.estilo :where(a) { color: inherit; text-decoration: none; }
+.estilo a:hover { text-decoration: none; }
+.estilo :where(img) { display: block; max-width: 100%; }
+.estilo :where(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.estilo :where(em, i) { font-style: normal; }
+.estilo :where(svg:not(.car-ph)) { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.estilo :where(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.estilo img.cut { animation: none; }
+
+.e-mark { display: inline-flex; gap: 3px; transform: skewX(-18deg); }
+.e-mark i { display: block; width: 3px; height: 16px; background: currentColor; }
+.e-mark i:nth-child(2) { opacity: .65; } .e-mark i:nth-child(3) { opacity: .35; }
+
+/* carrusel: cada ejemplo enciende las piezas que usa */
+.sl { position: relative; }
+.sl-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.sl-track::-webkit-scrollbar { display: none; }
+.sl-track > * { flex: none; scroll-snap-align: start; }
+.sl-prev, .sl-next, .sl-count, .sl-bar, .sl-dots { display: none; }
+.sl-prev:disabled, .sl-next:disabled { opacity: .3; cursor: default; }
+
+/* conmutador entre ejemplos */
+.e-sw { position: fixed; right: 14px; bottom: 14px; z-index: 60; display: flex; align-items: center; gap: 2px;
+  background: rgba(12, 12, 12, .86); color: #fff; border: 1px solid rgba(255, 255, 255, .22); border-radius: 999px; padding: 4px;
+  font: 500 12px/1 system-ui, 'Segoe UI', sans-serif; backdrop-filter: blur(10px); }
+.e-sw a { color: #fff; text-decoration: none; padding: 8px 12px; border-radius: 999px; }
+.e-sw a:hover { background: rgba(255, 255, 255, .14); text-decoration: none; }
+.e-sw-name { letter-spacing: .04em; white-space: nowrap; }
+
+/* índice de ejemplos */
+.e-index { max-width: 1100px; margin: 0 auto; padding: 20px 0 40px; }
+.e-index h1 { margin-bottom: 6px; }
+.e-index-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-top: 26px; }
+.e-index-grid a { display: flex; flex-direction: column; gap: 6px; padding: 22px; border: 1px solid var(--line); color: var(--text); background: var(--surface); transition: border-color .2s; }
+.e-index-grid a:hover, .e-index-grid a.on { border-color: var(--text); text-decoration: none; }
+.e-index-grid span { font: 400 .68rem/1 var(--mono); letter-spacing: .08em; color: var(--muted); }
+.e-index-grid strong { font-size: 1.3rem; font-weight: 400; letter-spacing: -.02em; }
+.e-index-grid small { color: var(--muted); }

@@ -28,7 +28,7 @@ async function session(model) {
   return sessions.get(model);
 }
 
-async function cutout({ url, blob, model = 'silueta' }) {
+async function cutout({ url, blob, model = 'silueta', side = OUT }) {
   const src = blob ?? (await (await fetch(url, { mode: 'cors', referrerPolicy: 'no-referrer' })).blob());
   const bmp = await createImageBitmap(src);
 
@@ -71,7 +71,7 @@ async function cutout({ url, blob, model = 'silueta' }) {
   x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(SIZE - 1, x1 + pad); y1 = Math.min(SIZE - 1, y1 + pad);
   const fx = bmp.width / SIZE, fy = bmp.height / SIZE;
   const cw = (x1 - x0 + 1) * fx, ch = (y1 - y0 + 1) * fy;
-  const k = Math.min(1, OUT / Math.max(cw, ch));
+  const k = Math.min(1, side / Math.max(cw, ch));
   const w = Math.max(1, Math.round(cw * k)), h = Math.max(1, Math.round(ch * k));
   const mc = new OffscreenCanvas(SIZE, SIZE);
   mc.getContext('2d').putImageData(mask, 0, 0);
