@@ -32,7 +32,7 @@ function Ferrari({ d, children }: { d: Demo; children?: React.ReactNode }) {
   return (
     <div className="fe">
       <section className="fe-hero">
-        <div className="fe-stage"><Hero h={H[0]} eager /></div>
+        <div className="fe-stage"><Hero h={H[0]} eager spin /></div>
         <div className="fe-hero-txt">
           <h1>{t('Cada coche tiene su sitio')}</h1>
           <div className="fe-btns">
@@ -45,7 +45,7 @@ function Ferrari({ d, children }: { d: Demo; children?: React.ReactNode }) {
       <Slider className="fe-slides" label={t('Piezas destacadas')}>
         {H.slice(1, 4).map((h) => (
           <article key={h.car.id} className="fe-slide">
-            <div className="fe-stage night"><Hero h={h} /></div>
+            <div className="fe-stage night"><Hero h={h} spin /></div>
             <div className="fe-slide-txt">
               <span className="fe-kicker">{h.car.series ?? t('Pieza del día')}</span>
               <h2>{h.car.name}</h2>

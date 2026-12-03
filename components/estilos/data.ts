@@ -1,4 +1,6 @@
 import { carsByIds, currentYear, marketCars, newReleases, stats, tierTiles, topBrands, topSeries, type Car } from '@/lib/queries';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { HERO_CARS, SITE } from '@/lib/site';
 import { currentUser } from '@/lib/auth';
 import { i18n } from '@/lib/i18n';
@@ -15,7 +17,8 @@ export const ESTILOS = [
   { slug: 'koenigsegg', name: 'Koenigsegg', first: 'porsche-carrera-gt' },
 ] as const;
 
-export type Shot = { car: Car; img: string };
+/** `model` es el modelo 3D del coche (public/hero3d/), si se ha generado. */
+export type Shot = { car: Car; img: string; model?: string };
 
 /** Los mismos datos de la portada real, para que cada ejemplo enseñe contenido de verdad. */
 export async function demoData(first: string) {
@@ -24,7 +27,11 @@ export async function demoData(first: string) {
   const year = currentYear();
   const cars = carsByIds(HERO_CARS);
   // Los coches de portada tienen su recorte hecho en public/hero/.
-  let heroes: Shot[] = HERO_CARS.map((id) => cars.find((c) => c.id === id)).filter((c): c is Car => !!c).map((car) => ({ car, img: `/hero/${car.id}.webp` }));
+  let heroes: Shot[] = HERO_CARS.map((id) => cars.find((c) => c.id === id)).filter((c): c is Car => !!c).map((car) => ({
+    car, img: `/hero/${car.id}.webp`,
+    // Se prefiere el splat de Idol (.ply) a la malla del piloto (.glb).
+    model: ['ply', 'glb'].map((x) => `/hero3d/${car.id}.${x}`).find((f) => existsSync(path.join(process.cwd(), 'public', f))),
+  }));
   const at = heroes.findIndex((h) => h.car.id.startsWith(first));
   if (at > 0) heroes = [...heroes.slice(at), ...heroes.slice(0, at)];
   return {
@@ -37,7 +44,7 @@ export async function demoData(first: string) {
     tiers: tierTiles(['sth', 'th', 'rlc', 'redline']).filter((x) => x.car),
     site: SITE.name,
     garage: user ? '/garaje' : '/registro',
-    nav: [['/catalogo', 'Explorar'], ['/novedades', 'Novedades'], ['/mercado', 'Mercado'], ['/garaje', 'Mi garaje'], ['/tratos', 'Tratos']] as [string, string][],
+    nav: [['/catalogo', 'Explorar'], ['/novedades', 'Novedades'], ['/mercado', 'Mercado'], ['/garaje', 'Mi garaje'], ['/tratos', 'Chat']] as [string, string][],
   };
 }
 export type Demo = Awaited<ReturnType<typeof demoData>>;

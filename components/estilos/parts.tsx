@@ -2,9 +2,11 @@ import Link from 'next/link';
 import { CarImage } from '@/components/CarImage';
 import type { Car } from '@/lib/queries';
 import { ESTILOS, type Shot } from './data';
+import { Expositor } from './Expositor';
 
-/** Foto de portada ya recortada. */
-export function Hero({ h, eager }: { h: Shot; eager?: boolean }) {
+/** Foto de portada ya recortada. Con `spin`, si el coche tiene modelo 3D, es un expositor que gira. */
+export function Hero({ h, eager, spin }: { h: Shot; eager?: boolean; spin?: boolean }) {
+  if (spin && h.model) return <Expositor model={h.model} img={h.img} alt={h.car.name} eager={eager} />;
   return <img src={h.img} alt={h.car.name} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" />;
 }
 /** Foto de catálogo (se recorta en el navegador). */

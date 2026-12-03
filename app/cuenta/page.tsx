@@ -87,7 +87,7 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
         <h2>{t('Borrar mi cuenta')}</h2>
         <p className="muted">{t('Se eliminan tu garaje, tu lista de deseos, tus fotos, tus anuncios activos y los datos de tu perfil. Las ventas ya cerradas, los mensajes de tus tratos y las valoraciones que diste se conservan a nombre de un usuario eliminado. No se puede deshacer.')}</p>
         {error === 'pass' && <p className="flash err" role="alert">{t('La contraseña no es correcta.')}</p>}
-        {(error === 'tratos' || busy > 0) && <p className="flash err" role="alert">{t('Tienes tratos en curso (reservados, pagados o enviados). Termínalos o cancélalos antes de borrar la cuenta.')} <Link href="/tratos">{t('Mis tratos')}</Link></p>}
+        {(error === 'tratos' || busy > 0) && <p className="flash err" role="alert">{t('Tienes tratos en curso (reservados, pagados o enviados). Termínalos o cancélalos antes de borrar la cuenta.')} <Link href="/tratos">{t('Chat')}</Link></p>}
         {busy === 0 && (
           <form action={deleteAccount} className="form-col">
             <label>{t('Tu contraseña, para confirmar')}<input name="password" type="password" autoComplete="current-password" required /></label>

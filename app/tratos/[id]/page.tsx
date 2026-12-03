@@ -52,7 +52,7 @@ export default async function Trato({ params }: { params: Promise<{ id: string }
   return (
     <div className="trato">
       <AutoRefresh seconds={closed ? 0 : 12} />
-      <p className="crumbs"><Link href="/tratos">{t('Mis tratos')}</Link> › {d.name}</p>
+      <p className="crumbs"><Link href="/tratos">{t('Chat')}</Link> › {d.name}</p>
 
       <header className="trato-head">
         <Link href={`/anuncio/${d.listing_id}`} className="trato-img tile-img">

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CarCard } from '@/components/ui';
-import { FilterForm } from '@/components/client';
+import { Desplegable, FilterForm } from '@/components/client';
 import { listings } from '@/lib/queries';
 import { PACKAGINGS, TIER_LABEL } from '@/lib/format';
 import { i18n } from '@/lib/i18n';
@@ -30,6 +30,7 @@ export default async function Mercado({ searchParams }: { searchParams: SP }) {
   if (max > 0) { where.push('l.price <= ?'); params.push(max); }
   const order = ({ barato: 'l.price ASC', caro: 'l.price DESC' } as Record<string, string>)[sp.orden ?? ''];
   const filtered = !!(sp.q?.trim() || sp.tier || sp.pack || max > 0);
+  const nFilters = [sp.tier, sp.pack, max > 0].filter(Boolean).length;
   const items = listings({ where: where.join(' AND '), params, order, limit: 120 });
   return (
     <>
@@ -37,17 +38,27 @@ export default async function Mercado({ searchParams }: { searchParams: SP }) {
         <h1>{t('Mercado')}</h1>
         <Link href="/vender" className="btn">{t('Vender un coche')}</Link>
       </div>
-      <FilterForm action="/mercado">
+      <FilterForm action="/mercado" className="filters fbar">
         <input name="q" type="search" defaultValue={sp.q} placeholder={t('Buscar entre los anuncios…')} aria-label={t('Buscar entre los anuncios')} />
-        <select name="tier" defaultValue={sp.tier ?? ''} aria-label={t('Tipo')}>
-          <option value="">{t('Todos los tipos')}</option>
-          {Object.entries(TIER_LABEL).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
-        </select>
-        <select name="pack" defaultValue={sp.pack ?? ''} aria-label={t('Formato')}>
-          <option value="">{t('Suelto o en blíster')}</option>
-          {PACKAGINGS.map((p) => <option key={p} value={p}>{t(p)}</option>)}
-        </select>
-        <input name="max" inputMode="decimal" defaultValue={sp.max} placeholder={t('Precio máx. €')} aria-label={t('Precio máximo en euros')} className="narrow" />
+        <Desplegable label={<>{t('Filtros')}{nFilters > 0 && <b>{nFilters}</b>}</>}>
+          <div className="drop-grid">
+            <label>{t('Tipo')}
+              <select name="tier" defaultValue={sp.tier ?? ''}>
+                <option value="">{t('Todos los tipos')}</option>
+                {Object.entries(TIER_LABEL).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
+              </select>
+            </label>
+            <label>{t('Formato')}
+              <select name="pack" defaultValue={sp.pack ?? ''}>
+                <option value="">{t('Suelto o en blíster')}</option>
+                {PACKAGINGS.map((p) => <option key={p} value={p}>{t(p)}</option>)}
+              </select>
+            </label>
+            <label>{t('Precio máximo en euros')}
+              <input name="max" inputMode="decimal" defaultValue={sp.max} placeholder={t('Precio máx. €')} />
+            </label>
+          </div>
+        </Desplegable>
         <select name="orden" defaultValue={sp.orden ?? ''} aria-label={t('Orden')}>
           <option value="">{t('Más recientes')}</option>
           <option value="barato">{t('Más baratos')}</option>

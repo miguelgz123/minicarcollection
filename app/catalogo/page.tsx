@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CarCard, ModelCard } from '@/components/ui';
-import { FilterForm } from '@/components/client';
+import { Desplegable, FilterForm } from '@/components/client';
 import { brandList, COLORS, COUNTRIES, PAGE_SIZE, currentYear, kindCounts, marks, searchCars, seriesContext, searchModels, topSeries, years } from '@/lib/queries';
 import { KIND_LABEL, TIER_LABEL } from '@/lib/format';
 import { currentUser } from '@/lib/auth';
@@ -77,61 +77,85 @@ export default async function Catalogo({ searchParams }: { searchParams: SP }) {
   if (f.mine) chips.push(['mio', t(MINE[f.mine])]);
   if (kind && kind !== 'car') chips.push(['clase', t(KIND_LABEL[kind])]);
   if (clase === 'todo' && !f.casting && !f.series) chips.push(['clase', t('Todo el catálogo')]);
+  // Filtros que viven dentro del desplegable, para avisar de cuántos hay puestos.
+  const nFilters = [f.year, f.brand, f.tier, f.colour, f.country, f.mine, f.selling, f.img, !f.casting && !f.series && kind !== 'car'].filter(Boolean).length;
   const first = (res.page - 1) * PAGE_SIZE + 1;
   const last = Math.min(res.total, res.page * PAGE_SIZE);
   const range = { first: num(first), last: num(last), total: num(res.total) };
 
   return (
     <>
-      <h1>{t('Catálogo')}</h1>
-      <nav className="tabs search-tabs" aria-label={t('Qué buscar')}>
-        <Link href="/catalogo" className="on" aria-current="page">{t('Coches')}</Link>
-        <Link href={f.q ? `/usuarios?q=${encodeURIComponent(f.q)}` : '/usuarios'}>{t('Coleccionistas')}</Link>
-      </nav>
-      <FilterForm action="/catalogo">
+      <div className="sec-head cat-head">
+        <h1>{t('Catálogo')}</h1>
+        <nav className="tabs search-tabs" aria-label={t('Qué buscar')}>
+          <Link href="/catalogo" className="on" aria-current="page">{t('Coches')}</Link>
+          <Link href={f.q ? `/usuarios?q=${encodeURIComponent(f.q)}` : '/usuarios'}>{t('Coleccionistas')}</Link>
+        </nav>
+      </div>
+      <FilterForm action="/catalogo" className="filters fbar">
         <input name="q" type="search" defaultValue={f.q} placeholder={t('Nombre, serie, color, Toy #…')} aria-label={t('Buscar en el catálogo')} />
-        <select name="year" defaultValue={f.year ?? ''} aria-label={t('Año')}>
-          <option value="">{t('Todos los años')}</option>
-          {years().map((y) => <option key={y}>{y}</option>)}
-        </select>
-        <select name="marca" defaultValue={f.brand ?? ''} aria-label={t('Marca')}>
-          <option value="">{t('Todas las marcas')}</option>
-          {brandList().map((b) => <option key={b.brand} value={b.brand}>{b.brand}</option>)}
-        </select>
-        <select name="tier" defaultValue={f.tier ?? ''} aria-label={t('Tipo')}>
-          <option value="">{t('Todos los tipos')}</option>
-          {Object.entries(TIER_LABEL).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
-        </select>
-        {!f.casting && !f.series && (
-          <select name="clase" defaultValue={clase} aria-label={t('Clase de producto')}>
-            <option value="">{t('Coches 1:64')}</option>
-            <option value="monster">{t('Monster trucks')}</option>
-            <option value="other">{t('Otros productos')}</option>
-            <option value="todo">{t('Todo el catálogo')}</option>
-          </select>
-        )}
-        <select name="color" defaultValue={f.colour ?? ''} aria-label={t('Color')}>
-          <option value="">{t('Todos los colores')}</option>
-          {Object.entries(COLORS).map(([k, v]) => <option key={k} value={k}>{t(v.label)}</option>)}
-        </select>
-        <select name="pais" defaultValue={f.country ?? ''} aria-label={t('País de fabricación')}>
-          <option value="">{t('Fabricado en cualquier país')}</option>
-          {Object.entries(COUNTRIES).map(([k, v]) => <option key={k} value={k}>{t(v.label)}</option>)}
-        </select>
-        {user && (
-          <select name="mio" defaultValue={f.mine ?? ''} aria-label={t('Mi colección')}>
-            <option value="">{t('Los tenga o no')}</option>
-            {Object.entries(MINE).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
-          </select>
-        )}
+        <Desplegable label={<>{t('Filtros')}{nFilters > 0 && <b>{nFilters}</b>}</>}>
+          <div className="drop-grid">
+            <label>{t('Año')}
+              <select name="year" defaultValue={f.year ?? ''}>
+                <option value="">{t('Todos los años')}</option>
+                {years().map((y) => <option key={y}>{y}</option>)}
+              </select>
+            </label>
+            <label>{t('Marca')}
+              <select name="marca" defaultValue={f.brand ?? ''}>
+                <option value="">{t('Todas las marcas')}</option>
+                {brandList().map((b) => <option key={b.brand} value={b.brand}>{b.brand}</option>)}
+              </select>
+            </label>
+            <label>{t('Tipo')}
+              <select name="tier" defaultValue={f.tier ?? ''}>
+                <option value="">{t('Todos los tipos')}</option>
+                {Object.entries(TIER_LABEL).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
+              </select>
+            </label>
+            <label>{t('Color')}
+              <select name="color" defaultValue={f.colour ?? ''}>
+                <option value="">{t('Todos los colores')}</option>
+                {Object.entries(COLORS).map(([k, v]) => <option key={k} value={k}>{t(v.label)}</option>)}
+              </select>
+            </label>
+            <label>{t('País de fabricación')}
+              <select name="pais" defaultValue={f.country ?? ''}>
+                <option value="">{t('Cualquier país')}</option>
+                {Object.entries(COUNTRIES).map(([k, v]) => <option key={k} value={k}>{t(v.label)}</option>)}
+              </select>
+            </label>
+            {!f.casting && !f.series && (
+              <label>{t('Clase de producto')}
+                <select name="clase" defaultValue={clase}>
+                  <option value="">{t('Coches 1:64')}</option>
+                  <option value="monster">{t('Monster trucks')}</option>
+                  <option value="other">{t('Otros productos')}</option>
+                  <option value="todo">{t('Todo el catálogo')}</option>
+                </select>
+              </label>
+            )}
+            {user && (
+              <label>{t('Mi colección')}
+                <select name="mio" defaultValue={f.mine ?? ''}>
+                  <option value="">{t('Los tenga o no')}</option>
+                  {Object.entries(MINE).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
+                </select>
+              </label>
+            )}
+            <p className="drop-checks">
+              <label className="check"><input type="checkbox" name="venta" value="1" defaultChecked={f.selling} /> {t('Con vendedores')}</label>
+              <label className="check"><input type="checkbox" name="img" value="1" defaultChecked={f.img} /> {t('Solo con foto')}</label>
+            </p>
+          </div>
+        </Desplegable>
         <select name="sort" defaultValue={f.sort ?? ''} aria-label={t('Orden')}>
           <option value="">{byModel ? t('Orden: más versiones') : t('Orden: relevancia')}</option>
           <option value="recientes">{t('Más recientes')}</option>
           <option value="antiguos">{t('Más antiguos')}</option>
           <option value="nombre">{t('Por nombre')}</option>
         </select>
-        <label className="check"><input type="checkbox" name="venta" value="1" defaultChecked={f.selling} /> {t('Con vendedores')}</label>
-        <label className="check"><input type="checkbox" name="img" value="1" defaultChecked={f.img} /> {t('Solo con foto')}</label>
         {f.series && <input type="hidden" name="series" value={f.series} />}
         {f.casting && <input type="hidden" name="casting" value={f.casting} />}
         {one(sp.vista) && <input type="hidden" name="vista" value={one(sp.vista)} />}
@@ -140,9 +164,9 @@ export default async function Catalogo({ searchParams }: { searchParams: SP }) {
       </FilterForm>
 
       {browsing && (
-        <section className="explore" aria-label={t('Explorar el catálogo')}>
-          <div>
-            <h2>{t('Lo último')}</h2>
+        <nav className="explore-bar" aria-label={t('Explorar el catálogo')}>
+          <span>{t('Explorar por')}</span>
+          <Desplegable label={t('Lo último')}>
             <p className="chips">
               <Link href="/novedades">{t('Novedades {year}', { year: thisYear })}</Link>
               <Link href={`/novedades?anio=${thisYear + 1}`}>{t('Anunciados {year}', { year: thisYear + 1 })}</Link>
@@ -151,34 +175,30 @@ export default async function Catalogo({ searchParams }: { searchParams: SP }) {
               <Link href={`/catalogo?tier=rlc&vista=versiones&sort=recientes`}>Red Line Club</Link>
               <Link href={`/catalogo?tier=premium&year=${thisYear}&vista=versiones`}>Premium {thisYear}</Link>
             </p>
-          </div>
-          <div>
-            <h2>{t('Por marca')}</h2>
+          </Desplegable>
+          <Desplegable label={t('Marca')}>
             <p className="chips">{BRANDS.map((b) => <Link key={b} href={`/catalogo?marca=${encodeURIComponent(b)}`}>{b}</Link>)}</p>
-          </div>
-          <div>
-            <h2>{t('Por color')}</h2>
+          </Desplegable>
+          <Desplegable label={t('Color')}>
             <p className="chips">
               {Object.entries(COLORS).map(([k, v]) => (
                 <Link key={k} href={`/catalogo?color=${k}`}><i className="sw" style={{ background: v.hex }} />{t(v.label)}</Link>
               ))}
             </p>
-          </div>
-          <div>
-            <h2>{t('Por época')}</h2>
+          </Desplegable>
+          <Desplegable label={t('Época')}>
             <p className="chips">
               {DECADES.map((d) => <Link key={d} href={`/catalogo?decada=${d}`}>{d === 1960 ? t('Los originales (1968–69)') : t('Años {d}', { d: String(d).slice(2) })}</Link>)}
             </p>
-          </div>
-          <div>
-            <h2>{t('Series de {year}', { year: thisYear })}</h2>
+          </Desplegable>
+          <Desplegable label={t('Series de {year}', { year: thisYear })}>
             <p className="chips">
               {topSeries(thisYear, 12).map((s) => (
                 <Link key={s.series} href={`/catalogo?series=${encodeURIComponent(s.series)}&year=${thisYear}`}>{s.series} <span className="count">{s.n}</span></Link>
               ))}
             </p>
-          </div>
-        </section>
+          </Desplegable>
+        </nav>
       )}
 
       <div className="result-bar">

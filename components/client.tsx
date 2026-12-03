@@ -25,7 +25,7 @@ export function NavLinks({ logged, unread = 0 }: { logged: boolean; unread?: num
   const items: [string, string][] = [
     ['/catalogo', 'Explorar'], ['/novedades', 'Novedades'], ['/mercado', 'Mercado'], ['/garaje', 'Mi garaje'],
   ];
-  if (logged) items.push(['/tratos', 'Tratos']);
+  if (logged) items.push(['/tratos', 'Chat']);
   const active = (href: string) =>
     path.startsWith(href) || (href === '/catalogo' && (path.startsWith('/coche') || path.startsWith('/usuarios'))) ||
     (href === '/mercado' && (path.startsWith('/anuncio') || path.startsWith('/vender'))) ||
@@ -122,6 +122,27 @@ export function FilterForm({ action, children, className = 'filters' }: { action
     >
       {children}
     </Form>
+  );
+}
+
+/** Desplegable: un botón que abre un panel flotante. Se cierra al pulsar fuera, con Escape o al elegir un enlace. */
+export function Desplegable({ label, children, className = '' }: { label: React.ReactNode; children: React.ReactNode; className?: string }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (e: Event) => {
+      const d = ref.current;
+      if (!d?.open) return;
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !d.contains(e.target as Node)) d.open = false;
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close); };
+  }, []);
+  return (
+    <details ref={ref} className={`drop ${className}`.trim()} onClick={(e) => { if ((e.target as HTMLElement).closest('.drop-panel a')) ref.current!.open = false; }}>
+      <summary>{label}</summary>
+      <div className="drop-panel">{children}</div>
+    </details>
   );
 }
 

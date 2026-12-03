@@ -7,7 +7,7 @@ import { requireUser } from '@/lib/auth';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await i18n();
-  return { title: t('Mis tratos') };
+  return { title: t('Chat') };
 }
 
 export default async function Tratos({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
@@ -20,11 +20,11 @@ export default async function Tratos({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <div className="sec-head">
-        <h1>{t('Mis tratos')}</h1>
+        <h1>{t('Chat')}</h1>
         <Link href="/ventas" className="link-arrow">{t('Mis anuncios')}</Link>
       </div>
       <p className="muted">{t('Cada trato es la conversación con otro coleccionista sobre un coche, con sus pasos: reservado, pagado, enviado y recibido.')}</p>
-      <nav className="tabs" aria-label={t('Tratos')}>
+      <nav className="tabs" aria-label={t('Chat')}>
         <Link href="/tratos" className={ver !== 'cerrados' ? 'on' : ''}>{t('En curso')} <span>{open.length}</span></Link>
         <Link href="/tratos?ver=cerrados" className={ver === 'cerrados' ? 'on' : ''}>{t('Cerrados')} <span>{all.length - open.length}</span></Link>
       </nav>

@@ -56,6 +56,9 @@ export const ESTILOS_UI: Record<string, string> = {
   'Exportar (CSV)': 'Export (CSV)',
   'Modelo': 'Model', 'Número': 'Number', 'Unidades': 'Units', 'Pagado': 'Paid', 'Nota': 'Note', 'Añadido': 'Added', 'Referencia': 'Reference',
   'Cambiar entre modo día y modo noche': 'Switch between day and night mode',
+  'Chat': 'Chat', 'Filtros': 'Filters', 'Explorar por': 'Browse by', 'Época': 'Era', 'Cualquier país': 'Any country',
+  '{name}: arrastra para girarlo': '{name}: drag to rotate it',
+  'Secciones': 'Sections', 'Vender': 'Sell', 'Entrar': 'Sign in',
   'Buscar un coche': 'Find a car',
   '{n} Hot Wheels catalogados desde {year}.': '{n} Hot Wheels catalogued since {year}.',
 };

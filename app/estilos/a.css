@@ -1,11 +1,11 @@
 /* ================================================================ FERRARI
    Barra negra fina, fotos a sangre, rótulos anchos en mayúsculas, botones de contorno
    y el rojo solo como señal. */
-.fe { --red: #da291c; background: var(--bg, #fff); color: var(--text, #181818); font-family: var(--f-archivo), Arial, sans-serif; }
+.fe { --red: #da291c; background: var(--bg, #fff); color: var(--text, #181818); font-family: var(--sans); }
 .fe-top { position: fixed; inset: 0 0 auto 0; z-index: 20; height: 44px; background: #181818; color: #fff; display: flex; align-items: center; gap: 44px; padding: 0 26px; }
 .fe-logo { display: flex; color: #fff; }
 .fe-top nav { display: flex; gap: 44px; }
-.fe-top nav a, .fe-search { font-size: 11.5px; font-weight: 600; font-stretch: 125%; letter-spacing: 1px; text-transform: uppercase; }
+.fe-top nav a, .fe-search { font-size: 11.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; }
 .fe-top nav a:hover, .fe-search:hover { color: var(--red); }
 .fe-search { margin-left: auto; }
 .fe-stage { position: absolute; inset: 0; overflow: hidden;
@@ -14,15 +14,15 @@
 .fe-stage img { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); width: min(62vw, 920px); max-height: 60%; object-fit: contain; filter: drop-shadow(0 34px 26px rgba(0, 0, 0, .6)); }
 .fe-hero { position: relative; height: 100svh; min-height: 560px; color: #fff; }
 .fe-hero-txt, .fe-slide-txt { position: absolute; left: 0; right: 0; bottom: 13%; display: flex; flex-direction: column; align-items: center; gap: 26px; text-align: center; padding: 0 20px; }
-.fe h1, .fe h2, .fe-tile h3 { font-weight: 700; font-stretch: 125%; text-transform: uppercase; font-size: clamp(1.5rem, 2.55vw, 2.3rem); line-height: 1.1; letter-spacing: .005em; }
+.fe h1, .fe h2, .fe-tile h3 { font-family: var(--display); font-weight: 500; letter-spacing: -.025em; font-size: clamp(1.7rem, 2.9vw, 2.6rem); line-height: 1.1; }
 .fe-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
 .fe-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 250px; min-height: 66px; padding: 0 28px; border: 1px solid #fff; color: #fff;
-  font-size: 11px; font-weight: 600; font-stretch: 125%; letter-spacing: 1px; text-transform: uppercase; transition: background .25s, color .25s; }
+  font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; transition: background .25s, color .25s; }
 .fe-btn:hover { background: #fff; color: #181818; }
 .fe-slide { position: relative; width: 100%; height: 100svh; min-height: 560px; color: #fff; }
 .fe-slide-txt { gap: 14px; bottom: 16%; }
 .fe-slide-txt .fe-btn { margin-top: 22px; }
-.fe-kicker { font-size: 15px; font-weight: 600; font-stretch: 112%; }
+.fe-kicker { font-size: 15px; font-weight: 500; }
 .fe-slides .sl-dots { display: flex; gap: 18px; align-items: center; position: absolute; left: 50%; bottom: 7.5%; transform: translateX(-50%); }
 .fe-slides .sl-dots button, .fe-news-sl .sl-dots button { width: 5px; height: 5px; border-radius: 50%; background: currentColor; color: #fff; box-sizing: content-box; }
 .fe-slides .sl-dots button.on, .fe-news-sl .sl-dots button.on { background: transparent; width: 14px; height: 14px; border: 2px solid var(--red); }
@@ -31,8 +31,8 @@
 .fe-news-sl { max-width: 1320px; margin: 0 auto; padding: 0 110px 70px; }
 .fe-new { width: 100%; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 40px; text-align: left; }
 .fe-new-txt { display: flex; flex-direction: column; gap: 12px; padding-left: 8%; }
-.fe-new-txt span { font-size: 12px; font-weight: 600; font-stretch: 112%; color: #8f8f8f; }
-.fe-new-txt h3 { font-size: clamp(1.4rem, 2.4vw, 2.1rem); font-weight: 700; font-stretch: 125%; text-transform: uppercase; line-height: 1.12; color: var(--text, #181818); }
+.fe-new-txt span { font-size: 12px; font-weight: 500; color: #8f8f8f; }
+.fe-new-txt h3 { font-size: clamp(1.79rem, 3.07vw, 2.69rem); font-family: var(--display); font-weight: 500; line-height: 1.12; color: var(--text, #181818); }
 .fe-new-txt em { font-size: 13px; color: var(--muted, #666); }
 .fe-new-img { position: relative; aspect-ratio: 4 / 3; background: var(--stage, #ebebeb); }
 .fe-new-img img { position: absolute; inset: 9%; width: 82%; height: 82%; object-fit: contain; }
@@ -41,7 +41,7 @@
 .fe-news-sl .sl-prev { left: 60px; } .fe-news-sl .sl-next { right: 60px; }
 .fe-news-sl .sl-dots { display: flex; gap: 16px; align-items: center; position: absolute; left: 50%; bottom: 0; transform: translateX(-100%); padding-right: 30px; }
 .fe-news-sl .sl-dots button { color: var(--text, #181818); }
-.fe-all { display: inline-flex; align-items: center; gap: 14px; margin-left: 150px; transform: translateY(-9px); font-size: 11px; font-weight: 600; font-stretch: 125%; text-transform: uppercase; letter-spacing: .5px; }
+.fe-all { display: inline-flex; align-items: center; gap: 14px; margin-left: 150px; transform: translateY(-9px); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .14em; }
 .fe-all::before { content: ''; width: 60px; height: 1px; background: currentColor; }
 .fe-all:hover { color: var(--red); }
 
@@ -54,18 +54,18 @@
 .fe-tile img { position: absolute; left: 50%; top: 40%; width: 74%; max-height: 56%; object-fit: contain; transform: translate(-50%, -50%); filter: drop-shadow(0 26px 20px rgba(0, 0, 0, .5)); transition: transform .8s cubic-bezier(.2, .7, .2, 1); }
 .fe-tile:hover img { transform: translate(-50%, -50%) scale(1.05); }
 .fe-tile > :not(img) { position: relative; }
-.fe-more { display: inline-flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 11px; font-weight: 600; font-stretch: 125%; letter-spacing: 1px; text-transform: uppercase; }
+.fe-more { display: inline-flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; }
 .fe-more i { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #fff; border-radius: 50%; font-size: 15px; line-height: 1; transition: background .25s, color .25s; }
 .fe-tile:hover .fe-more i { background: #fff; color: #181818; }
 
 .fe-foot { background: #181818; color: #fff; padding: 90px 0 0; }
 .fe-foot-cols { max-width: 1180px; margin: 0 auto; padding: 0 30px 60px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; text-align: center; border-bottom: 1px solid #303030; }
 .fe-foot-cols div { display: flex; flex-direction: column; gap: 16px; }
-.fe-foot h4 { font-size: 12px; font-weight: 600; font-stretch: 125%; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
-.fe-foot-cols a { font-size: 12px; font-weight: 500; font-stretch: 112%; }
+.fe-foot h4 { font-size: 12px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 8px; }
+.fe-foot-cols a { font-size: 12px; font-weight: 400; }
 .fe-foot a:hover { color: var(--red); }
 .fe-legal { max-width: 640px; margin: 0 auto; padding: 46px 20px; font-size: 9.5px; line-height: 1.7; color: #969696; text-align: center; }
-.fe-bar { background: #303030; padding: 26px 30px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 34px; font-size: 11px; font-weight: 500; font-stretch: 112%; }
+.fe-bar { background: #303030; padding: 26px 30px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 34px; font-size: 11px; font-weight: 400; }
 @media (max-width: 860px) {
   .fe-top { gap: 18px; padding: 0 16px; } .fe-top nav { gap: 16px; overflow-x: auto; scrollbar-width: none; } .fe-top nav a { white-space: nowrap; font-size: 10px; }
   .fe-search { display: none; }
@@ -291,3 +291,10 @@
 }
 @media (min-width: 861px) { .fe-hero .fe-stage img { top: 44%; } .fe-slide .fe-stage img { top: 42%; } }
 .po-model-name { font-size: clamp(1.5rem, 2.5vw, 2.3rem); padding: 0 22px; line-height: 1.1; }
+
+/* ---------- expositor 3D de portada ---------- */
+.fe-stage img { transition: opacity .5s; }
+.fe-stage img.gone { opacity: 0; pointer-events: none; }
+.fe-stage .expo { position: absolute; inset: 0 0 22% 0; width: 100%; height: auto; opacity: 0; transition: opacity .6s; background: none; --poster-color: transparent; --progress-bar-color: transparent; cursor: grab; }
+.fe-stage .expo.on { opacity: 1; }
+.fe-stage .expo:active { cursor: grabbing; }

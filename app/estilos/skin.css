@@ -31,26 +31,26 @@ body:is(html:not(.noche) .t-ferrari, .t-aston-martin, .t-mclaren) .card-foot { p
 body.t-ferrari {
   --bg: #fff; --surface: #fff; --surface-2: #f4f4f4; --stage: #ebebeb; --line: #e3e3e3; --line-2: #bdbdbd; --text: #181818; --muted: #707070;
   --brass: #da291c; --brass-2: #181818; --radius: 0px; --panel: #f7f7f7;
-  --sans: var(--f-archivo), Arial, sans-serif; --display: var(--sans); --mono: var(--sans);
+  --sans: var(--f-instrument), 'Helvetica Neue', Arial, sans-serif; --display: var(--sans); --mono: var(--sans);
 }
-body.t-ferrari main :is(h1, h2) { font-weight: 700; font-stretch: 125%; text-transform: uppercase; letter-spacing: .005em; line-height: 1.12; }
-body.t-ferrari main h1 { font-size: clamp(1.6rem, 2.7vw, 2.4rem); }
-body.t-ferrari main h2 { font-size: clamp(1.15rem, 1.7vw, 1.5rem); }
-body.t-ferrari main h3 { font-weight: 700; font-stretch: 112%; letter-spacing: 0; }
+body.t-ferrari main :is(h1, h2) { font-family: var(--display); font-weight: 500; line-height: 1.12; }
+body.t-ferrari main h1 { font-size: clamp(1.8rem, 2.9vw, 2.5rem); letter-spacing: -.025em; }
+body.t-ferrari main h2 { font-size: clamp(1.25rem, 1.8vw, 1.6rem); letter-spacing: -.02em; }
+body.t-ferrari main h3 { font-family: var(--display); font-weight: 500; font-size: 1.1rem; }
 body.t-ferrari main h1 em, body.t-ferrari main h2 em { color: var(--brass); }
-body.t-ferrari .btn { background: #da291c; color: #fff; font-weight: 600; font-stretch: 125%; font-size: 11px; letter-spacing: 1px; padding: 17px 28px; }
+body.t-ferrari .btn { background: #da291c; color: #fff; font-weight: 500; font-size: 11px; letter-spacing: .16em; padding: 17px 28px; }
 body.t-ferrari .btn:hover { background: var(--text); color: var(--bg); }
 body.t-ferrari .btn.ghost { background: transparent; color: var(--text); border-color: var(--text); }
 body.t-ferrari .btn.ghost:hover { background: var(--text); color: var(--bg); }
 body.t-ferrari .btn.sm { padding: 10px 14px; font-size: 10px; }
 body.t-ferrari :is(.eyebrow, .market dt, .g-stats dt, .keyfigs dt, .figures span, .table th, .offer-tag, .badge, .explore h2, .crumbs, .specs dt, .tabs a, .link-arrow, .nav-login) {
-  font-family: var(--sans); font-weight: 600; font-stretch: 112%; letter-spacing: .6px; }
+  font-family: var(--sans); font-weight: 500; letter-spacing: .14em; }
 body.t-ferrari .eyebrow { color: var(--brass); }
 body.t-ferrari .tabs a.on { border-bottom: 2px solid var(--brass); }
 body.t-ferrari .link-arrow { border-bottom-color: var(--text); }
 body.t-ferrari .link-arrow:hover, body.t-ferrari main a:not(.btn):not(.card-link):hover { color: var(--brass); }
-body.t-ferrari :is(.keyfigs dd, .figures strong, .big, .offer-price, .market strong) { font-family: var(--sans); font-weight: 700; font-stretch: 125%; letter-spacing: 0; }
-body.t-ferrari .card-body h3 { font-size: .8rem; font-weight: 700; font-stretch: 125%; text-transform: uppercase; line-height: 1.3; }
+body.t-ferrari :is(.keyfigs dd, .figures strong, .big, .offer-price, .market strong) { font-family: var(--display); font-weight: 500; }
+body.t-ferrari .card-body h3 { font-size: .95rem; letter-spacing: -.01em; font-family: var(--display); font-weight: 500; line-height: 1.12; }
 body.t-ferrari :is(.panel, .hero.compact, .g-head, .explore, .price-box, .share, .deal, .person, .offer, .pub-head, .series-card) { background: var(--panel); border-color: transparent; }
 body.t-ferrari .chips a:hover, body.t-ferrari .sortbar a:hover { border-color: var(--text); }
 body.t-ferrari :is(.tier-sth, .tile-sale) { background: #da291c; color: #fff; }
@@ -72,7 +72,7 @@ body.t-aston-martin {
   --sans: var(--f-lato), Arial, sans-serif; --display: var(--f-alegreya), var(--f-lato), sans-serif; --mono: var(--f-lato), Arial, sans-serif;
   font-size: 16px; font-weight: 300;
 }
-body.t-aston-martin main :is(h1, h2, h3) { font-family: var(--display); font-weight: 400; letter-spacing: 0; line-height: 1.15; }
+body.t-aston-martin main :is(h1, h2, h3) { font-family: var(--display); font-weight: 500; letter-spacing: 0; line-height: 1.15; }
 body.t-aston-martin main h1 { font-size: clamp(2.3rem, 4vw, 3.4rem); }
 body.t-aston-martin main h2 { font-size: clamp(1.6rem, 2.4vw, 2.1rem); }
 body.t-aston-martin main h3 { font-size: 1.25rem; }
@@ -88,7 +88,7 @@ body.t-aston-martin .eyebrow { color: var(--brass); font-size: .9rem; }
 body.t-aston-martin :is(.tabs a, .link-arrow) { font-size: .9rem; font-weight: 400; letter-spacing: .6px; }
 body.t-aston-martin .tabs a.on { border-bottom: 2px solid var(--brass); color: var(--brass); }
 body.t-aston-martin .link-arrow { color: var(--brass); border-bottom-color: var(--brass); }
-body.t-aston-martin :is(.keyfigs dd, .figures strong, .big, .offer-price, .market strong, .card-foot strong) { font-family: var(--display); font-weight: 400; letter-spacing: 0; }
+body.t-aston-martin :is(.keyfigs dd, .figures strong, .big, .offer-price, .market strong, .card-foot strong) { font-family: var(--display); font-weight: 500; letter-spacing: 0; }
 body.t-aston-martin .card-body h3 { font-size: 1.2rem; }
 body.t-aston-martin :is(input, select, textarea, .chips a, .sortbar a, .seg, .badge, .card-img, .tile-img, .detail-img, .panel, .quick, .wish) { border-radius: 2px; }
 body.t-aston-martin :is(.tier-sth, .tile-sale, .seg a.on, .sortbar a.on) { background: var(--brass); border-color: var(--brass); color: #fff; }
@@ -113,7 +113,7 @@ body.t-mclaren .btn.ghost { background: rgba(0, 0, 0, .08); color: #000; border-
 body.t-mclaren .btn.ghost:hover { background: rgba(0, 0, 0, .18); border-color: transparent; color: #000; }
 body.t-mclaren .btn.sm { padding: 9px 12px; font-size: 10px; }
 body.t-mclaren :is(.eyebrow, .market dt, .g-stats dt, .keyfigs dt, .figures span, .table th, .offer-tag, .badge, .explore h2, .crumbs, .specs dt, .tabs a, .link-arrow) {
-  font-family: var(--display); font-weight: 400; letter-spacing: -.03em; font-size: .7rem; }
+  font-family: var(--display); font-weight: 500; letter-spacing: -.03em; font-size: .7rem; }
 body.t-mclaren .eyebrow { color: #000; }
 body.t-mclaren .link-arrow { border-bottom-color: #000; }
 body.t-mclaren :is(.keyfigs dd, .figures strong, .big, .offer-price, .market strong) { font-family: var(--display); font-weight: 300; letter-spacing: -.06em; }

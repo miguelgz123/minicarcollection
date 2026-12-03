@@ -16,15 +16,17 @@ import { currentYear, stats, tierTiles, topBrands } from '@/lib/queries';
 import { FONT_VARS } from '@/components/estilos/fonts';
 import { ThemeFooter, ThemeHeader, type Chrome } from '@/components/estilos/chrome';
 import { Switcher } from '@/components/estilos/parts';
+import { TabBar } from '@/components/estilos/TabBar';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await i18n();
   return {
     title: { default: `${SITE.name} — ${t(SITE.tagline)}`, template: `%s · ${SITE.name}` },
     description: t(SITE.description),
+    appleWebApp: { capable: true, title: SITE.name, statusBarStyle: 'black' },
   };
 }
-export const viewport: Viewport = { themeColor: '#181818' };
+export const viewport: Viewport = { themeColor: '#181818', viewportFit: 'cover' };
 const ROOT: Record<string, string> = { ferrari: 'fe', 'aston-martin': 'am', mclaren: 'mc', bugatti: 'bu', pagani: 'pa' };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -43,13 +45,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   };
   return (
     <html lang={locale} className={modo === 'noche' ? 'noche' : undefined} suppressHydrationWarning>
-      <body className={`t t-${estilo} ${FONT_VARS[estilo]}`}>
+      <body className={`t t-${estilo} ${FONT_VARS[estilo]}${conModo ? ' con-tabbar' : ''}`}>
         {modo === null && <script dangerouslySetInnerHTML={{ __html: MODO_AUTO }} />}
         <I18nProvider locale={locale} currency={currency} rate={rate}>
           <a href="#contenido" className="skip">{t('Saltar al contenido')}</a>
           <div className={`estilo t-chrome t-head ${ROOT[estilo]}`}><ThemeHeader slug={estilo} c={c} /></div>
           <main className="wrap" id="contenido">{children}</main>
           <div className={`estilo t-chrome t-foot ${ROOT[estilo]}`}><ThemeFooter slug={estilo} c={c} /></div>
+          {conModo && <TabBar logged={!!user} garage={c.garage} unread={c.unread} />}
           {probando && <div className="estilo t-chrome"><Switcher slug={probando} /></div>}
         </I18nProvider>
       </body>

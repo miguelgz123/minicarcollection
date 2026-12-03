@@ -1,0 +1,118 @@
+# Plan de acción
+
+Plan de trabajo desde el 3 de diciembre de 2026. Sustituye al orden «web → pagos → 3D → app» de
+`hoja-de-ruta.md` (sección 8): por decisión del 2–3 de diciembre, el 3D, el reconocimiento por foto y la app
+móvil dejan de ser «ideas para el futuro» y entran en el plan. La hoja de ruta sigue valiendo para todo lo
+demás (estructura de la web, decisiones cerradas, detalle de lo ya hecho).
+
+Cómo se trabaja: sigo las fases en orden y, dentro de cada una, las tareas en orden. Cada tarea tiene un
+criterio de «hecho» que se puede comprobar. Lo que solo puede hacer el titular (cuentas, licencias, pagos,
+datos legales) está reunido en la sección 6: no bloquea el resto, se salta y se sigue con lo siguiente.
+El avance se anota en la sección 7.
+
+## 1. Fase A — Cerrar las demos (web y app)
+
+Objetivo: que lo que ya existe se pueda enseñar entero, sin nada a medias, en escritorio y en móvil, en
+español e inglés, en modo día y noche.
+
+| # | Tarea | Hecho cuando |
+|---|---|---|
+| A1 | **Compilación de producción** con todos los cambios del 2–3 de diciembre | `next build` y los tipos pasan sin errores ni avisos nuevos |
+| A2 | **Recorrido de todas las pantallas** (las 39 de la revisión 1.13 más las nuevas) en escritorio y móvil, día y noche | Ninguna pantalla con desbordes, textos cortados, colores ilegibles o tipografía antigua |
+| A3 | **Tipografía** (Instrument Sans) repasada en fichas, anuncio, chat, cuenta, formularios, tablas y correos | Tamaños y pesos coherentes; no queda ninguna regla de la fuente anterior |
+| A4 | **Inglés completo**: frases nuevas (buscador, filtros, chat, barra inferior, expositor) | Ninguna frase en español con la web en inglés |
+| A5 | **Filtros del mercado** en móvil, con el mismo desplegable compacto que el catálogo | El mercado en móvil enseña anuncios sin tener que bajar |
+| A6 | **Limpieza**: CSS y componentes del diseño anterior que ya no se usan; guiones temporales | Nada sin uso en `globals.css` ni en `components/` |
+| A7 | **App instalable** probada en la versión de producción: icono, pantalla completa, aviso sin conexión, atajos | Lighthouse (o equivalente) la da por instalable; la pantalla sin conexión aparece al cortar la red |
+| A8 | **Barra inferior**: comportamiento con teclado abierto, en el chat y con formularios largos | No tapa botones de enviar ni campos |
+| A9 | **Expositor 3D de portada** estable: carga diferida, peso por coche por debajo de 3 MB, foto mientras carga, móvil | La portada no baja de rendimiento en un móvil medio; sin modelo, se ve la foto |
+| A10 | **Datos de demostración** coherentes: anuncios, tratos, valoraciones y garajes de ejemplo creíbles | Un recorrido de comprador y otro de vendedor de punta a punta sin datos raros |
+| A11 | **Accesibilidad básica**: foco visible, orden de tabulación, contraste en día y noche, textos alternativos | Recorrido solo con teclado posible en las pantallas principales |
+| A12 | **Guion de demostración**: recorrido de 5 minutos para enseñar la web y la app | Documento corto en `docs/` con los pasos y las cuentas de ejemplo |
+
+## 2. Fase B — Arquitectura y funcionamiento
+
+Objetivo: pasar de «funciona en mi equipo» a un servicio que aguanta usuarios reales. Corresponde a los
+pendientes de 1.13 y al paso 1.14 de la hoja de ruta.
+
+| # | Tarea | Hecho cuando |
+|---|---|---|
+| B1 | **Documento de arquitectura**: piezas (web, base de datos, ficheros, correo, generador 3D, reconocimiento), cómo se hablan y dónde vive cada dato | `docs/arquitectura.md` con un esquema y las decisiones razonadas |
+| B2 | **Configuración por entorno**: todas las variables (`SITE_URL`, `ADMIN_USER_IDS`, correo, 3D…) en un único sitio validado al arrancar | La web se niega a arrancar en producción si falta una variable obligatoria |
+| B3 | **Base de datos**: migraciones numeradas en vez de cambios a mano; índices revisados con las consultas más pesadas | Una base vacía se crea sola hasta la última versión; búsqueda del catálogo < 150 ms |
+| B4 | **Copias de seguridad** de la base y de las fotos, con restauración probada | Guion de copia diaria y una restauración hecha de verdad |
+| B5 | **Ficheros de usuarios** (fotos de anuncios, avatares, modelos 3D) tras una capa única de almacenamiento | Cambiar de disco local a almacenamiento externo es cambiar una variable |
+| B6 | **Varias fotos por anuncio** (hasta 6), con orden y foto principal | Se suben, se reordenan y se ven en el anuncio y en la ficha |
+| B7 | **Avatar y país** en el perfil | Se ven en perfil, chat y listados de vendedores |
+| B8 | **Recuperar la contraseña** por correo | Flujo completo con enlace de un solo uso y caducidad |
+| B9 | **Tratos**: plazo automático cuando una parte no responde; denunciar un trato; plazo para valorar | Ningún trato puede quedarse atascado sin intervención manual |
+| B10 | **Tipo de vehículo** deducido del catálogo (deportivo, pickup, furgoneta, moto…) y filtro | Filtro en el catálogo con > 90 % de coches clasificados |
+| B11 | **Una dirección por idioma** (`/en/...`), `hreflang`, mapa del sitio y datos estructurados de producto | Las dos versiones son indexables por separado |
+| B12 | **Pruebas automáticas** de lo crítico: registro, anuncio, trato completo, valoración, borrado de cuenta | Se ejecutan con una orden y pasan |
+| B13 | **Rendimiento**: peso de la portada, imágenes, caché de páginas públicas | Portada y catálogo con LCP < 2,5 s en móvil simulado |
+| B14 | **Segunda revisión de seguridad** sobre lo nuevo (subidas múltiples, recuperación de contraseña, 3D, reconocimiento) | Informe sin hallazgos graves abiertos |
+| B15 | **Registro de errores y uso** sin datos personales | Los errores de producción se pueden consultar |
+| B16 | **Publicación**: alojamiento con disco persistente, dominio, https, correo real | La web responde en su dominio con datos reales vacíos (sin cuentas de ejemplo) |
+
+## 3. Fase C — Funciones avanzadas
+
+### C-3D. Modelos 3D de los coches
+
+| # | Tarea | Hecho cuando |
+|---|---|---|
+| C1 | **Elegir el generador** comparando, con el mismo coche (F50): Idol con una foto, TRELLIS con varias vistas, y un modelo ya hecho | Tabla con calidad, peso, tiempo, coste y licencia; decisión tomada |
+| C2 | **Vistas de referencia**: fotos oficiales cuando existan (6 de 11 coches de portada) y vistas generadas para el resto | Carpeta por coche en `data/3d/refs/` con frontal, trasera, lateral, cenital y tres cuartos |
+| C3 | **Cadena de generación** en un solo guion: vistas → modelo → reducción y compresión → fichero final | Una orden por coche; resultado < 3 MB |
+| C4 | **Los once coches de portada** con modelo bueno | Portada y piezas destacadas giran con calidad aceptada por el titular |
+| C5 | **Visor 3D en la ficha del coche** (no solo portada), con la foto como alternativa | Cualquier coche con modelo lo enseña en su ficha |
+| C6 | **3D del coche propio** en «Mi garaje» (el piloto apagado), con cola de trabajos y límites por usuario | Un usuario pide el modelo de su coche y lo recibe sin intervención |
+| C7 | **Ampliar el catálogo con 3D** por tandas (los más buscados primero) | Criterio de prioridad y primera tanda de 100 coches |
+
+### C-Foto. Fotos y reconocimiento
+
+| # | Tarea | Hecho cuando |
+|---|---|---|
+| C8 | **Recorte automático** de las fotos que suben los usuarios (ya existe en el navegador para el catálogo) | La foto de un anuncio se puede subir recortada o tal cual |
+| C9 | **Reconocer el coche por la foto**: prototipo que, dada una foto, propone los 5 coches más parecidos del catálogo | Acierto entre los 5 primeros en > 70 % de una muestra de 200 fotos |
+| C10 | **«Añadir con la cámara»** en el garaje y al vender: foto → propuestas → confirmar | Añadir un coche al garaje desde el móvil en menos de 15 segundos |
+| C11 | **Leer el blíster**: número de juguete o código de barras para identificar la versión exacta | Con el blíster delante, identifica la versión sin escribir |
+| C12 | **Control de fotos**: detectar fotos que no son de un coche o duplicadas entre anuncios | Aviso al moderador, no bloqueo automático |
+
+## 4. Fase D — Pagos
+
+Sin cambios respecto a la fase 2 de la hoja de ruta: titular con alta fiscal, pasarela con pago retenido,
+protección al comprador y disputas, comisión por venta, membresías de vendedor. No se empieza hasta que haya
+titular legal y volumen; antes solo se deja la arquitectura preparada (B1).
+
+## 5. Fase E — App en las tiendas y lanzamiento
+
+| # | Tarea | Hecho cuando |
+|---|---|---|
+| E1 | **Avisos en el móvil** (notificaciones push) para mensajes y coches deseados | Llegan con la app instalada y se pueden desactivar |
+| E2 | **Paquete para Google Play** a partir de la web instalable | Fichero firmado listo para subir |
+| E3 | **Paquete para App Store**, con cámara y avisos nativos para que no sea «solo una web» | Compilación aceptada en TestFlight |
+| E4 | **Fichas de las tiendas**: textos, capturas, política de privacidad | Material completo en español e inglés |
+| E5 | **Lanzamiento**: página de bienvenida, primeros vendedores, seguimiento de errores la primera semana | Web y apps públicas |
+
+## 6. Lo que solo puede hacer el titular
+
+Nada de esto me detiene; cuando una tarea depende de un punto de esta lista, la dejo preparada y sigo.
+
+| Para | Qué hace falta | Estado |
+|---|---|---|
+| C1, C4 | Iniciar sesión en Hugging Face en este equipo (`tools\3d\.venv\Scripts\hf auth login`) con una cuenta gratuita | Pendiente |
+| C1 | Aceptar la licencia de DINOv3 en Hugging Face (solo para Idol en local) | Pendiente |
+| C2 | Generar las vistas de los cinco coches sin fotos oficiales (Gemini, cuenta propia) | Hecho el F50 |
+| B16 | Elegir y contratar alojamiento y dominio; comprobar que el nombre está libre | Pendiente |
+| B8, B16 | Contratar el proveedor de correo | Pendiente |
+| B16 | Datos del titular para los textos legales y revisión de un abogado | Pendiente |
+| Fase D | Alta fiscal y cuenta en la pasarela de pago | Pendiente |
+| E2, E3 | Cuentas de desarrollador de Google (25 $) y Apple (99 $/año) | Pendiente |
+| — | Decidir cómo se cierra el trato sin pasarela y si se muestran anuncios de eBay | Pendiente |
+
+## 7. Avance
+
+| Fecha | Qué |
+|---|---|
+| 2026-12-03 | Plan escrito. Hecho antes del plan y pendiente de repasar en la fase A: modo noche, buscador de cabecera, filtros desplegables, sección «Chat», tipografía nueva, expositor 3D de portada (F50 con Idol; el resto con el generador local), barra inferior del móvil y web instalable. |
+| 2026-12-03 | **A1 hecha**: compilación de producción y tipos sin errores. **A5 hecha**: filtros del mercado en un desplegable, vistos en móvil y escritorio. **A6 a medias**: quitado el CSS del bloque «Explorar» antiguo; falta repasar componentes sin uso y sacar de `public/dev/` las hojas de trabajo antes de publicar. Siguiente: A2 (recorrido de todas las pantallas). |

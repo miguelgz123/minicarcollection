@@ -23,7 +23,7 @@ const tierUrl = (x: string) => `/catalogo?tier=${x}&vista=versiones`;
 
 const mainNav = (c: Chrome): [string, string][] => {
   const n: [string, string][] = [['/catalogo', 'Explorar'], ['/novedades', 'Novedades'], ['/mercado', 'Mercado'], ['/garaje', 'Mi garaje']];
-  if (c.user) n.push(['/tratos', 'Tratos']);
+  if (c.user) n.push(['/tratos', 'Chat']);
   return n;
 };
 const Search = () => <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>;

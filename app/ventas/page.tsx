@@ -58,7 +58,7 @@ export default async function Ventas({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <div className="sec-head"><h1>{t('Mis ventas y compras')}</h1><Link href="/vender" className="btn">{t('Vender un coche')}</Link></div>
-      <p className="muted">{t('Las conversaciones con compradores y vendedores están en')} <Link href="/tratos">{t('Mis tratos')}</Link>.</p>
+      <p className="muted">{t('Las conversaciones con compradores y vendedores están en')} <Link href="/tratos">{t('Chat')}</Link>.</p>
       <Flash ok={(await searchParams).ok} />
       <section><h2>{t('Anuncios activos ({n})', { n: active.length })}</h2><Rows items={active} kind="active" /></section>
       {reserved.length > 0 && (

@@ -3,3 +3,4 @@ TripoSR/
 __pycache__/
 idol-sdk/
 idol-out/
+.tf4/
