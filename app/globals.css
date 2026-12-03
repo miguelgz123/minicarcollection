@@ -181,7 +181,7 @@ details.panel summary { cursor: pointer; font-weight: 700; }
 .chart text { fill: var(--muted); font-size: 12px; }
 .chart .grid { stroke: var(--line); stroke-width: 1; }
 
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; position: relative; } /* relative: los .sr de las cabeceras no se salen del recorte */
 .table { width: 100%; border-collapse: collapse; }
 .table td, .table th { white-space: nowrap; }
 .table td:first-child { white-space: normal; min-width: 140px; }
