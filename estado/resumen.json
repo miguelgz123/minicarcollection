@@ -1,20 +1,32 @@
 {
   "id": "hotwheels",
-  "fecha": "2026-12-03",
+  "fecha": "2026-12-05",
   "fase": 2,
-  "estado": "activo",
+  "estado": "preparado",
   "metricas": [
     {
-      "nombre": "tareas de la fase A hechas",
-      "valor": 2,
-      "objetivo": 12,
-      "fuente": "docs/plan-de-accion.md §7 (A1 y A5 hechas; A6 a medias)"
+      "nombre": "tareas de la fase A hechas (de 12)",
+      "valor": 4,
+      "objetivo": null,
+      "fuente": "docs/plan-de-accion.md §7 (A1, A2 con salvedad, A4 y A5 hechas; A6 a medias)"
     },
     {
       "nombre": "tareas pendientes de Miguel",
-      "valor": 8,
-      "objetivo": 0,
+      "valor": 9,
+      "objetivo": null,
       "fuente": "estado/para_miguel.csv"
+    },
+    {
+      "nombre": "usuarios de la demo",
+      "valor": 6,
+      "objetivo": null,
+      "fuente": "data/app.db local, tabla users, consultada el 2026-12-05 (datos de ejemplo)"
+    },
+    {
+      "nombre": "anuncios activos de la demo",
+      "valor": 138,
+      "objetivo": null,
+      "fuente": "data/app.db local, tabla listings con status active, consultada el 2026-12-05 (datos de ejemplo)"
     }
   ],
   "finanzas_mes": {
@@ -24,19 +36,33 @@
   "riesgos_altos": [],
   "decisiones_pendientes": 0,
   "para_miguel": [
-    "HW-M01",
-    "HW-M02",
-    "HW-M03",
-    "HW-M04",
-    "HW-M05",
-    "HW-M06",
-    "HW-M07",
-    "HW-M08",
-    "HW-M09"
+    "T-5000",
+    "T-5001",
+    "T-5002",
+    "T-5003",
+    "T-5004",
+    "T-5005",
+    "T-5006",
+    "T-5007",
+    "T-5008"
   ],
   "alertas": [
-    "riesgos.csv sin puntuar: los 3 riesgos están en estado 'propuesto'",
-    "finanzas.csv sin movimientos registrados"
+    "riesgos.csv sin puntuar: los 3 riesgos están en estado 'propuesto', sin probabilidad ni impacto",
+    "finanzas.csv sin movimientos registrados",
+    "tools/3d/.venv copiado de la ruta vieja: el paquete idol se carga desde la copia vieja del proyecto (ver ACTIVAR.md)",
+    "no sube al panel: falta equipo.md y negocio_panel (ver ACTIVAR.md)",
+    "5 casos de prueba escritos, sin validar por Miguel y sin ejecutar"
   ],
-  "aprendizajes_nuevos": []
+  "aprendizajes_nuevos": [],
+  "sistema": {
+    "tareas_hechas_7d": 0,
+    "aprobadas_a_la_primera_7d": 0,
+    "con_cambios_7d": 0,
+    "rechazadas_7d": 0,
+    "esperando_miguel": 9,
+    "acciones_n1_hoy": 0,
+    "pruebas_ok": null,
+    "pruebas_total": null,
+    "fecha_ultima_prueba": null
+  }
 }

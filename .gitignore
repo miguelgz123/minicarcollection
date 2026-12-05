@@ -9,3 +9,6 @@ public/ort/
 data/3d/
 public/dev/
 data/outbox/
+# Capturas y salidas de revisión automática: se quedan en disco, fuera de git (el veredicto sí se versiona)
+**/revision-auto/
+trabajo/_pruebas/

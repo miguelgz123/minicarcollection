@@ -1,10 +1,30 @@
 id: hotwheels
 nombre: Garaje 1:64
 area: business
-fase: 2            # demo (plan de acción, fase A: cerrar las demos)
-estado: activo
-socios: [nacho]
+fase: 2            # 1 investigar · 2 demo · 3 decisión de Miguel · 4 operar (plan de acción, fase A: cerrar las demos)
+estado: preparado  # preparado · activo · dormido · cerrado (preparado desde la reorganización del 2026-12-05)
+socios: [nacho]    # acuerdos y contactos, solo dentro de esta carpeta
 presupuesto_arranque_eur: 200   # declarado por Miguel; se reinvierte
 presupuesto_mensual_eur: null   # sin fijar
 responsable: miguel
 exportable: true
+tramo_ids: 5000    # decisiones D-5000+ y tareas para Miguel T-5000+
+negocio_panel: null  # aún no sube al panel (falta equipo.md, ver ACTIVAR.md)
+
+ciclo:
+  programado: null   # se fija al activar, sin solaparse con business ni con otras empresas
+  max_tareas: 3      # tareas del plan por ciclo
+  limite_cola: 5     # si decisiones + bandeja pendientes llegan aquí, no se produce nuevo
+
+acciones:
+  n1: []             # ninguna acción externa automática
+  n2: [publicar, altas, contactar_usuarios]   # publicar la web o las apps, dar de alta usuarios reales, escribir a usuarios
+  n3: [pagos, dominios, alta_empresa]         # lo hace Miguel (plan de acción §6)
+
+metricas:
+  - {nombre: "tareas de la fase A hechas (de 12)", objetivo: null, fuente: "docs/plan-de-accion.md §7"}
+  - {nombre: "tareas pendientes de Miguel", objetivo: null, fuente: "estado/para_miguel.csv"}
+  - {nombre: "usuarios de la demo", objetivo: null, fuente: "data/app.db, tabla users (local, datos de ejemplo)"}
+  - {nombre: "anuncios activos de la demo", objetivo: null, fuente: "data/app.db, tabla listings, status active (local, datos de ejemplo)"}
+
+conectores: []     # ninguno; para revisar pantallas hace falta el navegador de vista previa (ver ACTIVAR.md)

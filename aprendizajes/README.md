@@ -1,6 +1,6 @@
 # aprendizajes/
 
-Lo que este proyecto ha aprendido a hacer y otros pueden reutilizar. Sinergias, en la capa común, lo lee y lo copia a la biblioteca común.
+Lo que este proyecto ha aprendido a hacer y otras empresas pueden reutilizar. La capa común lo lee; si sirve a otra empresa, se lo propone por su `entrada/` (copiado, no enlazado).
 
 Un playbook por archivo (`<tema>.md`):
 ```

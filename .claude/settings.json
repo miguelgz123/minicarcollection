@@ -1,0 +1,33 @@
+{
+  "disableClaudeAiConnectors": true,
+  "permissions": {
+    "deny": [
+      "mcp__*",
+      "Read(//c/Users/Miguel/sistema/trabajo/**)",
+      "Edit(//c/Users/Miguel/sistema/trabajo/**)",
+      "Read(//c/Users/Miguel/trabajo/**)",
+      "Edit(//c/Users/Miguel/trabajo/**)",
+      "Read(//c/Users/Miguel/sistema/proyectos/puente-de-mando/**)",
+      "Edit(//c/Users/Miguel/sistema/proyectos/puente-de-mando/**)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
+      "Bash(git push:*)",
+      "Bash(git remote:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|Read|Grep|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/guardia.py\"",
+            "timeout": 20,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

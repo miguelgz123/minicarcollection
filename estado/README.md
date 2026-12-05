@@ -1,34 +1,15 @@
 # estado/
 
-Lo único que la capa común lee de este proyecto es `resumen.json`. El resto es para uso interno del proyecto.
+Lo que la capa común lee de este proyecto: `resumen.json` y, para subirlo al panel por la puerta, `lineas.csv`, `tareas.md`, `para_miguel.csv`, `finanzas.csv`, `actividad.csv` y `decisiones/pendiente/`. Los formatos son los mismos que entiende la puerta: no cambies las columnas.
 
-| Archivo | Qué es | Dueño |
+| Archivo | Columnas o forma | Dueño |
 |---|---|---|
-| `resumen.json` | Foto del proyecto para el panel y la capa común. Lo regenera `/resumen` | generado |
-| `tareas.md` | Tareas, o un puntero al plan del proyecto | ver el archivo |
-| `finanzas.csv` | `fecha,concepto,tipo,importe_eur,fuente` · tipo = ingreso / gasto | este archivo |
-| `riesgos.csv` | `id,riesgo,probabilidad,impacto,mitigacion,dueno,estado` · 1-5 · estado = abierto / mitigado / cerrado / propuesto | este archivo |
-| `para_miguel.csv` | `id,para,que,estado,origen` | ver la cabecera del archivo |
-| `decisiones.md` | Registro con fecha de todo lo decidido | este archivo |
-| `decisiones/` | `pendiente/` → `respondida/` → `resuelta/` | este archivo |
-
-## Esquema de `resumen.json`
-```json
-{
-  "id": "", "fecha": "AAAA-MM-DD", "fase": 1, "estado": "activo",
-  "metricas": [{"nombre": "", "valor": null, "objetivo": null, "fuente": ""}],
-  "finanzas_mes": {"ingresos": null, "gastos": null},
-  "riesgos_altos": [], "decisiones_pendientes": 0,
-  "para_miguel": [], "alertas": [], "aprendizajes_nuevos": []
-}
-```
-
-## Formato de una decisión (`decisiones/pendiente/D-NNN.md`)
-```
-# D-NNN · pregunta en una línea
-fecha: AAAA-MM-DD · quién la abre: agente
-contexto: 2-4 líneas
-opciones: A) … B) … C) …
-recomendación: X, porque …
-respuesta de Miguel: (vacío hasta que conteste)
-```
+| `tareas.md` | Puntero al dueño del plan, `docs/plan-de-accion.md` (fases A-E, cada tarea con su «Hecho cuando») | el plan |
+| `lineas.csv` | `id,linea,unidad,negocio,rama,fase,estado,aviso,objetivo` · estado = activa / propuesta / aparcada / pausada / cerrada · negocio = id del panel | este proyecto |
+| `para_miguel.csv` | `id,fecha,negocio,linea,titulo,detalle,fecha_limite,estado,hecha_en,origen` · id `T-5000`+ · estado = pendiente / hecha. Lleva las filas del §6 del plan (ver `CLAUDE.md`) | este proyecto; la puerta marca `hecha` |
+| `finanzas.csv` | `fecha,unidad,linea,concepto,tipo,importe_eur,estado,nota` · tipo = ingreso / gasto | este proyecto |
+| `actividad.csv` | `fecha,hora,agente,unidad,linea,tarea,resultado,duracion_aprox_min` · solo se añade | este proyecto |
+| `riesgos.csv` | `id,riesgo,probabilidad,impacto,mitigacion,dueno,estado` · 1-5 · estado = abierto / mitigado / cerrado / propuesto | este proyecto |
+| `decisiones.md` | Registro con fecha de lo decidido | este proyecto |
+| `decisiones/` | `pendiente/` → `respondida/` (la puerta) → `resuelta/`. Formato en `decisiones/README.md` (ids `D-5000`+) | este proyecto; la puerta entrega las respuestas |
+| `resumen.json` | Lo regenera `/resumen` | generado |

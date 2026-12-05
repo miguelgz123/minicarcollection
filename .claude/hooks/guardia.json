@@ -1,0 +1,13 @@
+{
+  "rutas_prohibidas": [
+    "C:/Users/Miguel/sistema/trabajo",
+    "C:/Users/Miguel/trabajo",
+    "C:/Users/Miguel/sistema/proyectos/puente-de-mando"
+  ],
+  "carpeta_comun": "C:/Users/Miguel/sistema/proyectos",
+  "leer_fuera": [],
+  "escribir_fuera": [],
+  "bloquear_borrado": true,
+  "bloquear_red": false,
+  "bloquear_push": true
+}
