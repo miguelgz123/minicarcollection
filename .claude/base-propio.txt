@@ -1,0 +1,3 @@
+# Archivos de .claude adaptados a Hot Wheels: sincronizar_base.py no los sobrescribe
+settings.json
+hooks/guardia.json
