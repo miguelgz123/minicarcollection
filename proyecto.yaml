@@ -1,0 +1,10 @@
+id: hotwheels
+nombre: Garaje 1:64
+area: business
+fase: 2            # demo (plan de acción, fase A: cerrar las demos)
+estado: activo
+socios: [nacho]
+presupuesto_arranque_eur: 200   # declarado por Miguel; se reinvierte
+presupuesto_mensual_eur: null   # sin fijar
+responsable: miguel
+exportable: true

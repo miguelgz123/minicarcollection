@@ -1,0 +1,4 @@
+id,riesgo,probabilidad,impacto,mitigacion,dueno,estado
+HW-R01,"Uso de la marca Hot Wheels/Mattel en nombre, textos o imágenes",,,"Proyecto presentado como independiente (README); revisión legal pendiente (para_miguel HW-M06)",miguel,propuesto
+HW-R02,"Licencia CC BY-SA de las imágenes enlazadas desde Hot Wheels Wiki",,,"Se enlazan y no se almacenan (README; hoja-de-ruta §9)",gestor-proyecto,propuesto
+HW-R03,"Cobrar antes del alta fiscal / compatibilidad con el empleo de Miguel",,,"Sin pasarela ni cobros hasta la fase D (para_miguel HW-M07)",miguel,propuesto

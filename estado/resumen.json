@@ -1,0 +1,42 @@
+{
+  "id": "hotwheels",
+  "fecha": "2026-12-03",
+  "fase": 2,
+  "estado": "activo",
+  "metricas": [
+    {
+      "nombre": "tareas de la fase A hechas",
+      "valor": 2,
+      "objetivo": 12,
+      "fuente": "docs/plan-de-accion.md §7 (A1 y A5 hechas; A6 a medias)"
+    },
+    {
+      "nombre": "tareas pendientes de Miguel",
+      "valor": 8,
+      "objetivo": 0,
+      "fuente": "estado/para_miguel.csv"
+    }
+  ],
+  "finanzas_mes": {
+    "ingresos": null,
+    "gastos": null
+  },
+  "riesgos_altos": [],
+  "decisiones_pendientes": 0,
+  "para_miguel": [
+    "HW-M01",
+    "HW-M02",
+    "HW-M03",
+    "HW-M04",
+    "HW-M05",
+    "HW-M06",
+    "HW-M07",
+    "HW-M08",
+    "HW-M09"
+  ],
+  "alertas": [
+    "riesgos.csv sin puntuar: los 3 riesgos están en estado 'propuesto'",
+    "finanzas.csv sin movimientos registrados"
+  ],
+  "aprendizajes_nuevos": []
+}
