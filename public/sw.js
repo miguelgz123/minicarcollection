@@ -1,5 +1,5 @@
 // Service worker mínimo: no guarda páginas (llevan datos de la sesión); solo enseña un aviso cuando no hay conexión.
-const CACHE = 'offline-v1';
+const CACHE = 'offline-v2'; // súbelo al cambiar offline.html para que las apps instaladas lo renueven
 const OFFLINE = '/offline.html';
 
 self.addEventListener('install', (e) => {

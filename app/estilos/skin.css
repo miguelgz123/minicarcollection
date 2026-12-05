@@ -9,8 +9,8 @@ body.t .sec-head { margin-bottom: 22px; }
 
 /* ---------- los tres estilos claros ---------- */
 html:has(body:is(.t-aston-martin, .t-mclaren)), html:not(.noche):has(body.t-ferrari) { color-scheme: light; scrollbar-color: #c4c4c4 #fff; }
-body:is(html:not(.noche) .t-ferrari, .t-aston-martin, .t-mclaren) { --up: #1c7a4a; --down: #c22f45; --accent: var(--text); --accent-2: var(--text); --gold: var(--text); --glow: var(--line-2); }
-body:is(html:not(.noche) .t-ferrari, .t-aston-martin, .t-mclaren) :is(.card-img, .tile-img, .detail-img, .brand-img, .tier-img, .offer) img:not(.cut) { mix-blend-mode: multiply; }
+body:is(html:not(.noche) .t-ferrari, .t-aston-martin, .t-mclaren) { --up: #1c7a4a; --down: #c22f45; --accent: var(--text); --accent-2: var(--text); --glow: var(--line-2); }
+body:is(html:not(.noche) .t-ferrari, .t-aston-martin, .t-mclaren) :is(.card-img, .tile-img, .detail-img, .offer) img:not(.cut) { mix-blend-mode: multiply; }
 body:is(html:not(.noche) .t-ferrari, .t-aston-martin, .t-mclaren) :is(.card-img, .tile-img) img.cut { filter: drop-shadow(0 8px 6px rgba(0, 0, 0, .22)); }
 body:is(html:not(.noche) .t-ferrari, .t-aston-martin, .t-mclaren) .detail-img img.cut { filter: drop-shadow(0 20px 14px rgba(0, 0, 0, .25)); }
 body:is(html:not(.noche) .t-ferrari, .t-aston-martin, .t-mclaren) :is(.quick, .wish) { background: #fff; color: var(--text); border-color: var(--line-2); box-shadow: none; }
@@ -43,15 +43,15 @@ body.t-ferrari .btn:hover { background: var(--text); color: var(--bg); }
 body.t-ferrari .btn.ghost { background: transparent; color: var(--text); border-color: var(--text); }
 body.t-ferrari .btn.ghost:hover { background: var(--text); color: var(--bg); }
 body.t-ferrari .btn.sm { padding: 10px 14px; font-size: 10px; }
-body.t-ferrari :is(.eyebrow, .market dt, .g-stats dt, .keyfigs dt, .figures span, .table th, .offer-tag, .badge, .explore h2, .crumbs, .specs dt, .tabs a, .link-arrow, .nav-login) {
+body.t-ferrari :is(.eyebrow, .market dt, .g-stats dt, .keyfigs dt, .table th, .offer-tag, .badge, .crumbs, .specs dt, .tabs a, .link-arrow) {
   font-family: var(--sans); font-weight: 500; letter-spacing: .14em; }
 body.t-ferrari .eyebrow { color: var(--brass); }
 body.t-ferrari .tabs a.on { border-bottom: 2px solid var(--brass); }
 body.t-ferrari .link-arrow { border-bottom-color: var(--text); }
 body.t-ferrari .link-arrow:hover, body.t-ferrari main a:not(.btn):not(.card-link):hover { color: var(--brass); }
-body.t-ferrari :is(.keyfigs dd, .figures strong, .big, .offer-price, .market strong) { font-family: var(--display); font-weight: 500; }
+body.t-ferrari :is(.keyfigs dd, .big, .offer-price, .market strong) { font-family: var(--display); font-weight: 500; }
 body.t-ferrari .card-body h3 { font-size: .95rem; letter-spacing: -.01em; font-family: var(--display); font-weight: 500; line-height: 1.12; }
-body.t-ferrari :is(.panel, .hero.compact, .g-head, .explore, .price-box, .share, .deal, .person, .offer, .pub-head, .series-card) { background: var(--panel); border-color: transparent; }
+body.t-ferrari :is(.panel, .hero.compact, .g-head, .price-box, .share, .deal, .person, .offer, .pub-head, .series-card) { background: var(--panel); border-color: transparent; }
 body.t-ferrari .chips a:hover, body.t-ferrari .sortbar a:hover { border-color: var(--text); }
 body.t-ferrari :is(.tier-sth, .tile-sale) { background: #da291c; color: #fff; }
 /* modo noche: mismo diseño sobre negro; las fotos y los controles vuelven a los valores oscuros del sitio */
@@ -59,7 +59,7 @@ html.noche:has(body.t-ferrari) { color-scheme: dark; scrollbar-color: #4a4a4a #0
 html.noche body.t-ferrari {
   --bg: #0f0f0f; --surface: #0f0f0f; --surface-2: #1d1d1d; --stage: #1f1f1f; --line: #2c2c2c; --line-2: #505050; --text: #f4f4f4; --muted: #a0a0a0;
   --brass: #f2473a; --brass-2: #f4f4f4; --panel: #191919; --up: #5fc48c; --down: #f0717c;
-  --accent: var(--text); --accent-2: var(--text); --gold: var(--text); --glow: var(--line-2);
+  --accent: var(--text); --accent-2: var(--text); --glow: var(--line-2);
 }
 html.noche body.t-ferrari :is(.card, .tile) { background: transparent; border-color: transparent; }
 html.noche body.t-ferrari :is(.card-body, .card-foot) { padding-left: 0; padding-right: 0; }
@@ -82,17 +82,17 @@ body.t-aston-martin .btn:hover { background: #004d47; }
 body.t-aston-martin .btn.ghost { background: transparent; color: #00665e; border-color: #00665e; }
 body.t-aston-martin .btn.ghost:hover { background: #00665e; color: #fff; }
 body.t-aston-martin .btn.sm { padding: 8px 14px; font-size: 14px; letter-spacing: .3px; }
-body.t-aston-martin :is(.eyebrow, .market dt, .g-stats dt, .keyfigs dt, .figures span, .table th, .offer-tag, .badge, .explore h2, .crumbs, .specs dt) {
+body.t-aston-martin :is(.eyebrow, .market dt, .g-stats dt, .keyfigs dt, .table th, .offer-tag, .badge, .crumbs, .specs dt) {
   font-family: var(--sans); font-weight: 400; font-size: .78rem; letter-spacing: .6px; }
 body.t-aston-martin .eyebrow { color: var(--brass); font-size: .9rem; }
 body.t-aston-martin :is(.tabs a, .link-arrow) { font-size: .9rem; font-weight: 400; letter-spacing: .6px; }
 body.t-aston-martin .tabs a.on { border-bottom: 2px solid var(--brass); color: var(--brass); }
 body.t-aston-martin .link-arrow { color: var(--brass); border-bottom-color: var(--brass); }
-body.t-aston-martin :is(.keyfigs dd, .figures strong, .big, .offer-price, .market strong, .card-foot strong) { font-family: var(--display); font-weight: 500; letter-spacing: 0; }
+body.t-aston-martin :is(.keyfigs dd, .big, .offer-price, .market strong, .card-foot strong) { font-family: var(--display); font-weight: 500; letter-spacing: 0; }
 body.t-aston-martin .card-body h3 { font-size: 1.2rem; }
 body.t-aston-martin :is(input, select, textarea, .chips a, .sortbar a, .seg, .badge, .card-img, .tile-img, .detail-img, .panel, .quick, .wish) { border-radius: 2px; }
 body.t-aston-martin :is(.tier-sth, .tile-sale, .seg a.on, .sortbar a.on) { background: var(--brass); border-color: var(--brass); color: #fff; }
-body.t-aston-martin :is(.panel, .hero.compact, .g-head, .explore, .price-box, .share, .deal, .person, .offer, .pub-head, .series-card) { border-color: transparent; }
+body.t-aston-martin :is(.panel, .hero.compact, .g-head, .price-box, .share, .deal, .person, .offer, .pub-head, .series-card) { border-color: transparent; }
 body.t-aston-martin main a:not(.btn):not(.card-link):hover { color: var(--brass); }
 
 /* ================================================================ McLAREN */
@@ -112,14 +112,14 @@ body.t-mclaren .btn:hover { background: #444; }
 body.t-mclaren .btn.ghost { background: rgba(0, 0, 0, .08); color: #000; border-color: transparent; }
 body.t-mclaren .btn.ghost:hover { background: rgba(0, 0, 0, .18); border-color: transparent; color: #000; }
 body.t-mclaren .btn.sm { padding: 9px 12px; font-size: 10px; }
-body.t-mclaren :is(.eyebrow, .market dt, .g-stats dt, .keyfigs dt, .figures span, .table th, .offer-tag, .badge, .explore h2, .crumbs, .specs dt, .tabs a, .link-arrow) {
+body.t-mclaren :is(.eyebrow, .market dt, .g-stats dt, .keyfigs dt, .table th, .offer-tag, .badge, .crumbs, .specs dt, .tabs a, .link-arrow) {
   font-family: var(--display); font-weight: 500; letter-spacing: -.03em; font-size: .7rem; }
 body.t-mclaren .eyebrow { color: #000; }
 body.t-mclaren .link-arrow { border-bottom-color: #000; }
-body.t-mclaren :is(.keyfigs dd, .figures strong, .big, .offer-price, .market strong) { font-family: var(--display); font-weight: 300; letter-spacing: -.06em; }
+body.t-mclaren :is(.keyfigs dd, .big, .offer-price, .market strong) { font-family: var(--display); font-weight: 300; letter-spacing: -.06em; }
 body.t-mclaren .card-body h3 { font-size: 1rem; font-weight: 400; }
-body.t-mclaren :is(.panel, .hero.compact, .g-head, .explore, .price-box, .share, .deal, .person, .offer, .pub-head, .series-card) { background: #efefef; border-color: transparent; }
-body.t-mclaren :is(.panel.soft, .offer.best) { background: #e4e4e4; }
+body.t-mclaren :is(.panel, .hero.compact, .g-head, .price-box, .share, .deal, .person, .offer, .pub-head, .series-card) { background: #efefef; border-color: transparent; }
+body.t-mclaren .offer.best { background: #e4e4e4; }
 body.t-mclaren :is(.tier-sth, .tile-sale) { background: #000; color: #fff; }
 body.t-mclaren input, body.t-mclaren select, body.t-mclaren textarea { border-width: 0 0 1px; border-color: #000; padding-left: 0; }
 body.t-mclaren input[type='checkbox'] { border-width: 1px; }
@@ -143,8 +143,8 @@ body.t-bugatti .btn.ghost { border-color: #3d3d3d; }
 body.t-bugatti .btn.ghost:hover { background: transparent; color: #fff; border-color: #fff; }
 body.t-bugatti .btn.sm { padding: 8px 14px; font-size: 10.5px; }
 body.t-bugatti .btn.danger { border-color: var(--down); color: var(--down); background: transparent; }
-body.t-bugatti :is(.eyebrow, .market dt, .g-stats dt, .keyfigs dt, .figures span, .table th, .offer-tag, .badge, .explore h2, .crumbs, .specs dt, .tabs a, .link-arrow) { letter-spacing: 1.2px; font-size: .68rem; }
-body.t-bugatti :is(.keyfigs dd, .figures strong, .big, .offer-price, .market strong, .card-foot strong) { font-family: var(--display); font-weight: 500; letter-spacing: .01em; }
+body.t-bugatti :is(.eyebrow, .market dt, .g-stats dt, .keyfigs dt, .table th, .offer-tag, .badge, .crumbs, .specs dt, .tabs a, .link-arrow) { letter-spacing: 1.2px; font-size: .68rem; }
+body.t-bugatti :is(.keyfigs dd, .big, .offer-price, .market strong, .card-foot strong) { font-family: var(--display); font-weight: 500; letter-spacing: .01em; }
 body.t-bugatti .keyfigs dd { font-size: 2.2rem; }
 body.t-bugatti .card-body h3 { font-size: 1.45rem; }
 body.t-bugatti :is(.card, .tile) { background: transparent; border-color: transparent; border-radius: 0; }
@@ -153,7 +153,7 @@ body.t-bugatti :is(.card-img, .tile-img, .detail-img) { border-radius: 4px; back
 body.t-bugatti .card-body, body.t-bugatti .card-foot { padding-left: 0; padding-right: 0; }
 body.t-bugatti :is(input, select, textarea, .panel, .chips a, .sortbar a, .badge) { border-radius: 4px; }
 body.t-bugatti :is(.chips a, .sortbar a, .seg) { border-radius: 9999px; text-transform: uppercase; letter-spacing: 1px; font-size: .68rem; }
-body.t-bugatti :is(.panel, .hero.compact, .g-head, .explore, .price-box, .share, .deal, .person, .offer, .pub-head, .series-card) { border-color: transparent; }
+body.t-bugatti :is(.panel, .hero.compact, .g-head, .price-box, .share, .deal, .person, .offer, .pub-head, .series-card) { border-color: transparent; }
 
 /* ================================================================= PAGANI */
 body.t-pagani {
@@ -172,8 +172,8 @@ body.t-pagani .btn.ghost { border-color: #4a4a4a; }
 body.t-pagani .btn.ghost:hover { background: transparent; color: #fff; border-color: #fff; }
 body.t-pagani .btn.sm { padding: 8px 12px; font-size: 10.5px; }
 body.t-pagani .btn.danger { border-color: var(--down); color: var(--down); background: transparent; }
-body.t-pagani :is(.eyebrow, .market dt, .g-stats dt, .keyfigs dt, .figures span, .table th, .offer-tag, .badge, .explore h2, .crumbs, .specs dt, .tabs a, .link-arrow) { letter-spacing: .14em; font-size: .68rem; }
-body.t-pagani :is(.keyfigs dd, .figures strong, .big, .offer-price, .market strong) { letter-spacing: .06em; }
+body.t-pagani :is(.eyebrow, .market dt, .g-stats dt, .keyfigs dt, .table th, .offer-tag, .badge, .crumbs, .specs dt, .tabs a, .link-arrow) { letter-spacing: .14em; font-size: .68rem; }
+body.t-pagani :is(.keyfigs dd, .big, .offer-price, .market strong) { letter-spacing: .06em; }
 body.t-pagani .card-body h3 { font-size: .86rem; text-transform: uppercase; letter-spacing: .08em; line-height: 1.4; }
 body.t-pagani :is(.card, .tile) { background: transparent; border-color: transparent; }
 body.t-pagani :is(.card, .tile):hover { border-color: transparent; }
@@ -181,4 +181,4 @@ body.t-pagani .card-body, body.t-pagani .card-foot { padding-left: 0; padding-ri
 /* el plató de Pagani: gris con foco y trama de puntos */
 body.t-pagani :is(.card-img, .tile-img, .detail-img) {
   background: radial-gradient(rgba(0, 0, 0, .34) 1px, transparent 1.4px) 0 0 / 4px 4px, radial-gradient(100% 80% at 60% 30%, #8d8d8d 0%, #4c4c4c 48%, #1a1a1a 100%); }
-body.t-pagani :is(.panel, .hero.compact, .g-head, .explore, .price-box, .share, .deal, .person, .offer, .pub-head, .series-card) { border-color: transparent; }
+body.t-pagani :is(.panel, .hero.compact, .g-head, .price-box, .share, .deal, .person, .offer, .pub-head, .series-card) { border-color: transparent; }

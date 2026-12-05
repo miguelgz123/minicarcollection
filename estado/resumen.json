@@ -6,9 +6,9 @@
   "metricas": [
     {
       "nombre": "tareas de la fase A hechas (de 12)",
-      "valor": 4,
+      "valor": 7,
       "objetivo": null,
-      "fuente": "docs/plan-de-accion.md §7 (A1, A2 con salvedad, A4 y A5 hechas; A6 a medias)"
+      "fuente": "docs/plan-de-accion.md §7 (A1, A2 con salvedad, A3, A4, A5, A6 y A7 hechas)"
     },
     {
       "nombre": "tareas pendientes de Miguel",
@@ -55,7 +55,7 @@
   ],
   "aprendizajes_nuevos": [],
   "sistema": {
-    "tareas_hechas_7d": 0,
+    "tareas_hechas_7d": 1,
     "aprobadas_a_la_primera_7d": 0,
     "con_cambios_7d": 0,
     "rechazadas_7d": 0,

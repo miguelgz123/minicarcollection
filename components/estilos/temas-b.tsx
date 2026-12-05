@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { TIER_LABEL, carUrl } from '@/lib/format';
+import { carUrl } from '@/lib/format';
 import type { Demo } from './data';
 import { Arrow, Burger, Hero, Mark, Pic } from './parts';
 import { Slider } from './Slider';

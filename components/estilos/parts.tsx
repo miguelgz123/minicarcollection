@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { CarImage } from '@/components/CarImage';
 import type { Car } from '@/lib/queries';
 import { ESTILOS, type Shot } from './data';

@@ -1,2 +1,5 @@
 fecha,hora,agente,unidad,linea,tarea,resultado,duracion_aprox_min
 2026-12-05,14:49,montador,,garaje164,"Preparar el proyecto con el contrato común: .claude de _base, estado, pruebas, ACTIVAR e investigacion","hecho; guardia probada (8 de 8)",45
+2026-12-05,20:22,productor,,garaje164,"Plan A3 (tipografía Instrument Sans) y A6 (limpieza de CSS, componentes y guiones)","hecho; tsc 0, next build sin errores ni avisos, i18n-check 0; falta vista a ojo de Miguel",40
+2026-12-05,20:28,gestor,,garaje164,"Plan A3 y A6: comprobación en el navegador (12 pantallas en móvil de noche y de día, 3 en escritorio) y regla base b/strong a 600","hecho; solo Instrument Sans, pesos 400/500/600, sin desbordes; autorrevisión superada",25
+2026-12-05,20:28,gestor,,garaje164,"Plan A7: app instalable en producción (next start, puerto 3211)","hecho; requisitos de instalación comprobados a mano (sin Lighthouse), pantalla sin conexión vista con el servidor parado; falta instalarla en un móvil real",20

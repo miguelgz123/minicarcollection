@@ -10,12 +10,6 @@ type CardCar = {
   image_url: string | null; tier: string;
 };
 
-export async function Trend({ value }: { value: number }) {
-  const { t, decimal } = await i18n();
-  const cls = value > 0.05 ? 'up' : value < -0.05 ? 'down' : 'flat';
-  return <span className={`trend ${cls}`}>{cls === 'up' ? '▲' : cls === 'down' ? '▼' : '•'} {t('{n} %', { n: `${value > 0 ? '+' : ''}${decimal(value)}` })}</span>;
-}
-
 export async function TierBadge({ tier }: { tier: string }) {
   if (tier === 'mainline') return null;
   const { t } = await i18n();
@@ -38,7 +32,7 @@ export async function Stars({ score, bare }: { score?: { avg: number; n: number 
 }
 
 /** Lo único que se dice del precio de un coche: cuántos lo venden aquí y desde cuánto. */
-export async function OfferLine({ offer }: { offer?: { n: number; from: number } }) {
+async function OfferLine({ offer }: { offer?: { n: number; from: number } }) {
   if (!offer) return null;
   const { t, tn, money } = await i18n();
   return (

@@ -3,45 +3,9 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useFormStatus } from 'react-dom';
 import Form from 'next/form';
-import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { quickAdd, toggleWish } from '@/app/actions';
 import { useI18n } from './i18n';
-
-const ICONS: Record<string, string> = {
-  '/catalogo': 'M4 5h16M4 12h16M4 19h10',
-  '/mercado': 'M4 8h16l-1.5 11h-13zM8 8V6a4 4 0 0 1 8 0v2',
-  '/tendencias': 'M4 18l5-6 4 3 7-9M15 6h5v5',
-  '/garaje': 'M3 11l9-6 9 6v8H3zM7 19v-5h10v5',
-  '/ventas': 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01',
-  '/tratos': 'M4 5h16v11H9l-5 4z',
-  '/novedades': 'M13 3L5 14h6l-1 7 8-11h-6z',
-};
-
-/** Navegación principal: marca la sección actual; en móvil es una barra inferior. */
-export function NavLinks({ logged, unread = 0 }: { logged: boolean; unread?: number }) {
-  const path = usePathname();
-  const { t } = useI18n();
-  const items: [string, string][] = [
-    ['/catalogo', 'Explorar'], ['/novedades', 'Novedades'], ['/mercado', 'Mercado'], ['/garaje', 'Mi garaje'],
-  ];
-  if (logged) items.push(['/tratos', 'Chat']);
-  const active = (href: string) =>
-    path.startsWith(href) || (href === '/catalogo' && (path.startsWith('/coche') || path.startsWith('/usuarios'))) ||
-    (href === '/mercado' && (path.startsWith('/anuncio') || path.startsWith('/vender'))) ||
-    (href === '/tratos' && path.startsWith('/ventas'));
-  return (
-    <nav className="nav" aria-label={t('Principal')}>
-      {items.map(([href, label]) => (
-        <Link key={href} href={href} className={active(href) ? 'on' : ''} aria-current={active(href) ? 'page' : undefined}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[href]} /></svg>
-          <span>{t(label)}</span>
-          {href === '/tratos' && unread > 0 && <b className="dot" aria-label={t('{n} mensajes sin leer', { n: unread })}>{unread > 9 ? '9+' : unread}</b>}
-        </Link>
-      ))}
-    </nav>
-  );
-}
 
 /** Vuelve a pedir la página cada cierto tiempo (mensajes nuevos) mientras la pestaña está visible. */
 export function AutoRefresh({ seconds }: { seconds: number }) {
