@@ -22,7 +22,7 @@ El proyecto está **preparado**: tiene su carpeta, su contrato, su plan y su est
 - [ ] Prueba de exportabilidad: copiada a una carpeta temporal fuera de `sistema`, `/resumen` genera un `resumen.json` válido sin rutas `..\`.
 
 ### Herramientas
-- [ ] (Miguel) **Navegador de vista previa.** `.claude/settings.json` niega todos los MCP (`mcp__*`), también el navegador de la app (`mcp__Claude_Browser__*`). Sin él no se pueden recorrer pantallas ni medir el móvil (A2, A3, A8, A11 y los casos P-01 a P-04). Se activa según `_base/README.md` («Activar conectores»): cambiar `mcp__*` por una lista servidor a servidor y comprobarlo con `/mcp`.
+- [x] (Miguel, 2026-12-05: abierto solo el navegador de vista previa; `mcp__*` pasa a una lista de denegados servidor a servidor. Falta comprobarlo con `/mcp` en una sesión de esta carpeta. Un conector que se instale después no está en la lista: hay que añadirlo) **Navegador de vista previa.** `.claude/settings.json` niega todos los MCP (`mcp__*`), también el navegador de la app (`mcp__Claude_Browser__*`). Sin él no se pueden recorrer pantallas ni medir el móvil (A2, A3, A8, A11 y los casos P-01 a P-04). Se activa según `_base/README.md` («Activar conectores»): cambiar `mcp__*` por una lista servidor a servidor y comprobarlo con `/mcp`.
 - [ ] (Miguel) **Rehacer `tools/3d/.venv`.** Se copió de `C:\Users\Miguel\proyectos\hotwheels`. Comprobado el 2026-12-05:
   - `python.exe` funciona desde la ruta nueva.
   - Los ejecutables (`hf.exe`, `pip.exe`…) apuntan a la ruta vieja.
