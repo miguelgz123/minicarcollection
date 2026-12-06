@@ -37,3 +37,22 @@ Rodin 0,40 $ + Meshy 0,40 $ + TRELLIS ~0,05–0,10 $ + Hunyuan y Tripo (fal no d
 ## Siguiente paso propuesto
 
 Repetir con Tripo para los 11 coches de portada (≈ 11 × 0,5–1,5 $ ≈ 6–17 $, más algún reintento), con el peso ya limitado, y montarlos en el expositor. Antes conviene probar el F50 con fotos reales si Miguel puede hacerlas.
+
+# Prueba 2: mejorar Tripo para que se parezca más a las fotos (2026-12-06 15:00)
+
+Miguel elige Tripo y pide que se parezca más a las imágenes. Dos intentos más en fal (máximo acordado unos 2 USD) y un ajuste local gratis:
+
+| Versión | Qué cambia | Resultado | Peso |
+|---|---|---|---|
+| Tripo prueba 1 | vistas recortadas a cuadrado (el frontal salía ensanchado) y 4,9 M triángulos | referencia | 146 MB |
+| **Tripo prueba 2, 4 vistas** | mismas vistas con **escala común** (misma altura del coche y misma línea de suelo), `texture_alignment: original_image`, tope de 300 K caras | misma calidad que la 1; proporciones casi idénticas (largo/alto 3,71 frente a 3,70; ancho/alto 1,61 frente a 1,62): Tripo ya acertaba. **Pesa 9 veces menos** | 16 MB · 299 K |
+| Tripo prueba 2, solo la foto real | una sola imagen, la foto original de tres cuartos | **color** más fiel (rojo burdeos del juguete) pero carrocería ondulada y trasera inventada: **descartada** | 16 MB · 293 K |
+| **Tripo prueba 2 + color de la foto** (recomendada) | la de 4 vistas con el color de la carrocería ajustado al de la foto real con `tools/3d/color-carroceria.py` (local, sin coste) y texturas a 2K | rojo más profundo y sin los brillos rosados horneados; ruedas y negros intactos | **10,9 MB** · 299 K |
+
+Lo que aún no se parece a las fotos: el **cristal** sale blanquecino (en la foto es gris oscuro, viene de las vistas de Gemini) y los **bajos** siguen planos (no hay vista inferior en Tripo multivista).
+
+Coste de la prueba 2: dos generaciones de Tripo (sin importe exacto en fal; estimado ≤ 2 USD). **Gasto acumulado estimado: 3–6 USD de los 10 €.**
+
+Para la portada falta bajar de 10,9 MB a < 3 MB: reducir a ~100 K triángulos y comprimir (herramienta `@gltf-transform/cli`, sin instalar; o pedir a Tripo `face_limit` 100 000 en la próxima tanda).
+
+Ver: `http://localhost:3210/dev/3d-prueba1/tripo.html`.
