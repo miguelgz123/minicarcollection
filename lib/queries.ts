@@ -378,18 +378,6 @@ export const newReleases = memo(function (year: number, limit = 12) {
   );
 });
 
-/** Otras versiones de los modelos que el usuario ya tiene y aún no posee. */
-export function moreOfMyModels(userId: number, limit = 12) {
-  return all<Car>(
-    `SELECT c.*, MAX(COALESCE(c.year, 0)) FROM cars c
-     WHERE c.kind = 'car' AND c.image_url IS NOT NULL
-       AND c.casting IN (SELECT DISTINCT x.casting FROM garage g JOIN cars x ON x.id = g.car_id WHERE g.user_id = ?)
-       AND c.id NOT IN (SELECT car_id FROM garage WHERE user_id = ?)
-     GROUP BY c.casting ORDER BY MAX(COALESCE(c.year, 0)) DESC LIMIT ${limit}`,
-    userId, userId,
-  );
-}
-
 /** Series con más coches de un año, para explorar. */
 export const topSeries = memo(function (year: number, limit = 10) {
   return all<{ series: string; n: number }>(

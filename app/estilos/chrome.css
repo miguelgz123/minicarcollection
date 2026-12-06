@@ -44,10 +44,21 @@ body.t-ferrari .e-menu-side a, body.t-ferrari .e-menu-side button, body.t-ferrar
 .fe-btn.solid:hover { background: #fff; border-color: #fff; color: #181818; }
 .fe-range { padding: 104px 0 92px; text-align: center; }
 .fe-range > .fe-kicker { display: block; font-size: 12px; color: #8f8f8f; margin-bottom: 12px; }
-.fe-range-row { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: 52px 0 50px; padding: 0 4%; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.fe-range-row::-webkit-scrollbar { display: none; }
-.fe-range-car { flex: none; width: 23%; min-width: 232px; padding: 30px 22px 28px; display: flex; flex-direction: column; align-items: center; gap: 6px; border-right: 1px solid var(--line); scroll-snap-align: start; transition: background .25s; }
-.fe-range-car:last-child { border-right: 0; }
+/* La gama: siempre cabe un número entero de coches, así ninguno queda cortado en reposo. */
+.ronda { --ver: 5; position: relative; margin: 52px 0 50px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.ronda-row { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; cursor: grab; }
+.ronda-row::-webkit-scrollbar { display: none; }
+.ronda-row.drag { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+.ronda-row.drag a { pointer-events: none; }
+.ronda-set { display: contents; }
+.ronda > button { position: absolute; top: 50%; translate: 0 -50%; width: 48px; height: 48px; display: grid; place-items: center; padding: 0 0 4px; border: 1px solid var(--line-2); border-radius: 50%; background: var(--bg); color: var(--text); font-size: 26px; line-height: 1; cursor: pointer; transition: background .2s, color .2s; }
+.ronda > button:hover { background: var(--text); color: var(--bg); }
+.ronda-prev { left: 16px; } .ronda-next { right: 16px; }
+@media (max-width: 1500px) { .ronda { --ver: 4; } }
+@media (max-width: 1100px) { .ronda { --ver: 3; } }
+@media (max-width: 860px) { .ronda { --ver: 2; } }
+@media (max-width: 560px) { .ronda { --ver: 1; } .ronda .fe-range-car { padding-inline: 64px; } }
+.fe-range-car { box-sizing: border-box; flex: none; width: calc(100% / var(--ver)); padding: 30px 22px 28px; display: flex; flex-direction: column; align-items: center; gap: 6px; border-right: 1px solid var(--line); scroll-snap-align: start; transition: background .25s; }
 .fe-range-car:hover { background: var(--surface-2); }
 .fe-range-car img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; margin-bottom: 16px; filter: drop-shadow(0 12px 8px rgba(0, 0, 0, .28)); transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
 .fe-range-car:hover img { transform: scale(1.06); }
@@ -84,7 +95,7 @@ body.t-ferrari .e-menu-side a, body.t-ferrari .e-menu-side button, body.t-ferrar
 .fe-prefs { display: flex; justify-content: center; padding-top: 44px; }
 @media (max-width: 860px) {
   .fe-top nav { display: none; } .fe-tools { gap: 18px; } .fe-tools .fe-search { display: inline; font-size: 10px; } .fe-burger { display: flex; }
-  .fe-range { padding: 64px 0; } .fe-range-car { width: 62%; }
+  .fe-range { padding: 64px 0; }
   .fe-market { padding: 64px 5%; } .fe-market header { flex-direction: column; align-items: flex-start; } .fe-market-grid { grid-template-columns: 1fr 1fr; gap: 16px; }
   .fe-brands { padding: 64px 6%; } .fe-brands > div { grid-template-columns: 1fr; } .fe-brands a { grid-template-columns: 1fr 28px; } .fe-brands span { grid-column: 1; grid-row: 2; margin-top: -14px; }
   .fe-brands i { grid-row: 1 / span 2; grid-column: 2; }
@@ -299,6 +310,16 @@ body.t-ferrari .e-home .mine h2 { font-size: clamp(1.25rem, 1.8vw, 1.6rem); marg
 body.t-ferrari .e-home .mine section { margin-top: 0; }
 body.t-ferrari .e-home .mine section + section { margin-top: 64px; }
 body.t-ferrari .e-home .mine .eyebrow { margin-bottom: 8px; }
+.mine .mine-help { margin: -6px 0 18px; }
+.pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); }
+.pasos li + li { border-left: 1px solid var(--line); }
+.pasos a { display: flex; flex-direction: column; gap: 10px; height: 100%; box-sizing: border-box; padding: 30px 28px; color: var(--text); text-decoration: none; transition: background .25s; }
+.pasos a:hover { background: var(--surface-2); }
+.pasos b { color: var(--muted); font-weight: 500; font-size: 14px; }
+.pasos h3 { margin: 0; font-size: 1.2rem; font-weight: 500; }
+.pasos p { margin: 0; color: var(--muted); }
+.pasos span { margin-top: auto; padding-top: 12px; font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+@media (max-width: 860px) { .pasos { grid-template-columns: 1fr; } .pasos li + li { border-left: 0; border-top: 1px solid var(--line); } .pasos a { padding: 22px 20px; } }
 
 /* ---------- modo noche (diseño Ferrari) ---------- */
 .modo { display: inline-flex; align-items: center; justify-content: center; font-size: 17px; }

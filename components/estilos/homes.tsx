@@ -4,6 +4,7 @@ import { seriesUrl } from '@/lib/queries';
 import type { Tema } from '@/lib/estilo';
 import type { Demo } from './data';
 import { Arrow, Hero, Pic } from './parts';
+import { Ronda } from './Ronda';
 import { Slider } from './Slider';
 
 // Portadas de los estilos desarrollados. La cabecera y el pie los pone el marco del sitio (chrome.tsx),
@@ -16,7 +17,8 @@ function figs(d: Demo) {
   const { t, num } = d;
   return [
     [num(d.s.cars), t('coches catalogados')], [num(d.s.castings), t('modelos distintos')],
-    [`${d.s.miny}–${d.year}`, t('años cubiertos')], [num(d.s.active), t('a la venta ahora')],
+    // Sin anuncios todavía, en su lugar va cuántos coches tienen foto: un cero no invita a nada.
+    [`${d.s.miny}–${d.year}`, t('años cubiertos')], d.s.active ? [num(d.s.active), t('a la venta ahora')] : [num(d.s.photos), t('con foto')],
   ];
 }
 
@@ -25,7 +27,7 @@ function Ferrari({ d, children }: { d: Demo; children?: React.ReactNode }) {
   const { t, tn, num, heroes: H } = d;
   const tiles = [
     { k: t('Catálogo'), h: t('{n} coches', { n: num(d.s.cars) }), href: '/catalogo', shot: H[4], tone: 'red' },
-    { k: t('Mercado'), h: t('{n} a la venta', { n: num(d.s.active) }), href: '/mercado', shot: H[5], tone: 'grey' },
+    { k: t('Mercado'), h: d.s.active ? t('{n} a la venta', { n: num(d.s.active) }) : t('Compra y vende'), href: '/mercado', shot: H[5], tone: 'grey' },
     { k: t('Mi garaje'), h: t('Tu colección'), href: d.garage, shot: H[6], tone: 'black' },
     { k: t('Los más buscados'), h: t('Treasure Hunts'), href: tierUrl('th'), shot: H[7], tone: 'yellow' },
   ];
@@ -60,15 +62,9 @@ function Ferrari({ d, children }: { d: Demo; children?: React.ReactNode }) {
       <section className="fe-range">
         <span className="fe-kicker">{t('Piezas destacadas')}</span>
         <h2>{t('La gama')}</h2>
-        <div className="fe-range-row">
-          {H.map((h) => (
-            <Link key={h.car.id} href={carUrl(h.car.id)} className="fe-range-car">
-              <Hero h={h} />
-              <strong>{h.car.casting ?? h.car.name}</strong>
-              <span>{[h.car.year, h.car.brand].filter(Boolean).join(' · ')}</span>
-            </Link>
-          ))}
-        </div>
+        <Ronda label={t('La gama')} items={H.slice(0, 10).map((h) => ({
+          id: h.car.id, href: carUrl(h.car.id), img: h.img, name: h.car.casting ?? h.car.name, sub: [h.car.year, h.car.brand].filter(Boolean).join(' · '),
+        }))} />
         <Link href="/catalogo" className="fe-all">{t('Explorar el catálogo')}</Link>
       </section>
 

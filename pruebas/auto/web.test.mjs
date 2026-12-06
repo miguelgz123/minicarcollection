@@ -309,6 +309,22 @@ test('parámetros raros no rompen la web ni cuelan mensajes', async () => {
   assert.notEqual((await v.req('/_next/image?url=%2Ficons%2Ficon-512.png&w=640&q=75')).status, 200);
 });
 
+test('portada: una versión para visitantes, otra para cuentas vacías y otra con recomendaciones', async () => {
+  assert.match((await new Visitor().html('/')).text, /Así funciona/);
+  const v = new Visitor('8.8.8.8');
+  await join(v, 'nueva_prueba');
+  let text = (await v.html('/')).text;
+  assert.match(text, /Tienes alguno de estos/);
+  assert.match(text, /esperando el primer coche/);
+  const id = db.prepare(`SELECT id FROM users WHERE username = 'nueva_prueba'`).get().id;
+  const owned = db.prepare(`SELECT id, casting FROM cars WHERE casting = '''57 Chevy' AND image_url IS NOT NULL ORDER BY year DESC LIMIT 1`).get();
+  db.prepare('INSERT INTO garage (user_id, car_id) VALUES (?, ?)').run(id, owned.id);
+  text = (await v.html('/')).text;
+  assert.match(text, /Te pueden gustar/);
+  assert.match(text, /Porque te gustan los/);
+  assert.doesNotMatch(text.slice(text.indexOf('Te pueden gustar'), text.indexOf('Piezas destacadas', text.indexOf('Te pueden gustar'))), new RegExp(`href="/coche/${owned.id}"`));
+});
+
 test('copia de seguridad con la web en marcha, y restauración', () => {
   const b = spawnSync(process.execPath, ['scripts/backup.mjs'], { cwd: ROOT, env: ENV, encoding: 'utf8' });
   assert.equal(b.status, 0, b.stderr);

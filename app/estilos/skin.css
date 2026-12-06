@@ -53,7 +53,16 @@ body.t-ferrari :is(.keyfigs dd, .big, .offer-price, .market strong) { font-famil
 body.t-ferrari .card-body h3 { font-size: .95rem; letter-spacing: -.01em; font-family: var(--display); font-weight: 500; line-height: 1.12; }
 body.t-ferrari :is(.panel, .hero.compact, .g-head, .price-box, .share, .deal, .person, .offer, .pub-head, .series-card) { background: var(--panel); border-color: transparent; }
 body.t-ferrari .chips a:hover, body.t-ferrari .sortbar a:hover { border-color: var(--text); }
-body.t-ferrari :is(.tier-sth, .tile-sale) { background: #da291c; color: #fff; }
+html body.t.t-ferrari :is(.tier-sth.tier-sth, .tile-sale.tile-sale) { background: #da291c; color: #fff; }
+body.t-ferrari .tier-redline { background: #fff; color: #b3221a; border-color: #b3221a; }
+body.t-ferrari .tier-th { color: #111; }
+body.t-ferrari :is(.tier-rlc, .tier-convention, .tier-vintage) { color: #fff; }
+html.noche body.t-ferrari .wish:not(.on) svg { stroke: currentColor; }
+/* fondo propio: sobre una foto clara, el corazón y el + no se veían */
+html.noche body.t-ferrari .card-actions :is(.wish, .quick:not(.has)) { background: #0f0f0f; border: 1px solid var(--line-2); color: #fff; }
+html.noche body.t-ferrari .card-actions :is(.wish, .quick:not(.has)):hover { background: #fff; color: #0f0f0f; }
+/* sin botones en la esquina, la etiqueta puede ocupar todo el ancho */
+.card:not(:has(.card-actions)) .badge { max-width: calc(100% - 16px); }
 /* modo noche: mismo diseño sobre negro; las fotos y los controles vuelven a los valores oscuros del sitio */
 html.noche:has(body.t-ferrari) { color-scheme: dark; scrollbar-color: #4a4a4a #0f0f0f; }
 html.noche body.t-ferrari {
