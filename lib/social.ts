@@ -65,3 +65,6 @@ export const suggestionsList = (status: 'open' | 'closed') =>
     `SELECT s.*, u.username author, c.name car, c.year FROM suggestions s LEFT JOIN users u ON u.id = s.user_id LEFT JOIN cars c ON c.id = s.car_id
      WHERE s.status ${status === 'open' ? "= 'open'" : "!= 'open'"} ORDER BY s.created_at ${status === 'open' ? 'ASC' : 'DESC'} LIMIT 300`);
 export const openSuggestions = () => get<{ n: number }>(`SELECT COUNT(*) n FROM suggestions WHERE status = 'open'`)!.n;
+
+/** ¿`userId` tiene bloqueado a `otherId`? */
+export const isBlocked = (userId: number | undefined, otherId: number) => !!userId && !!get('SELECT 1 FROM blocks WHERE user_id = ? AND blocked_id = ?', userId, otherId);

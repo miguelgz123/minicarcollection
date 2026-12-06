@@ -6,6 +6,7 @@ import { brandList, COLORS, COUNTRIES, PAGE_SIZE, currentYear, kindCounts, marks
 import { KIND_LABEL, TIER_LABEL } from '@/lib/format';
 import { currentUser } from '@/lib/auth';
 import { i18n } from '@/lib/i18n';
+import { own } from '@/lib/own';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await i18n();
@@ -24,20 +25,20 @@ export default async function Catalogo({ searchParams }: { searchParams: SP }) {
   const user = await currentUser();
   const { t, tn, num } = await i18n();
   const f = {
-    q: one(sp.q).trim(), year: parseInt(one(sp.year), 10) || undefined, tier: one(sp.tier) || undefined,
+    q: one(sp.q).trim(), year: parseInt(one(sp.year), 10) || undefined, tier: own(TIER_LABEL, one(sp.tier)) ? one(sp.tier) : undefined,
     series: one(sp.series) || undefined, casting: one(sp.casting) || undefined, img: one(sp.img) === '1',
     sort: one(sp.sort) || undefined, page: Math.min(100000, Math.max(1, parseInt(one(sp.page), 10) || 1)),
     brand: one(sp.marca) || undefined,
-    colour: COLORS[one(sp.color)] ? one(sp.color) : undefined,
-    country: COUNTRIES[one(sp.pais)] ? one(sp.pais) : undefined,
+    colour: own(COLORS, one(sp.color)) ? one(sp.color) : undefined,
+    country: own(COUNTRIES, one(sp.pais)) ? one(sp.pais) : undefined,
     selling: one(sp.venta) === '1',
-    mine: user && MINE[one(sp.mio)] ? one(sp.mio) : undefined,
+    mine: user && own(MINE, one(sp.mio)) ? one(sp.mio) : undefined,
     userId: user?.id,
     decade: DECADES.includes(parseInt(one(sp.decada), 10)) ? parseInt(one(sp.decada), 10) : undefined,
   };
   // Clase de producto: por defecto solo coches 1:64. Dentro de un modelo o una serie no se filtra.
   const clase = one(sp.clase);
-  const kind = f.casting || f.series || clase === 'todo' ? undefined : KIND_LABEL[clase] ? clase : 'car';
+  const kind = f.casting || f.series || clase === 'todo' ? undefined : own(KIND_LABEL, clase) ? clase : 'car';
   Object.assign(f, { kind });
   const counts = kind ? kindCounts(f) : null;
   const elsewhere = counts ? Object.entries(counts).filter(([k, n]) => k !== kind && n > 0) : [];

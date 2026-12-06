@@ -1,3 +1,4 @@
+import { flat } from '@/lib/safe';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -21,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 type Row = { id: number; car_id: string; condition: string; packaging: string; qty: number; paid: number | null; note: string | null; photo: string | null };
 
 export default async function EditarGaraje({ params, searchParams }: { params: Promise<{ gid: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
-  const sp = await searchParams;
+  const sp = flat(await searchParams);
   const gid = Number((await params).gid);
   const user = await requireUser(`/garaje/${gid}`);
   const { t } = await i18n();

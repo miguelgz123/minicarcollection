@@ -9,7 +9,7 @@ import { MAX_PASS, currentUser, endSession, hashPass, requireUser, startSession,
 import { tokenHash } from '@/lib/dbcore.mjs';
 import { dataPath } from '@/lib/paths.mjs';
 import { prefs } from '@/lib/i18n';
-import { baseUrl, mailPasswordChanged, mailReset, startEmail, validEmail } from '@/lib/notify';
+import { baseUrl, mailDealClosed, mailEmailChange, mailKey, mailPasswordChanged, mailReset, startEmail, validEmail } from '@/lib/notify';
 import { allow, clientIp, safePath } from '@/lib/safe';
 import { REPORT_KINDS, REPORT_REASONS, isAdmin, reportTarget, type ReportKind } from '@/lib/moderation';
 
@@ -17,12 +17,15 @@ const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 const upload = (name: string) => dataPath('uploads', name);
 const rm = (file: string) => fs.promises.rm(file, { force: true });
 
-/** Cierra los tratos sin terminar de un anuncio o de un usuario dejando constancia en la conversación. */
+/** Cierra los tratos sin terminar de un anuncio o de un usuario dejando constancia en la conversación. Devuelve cuáles. */
 function closeDeals(where: string, param: number, code: string, all_ = false) {
+  const ids: number[] = [];
   for (const d of all<{ id: number }>(`SELECT id FROM deals WHERE ${where} AND status IN (${all_ ? "'open','accepted','paid','shipped'" : "'open','accepted'"})`, param)) {
     run(`UPDATE deals SET status = 'cancelled', updated_at = datetime('now') WHERE id = ?`, d.id);
     run('INSERT INTO messages (deal_id, sender_id, body) VALUES (?, NULL, ?)', d.id, `#${code}|`);
+    ids.push(d.id);
   }
+  return ids;
 }
 
 /** Denuncia de un anuncio, un usuario o un trato. Los anuncios y perfiles los puede denunciar cualquiera, con o sin cuenta. */
@@ -47,7 +50,7 @@ export async function report(fd: FormData) {
   redirect(`/denunciar?ok=1&volver=${encodeURIComponent(safePath(target.back))}`);
 }
 
-/** Decisión de moderación: desestimar, retirar el anuncio o suspender la cuenta. Siempre con motivo si se actúa. */
+/** Decisión de moderación: desestimar, retirar el anuncio, limpiar el perfil o suspender la cuenta. Siempre con motivo si se actúa. */
 export async function resolveReport(fd: FormData) {
   const user = await requireUser('/admin/denuncias');
   if (!isAdmin(user)) redirect('/');
@@ -56,14 +59,23 @@ export async function resolveReport(fd: FormData) {
   const note = str(fd, 'note').slice(0, 500);
   const r = get<{ id: number; kind: string; target_id: number; listing_id: number | null; about_user_id: number | null; status: string }>('SELECT * FROM reports WHERE id = ?', id);
   const gone: number[] = [];
-  if (!r || r.status !== 'open' || !['dismiss', 'remove', 'suspend', 'close'].includes(action)) redirect('/admin/denuncias');
+  const shut: number[] = [];
+  if (!r || r.status !== 'open' || !['dismiss', 'remove', 'clean', 'suspend', 'close'].includes(action)) redirect('/admin/denuncias');
   if (action !== 'dismiss' && note.length < 5) redirect('/admin/denuncias?error=motivo');
   tx(() => {
     if (action === 'remove' && r.listing_id) {
       // Retirar es retirar: el texto y la foto dejan de servirse.
       const rr = run(`UPDATE listings SET status = 'removed', removed_reason = ?, photo = NULL WHERE id = ? AND status IN ('active','reserved')`, note, r.listing_id);
-      if (rr.changes) gone.push(r.listing_id);
-      closeDeals('listing_id = ?', r.listing_id, 'modclosed', true);
+      // Un anuncio ya vendido sigue en el historial de precios, pero sin su texto ni su foto.
+      const sold = run(`UPDATE listings SET photo = NULL, description = NULL, removed_reason = ? WHERE id = ? AND status = 'sold'`, note, r.listing_id);
+      if (rr.changes || sold.changes) gone.push(r.listing_id);
+      shut.push(...closeDeals('listing_id = ?', r.listing_id, 'modclosed', true));
+    }
+    if (action === 'clean' && r.about_user_id) {
+      // Perfil limpio: sin texto ni ciudad, colección y listas en privado, y fuera los comentarios que dejó.
+      run('UPDATE users SET bio = NULL, location = NULL, public = 0 WHERE id = ?', r.about_user_id);
+      run('UPDATE lists SET public = 0 WHERE user_id = ?', r.about_user_id);
+      run('UPDATE ratings SET comment = NULL WHERE from_id = ?', r.about_user_id);
     }
     if (action === 'suspend' && r.about_user_id) {
       run('UPDATE users SET suspended = 1, suspended_reason = ? WHERE id = ?', note, r.about_user_id);
@@ -71,22 +83,26 @@ export async function resolveReport(fd: FormData) {
       for (const l of all<{ id: number }>(`SELECT id FROM listings WHERE seller_id = ? AND status IN ('active','reserved')`, r.about_user_id)) gone.push(l.id);
       run(`UPDATE listings SET status = 'removed', removed_reason = ?, photo = NULL WHERE seller_id = ? AND status IN ('active','reserved')`, note, r.about_user_id);
       // Se cierran todos sus tratos sin terminar, también los pagados o enviados, para no dejar a nadie atascado.
-      closeDeals('seller_id = ?', r.about_user_id, 'modclosed', true);
-      closeDeals('buyer_id = ?', r.about_user_id, 'modclosed', true);
+      shut.push(...closeDeals('seller_id = ?', r.about_user_id, 'modclosed', true), ...closeDeals('buyer_id = ?', r.about_user_id, 'modclosed', true));
       run(`UPDATE listings SET status = 'active' WHERE status = 'reserved' AND id NOT IN (SELECT listing_id FROM deals WHERE status IN ('accepted','paid','shipped'))`);
     }
     if (action === 'close' && r.kind === 'deal') {
       // Cierre de un trato atascado (la otra parte no responde): se cancela y el anuncio vuelve a estar disponible.
-      closeDeals('id = ?', r.target_id, 'modclosed', true);
+      shut.push(...closeDeals('id = ?', r.target_id, 'modclosed', true));
       run(`UPDATE listings SET status = 'active' WHERE status = 'reserved' AND id NOT IN (SELECT listing_id FROM deals WHERE status IN ('accepted','paid','shipped'))`);
     }
     run(`UPDATE reports SET status = ?, action = ?, resolution = ?, resolved_at = datetime('now'), resolved_by = ? WHERE id = ?`,
       action === 'dismiss' ? 'dismissed' : 'actioned', action, note || null, user.id, r.id);
+    // Un trato que sigue adelante tras la denuncia empieza su plazo de nuevo: mientras se revisaba estaba en pausa.
+    if (r.kind === 'deal' && !get(`SELECT 1 FROM reports WHERE kind = 'deal' AND target_id = ? AND status = 'open'`, r.target_id)) {
+      run(`UPDATE deals SET step_at = datetime('now') WHERE id = ? AND status IN ('open','accepted','paid','shipped')`, r.target_id);
+    }
     // Las demás denuncias abiertas sobre lo mismo quedan resueltas con la misma decisión.
     if (action === 'remove' && r.listing_id) run(`UPDATE reports SET status = 'actioned', action = 'remove', resolution = ?, resolved_at = datetime('now'), resolved_by = ? WHERE status = 'open' AND listing_id = ?`, note, user.id, r.listing_id);
     if (action === 'suspend' && r.about_user_id) run(`UPDATE reports SET status = 'actioned', action = 'suspend', resolution = ?, resolved_at = datetime('now'), resolved_by = ? WHERE status = 'open' AND about_user_id = ?`, note, user.id, r.about_user_id);
   });
   for (const lid of gone) await rm(upload(`anuncio-${lid}.webp`));
+  after(async () => { for (const id of shut) await mailDealClosed(id); });
   revalidatePath('/mercado');
   redirect('/admin/denuncias?ok=1');
 }
@@ -130,6 +146,8 @@ export async function deleteAccount(fd: FormData) {
     run('UPDATE suggestions SET user_id = NULL WHERE user_id = ?', user.id);
     run('DELETE FROM sessions WHERE user_id = ?', user.id);
     run('DELETE FROM resets WHERE user_id = ?', user.id);
+    run('DELETE FROM devices WHERE user_id = ?', user.id);
+    run('DELETE FROM blocks WHERE user_id = ? OR blocked_id = ?', user.id, user.id);
     run('UPDATE reports SET contact = NULL WHERE reporter_id = ?', user.id);
     run(`UPDATE users SET username = ?, pass_hash = 'x', location = NULL, bio = NULL, public = 0, email = NULL, email_pending = NULL, email_token = NULL, unsub_token = NULL, deleted_at = datetime('now') WHERE id = ?`, gone, user.id);
   });
@@ -150,9 +168,13 @@ function checkPass(userId: number, password: string) {
   return !!row && allow(`pw:${userId}`, 10, 900) && verifyPass(password, row.pass_hash);
 }
 
-/** Guarda una contraseña nueva, anula los enlaces pendientes y cierra todas las sesiones abiertas. */
+/**
+ * Guarda una contraseña nueva y echa a cualquiera que estuviera dentro: cierra las sesiones y anula los enlaces de
+ * recuperación y el cambio de correo sin confirmar (si no, quien robó la clave podría quedarse la cuenta después).
+ */
 function setPass(userId: number, password: string) {
-  run('UPDATE users SET pass_hash = ? WHERE id = ?', hashPass(password), userId);
+  run('UPDATE users SET pass_hash = ?, email_pending = NULL, email_token = NULL WHERE id = ?', hashPass(password), userId);
+  run('DELETE FROM devices WHERE user_id = ?', userId);
   run('DELETE FROM resets WHERE user_id = ?', userId);
   run('DELETE FROM sessions WHERE user_id = ?', userId);
 }
@@ -182,7 +204,7 @@ export async function requestReset(fd: FormData) {
     // Un mismo correo puede estar en varias cuentas: se manda un enlace para cada una, en un solo mensaje por cuenta.
     const users = all<{ id: number; email: string }>(
       `SELECT id, email FROM users WHERE (username = ? OR email = ?) AND email IS NOT NULL AND deleted_at IS NULL LIMIT 5`, who, who);
-    for (const u of users) if (allow(`resetuser:${u.id}`, 3, 3600)) await mailReset(u.id, base);
+    for (const u of users) if (allow(`resetuser:${u.id}`, 3, 3600) && allow(`resetday:${u.id}`, 5, 86400)) await mailReset(u.id, base);
   });
   redirect('/recuperar?estado=enviado');
 }
@@ -215,9 +237,12 @@ export async function setEmail(fd: FormData) {
   // El correo permite cambiar la contraseña: quien encuentre la sesión abierta no debe poder poner el suyo.
   if (!checkPass(user.id, str(fd, 'password'))) redirect('/cuenta?correo=pass#avisos');
   // Como mucho un correo de confirmación por minuto.
-  if (get(`SELECT 1 FROM users WHERE id = ? AND email_sent_at > datetime('now', '-60 seconds')`, user.id) || !allow(`mail:${await clientIp()}`, 6, 3600) || !allow(`mailto:${email}`, 3, 86400)) redirect('/cuenta?correo=espera#avisos');
+  if (get(`SELECT 1 FROM users WHERE id = ? AND email_sent_at > datetime('now', '-60 seconds')`, user.id) || !allow(`mail:${await clientIp()}`, 6, 3600) || !allow(mailKey(email), 3, 86400)) redirect('/cuenta?correo=espera#avisos');
   const { locale } = await prefs();
-  await startEmail(user.id, email, locale, await baseUrl());
+  const base = await baseUrl();
+  await startEmail(user.id, email, locale, base);
+  const old = get<{ email: string | null }>('SELECT email FROM users WHERE id = ?', user.id)?.email;
+  if (old && old !== email) after(() => mailEmailChange(user.id, old, base));
   redirect('/cuenta?correo=enviado#avisos');
 }
 
@@ -227,8 +252,12 @@ export async function setNotify(fd: FormData) {
   redirect('/cuenta?correo=guardado#avisos');
 }
 
-export async function removeEmail() {
+export async function removeEmail(fd: FormData) {
   const user = await requireUser('/cuenta');
+  if (!checkPass(user.id, str(fd, 'password'))) redirect('/cuenta?correo=pass#avisos');
+  const old = get<{ email: string | null }>('SELECT email FROM users WHERE id = ?', user.id)?.email;
+  const base = await baseUrl();
+  if (old) after(() => mailEmailChange(user.id, old, base));
   run('UPDATE users SET email = NULL, email_pending = NULL, email_token = NULL WHERE id = ?', user.id);
   run('DELETE FROM resets WHERE user_id = ?', user.id);
   redirect('/cuenta?correo=quitado#avisos');
@@ -245,10 +274,13 @@ export async function unsubscribe(fd: FormData) {
 export async function confirmEmail(fd: FormData) {
   const token = str(fd, 't');
   const u = /^[0-9a-f]{48}$/.test(token)
-    ? get<{ id: number }>(`SELECT id FROM users WHERE email_token = ? AND email_pending IS NOT NULL AND deleted_at IS NULL AND email_sent_at > datetime('now', '-2 days')`, token)
+    ? get<{ id: number; email: string | null; email_pending: string }>(`SELECT id, email, email_pending FROM users WHERE email_token = ? AND email_pending IS NOT NULL AND deleted_at IS NULL AND email_sent_at > datetime('now', '-2 days')`, token)
     : undefined;
   if (!u) redirect('/cuenta/verificar?estado=caducado');
   run('UPDATE users SET email = email_pending, email_pending = NULL, email_token = NULL WHERE id = ?', u.id);
   run('DELETE FROM resets WHERE user_id = ?', u.id);
+  const old = u.email;
+  const base = await baseUrl();
+  if (old && old !== u.email_pending) after(() => mailEmailChange(u.id, old, base));
   redirect('/cuenta/verificar?estado=ok');
 }

@@ -20,6 +20,8 @@ const CSP = [
 const nextConfig = {
   devIndicators: false,
   poweredByHeader: false,
+  // La web no usa el conversor de imágenes de Next: cerrado para que nadie lo haga trabajar.
+  images: { localPatterns: [], remotePatterns: [] },
   // Cabeceras de seguridad para todas las respuestas.
   async headers() {
     return [{

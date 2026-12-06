@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CarCard, Flash, ShowTile, Stars } from '@/components/ui';
+import { CarCard, Flash, MorePages, ShowTile, Stars } from '@/components/ui';
 import { SubmitButton } from '@/components/client';
 import { get } from '@/lib/db';
 import { dealStats, ratingsFor, scores } from '@/lib/deals';
@@ -9,9 +9,9 @@ import { garageOf, listings } from '@/lib/queries';
 import { SITE } from '@/lib/site';
 import { TIER_LABEL, carUrl } from '@/lib/format';
 import { i18n } from '@/lib/i18n';
-import { decode } from '@/lib/safe';
-import { followerCount, isFollowing, listsOf } from '@/lib/social';
-import { toggleFollow } from '@/app/social-actions';
+import { decode, flat } from '@/lib/safe';
+import { followerCount, isBlocked, isFollowing, listsOf } from '@/lib/social';
+import { toggleBlock, toggleFollow } from '@/app/social-actions';
 import { CarImage } from '@/components/CarImage';
 import { currentUser } from '@/lib/auth';
 import { updateProfile } from '@/app/actions';
@@ -29,20 +29,23 @@ export async function generateMetadata({ params }: { params: Promise<{ name: str
 
 // Perfil: quién es, su reputación y lo que vende se ven siempre; la colección, solo si su garaje es público.
 export default async function Perfil({ params, searchParams }: {
-  params: Promise<{ name: string }>; searchParams: Promise<{ tipo?: string; ok?: string }>;
+  params: Promise<{ name: string }>; searchParams: Promise<{ tipo?: string; ok?: string; pag?: string }>;
 }) {
   const owner = find((await params).name);
   if (!owner) notFound();
   const viewer = await currentUser();
   const { t, money, num, date } = await i18n();
   const mine = viewer?.id === owner.id;
-  const { tipo, ok } = await searchParams;
+  const { tipo, ok, pag } = flat(await searchParams);
 
   const showGarage = !!owner.public || mine;
   const items = showGarage ? garageOf(owner.id, 'valor') : [];
   const units = items.reduce((a, i) => a + i.qty, 0);
   const tiers = TIER_ORDER.map((k) => [k, items.filter((i) => i.tier === k).length] as const).filter(([, n]) => n > 0);
   const shown = tipo ? items.filter((i) => i.tier === tipo) : items;
+  const PER = 120;
+  const pages = Math.max(1, Math.ceil(shown.length / PER));
+  const page = Math.min(pages, Math.max(1, parseInt(pag ?? '', 10) || 1));
   const selling = listings({ where: `l.status = 'active' AND l.seller_id = ?`, params: [owner.id], limit: 100 });
   const score = scores([owner.id])[owner.id];
   const reviews = ratingsFor(owner.id);
@@ -71,6 +74,12 @@ export default async function Perfil({ params, searchParams }: {
             </form>
           )}
           {!mine && <p><Link href={`/denunciar?tipo=user&id=${owner.id}`} className="report-link">{t('Denunciar a este usuario')}</Link></p>}
+          {viewer && !mine && (
+            <form action={toggleBlock}>
+              <input type="hidden" name="user" value={owner.id} />
+              <button className="link report-link" title={t('No podrá abrir tratos contigo.')}>{isBlocked(viewer.id, owner.id) ? t('Desbloquear a este usuario') : t('Bloquear a este usuario')}</button>
+            </form>
+          )}
         </div>
         <ul className="stats">
           <li><strong>{num(done.sold)}</strong> {done.sold === 1 ? t('venta') : t('ventas')}</li>
@@ -165,8 +174,9 @@ export default async function Perfil({ params, searchParams }: {
               </p>
             )}
             <div className="wall">
-              {shown.map((it, i) => <ShowTile key={it.gid} item={{ ...it, listing_id: null, model: null }} href={carUrl(it.id)} eager={i < 12} />)}
+              {shown.slice((page - 1) * PER, page * PER).map((it, i) => <ShowTile key={it.gid} item={{ ...it, listing_id: null, model: null }} href={carUrl(it.id)} eager={i < 12} />)}
             </div>
+            <MorePages page={page} pages={pages} href={(n) => `${base}?${new URLSearchParams({ ...(tipo ? { tipo } : {}), pag: String(n) })}`} />
           </>
         )}
       </section>

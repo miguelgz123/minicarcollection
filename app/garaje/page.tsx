@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CarCard, Flash, ShowTile } from '@/components/ui';
+import { CarCard, Flash, MorePages, ShowTile } from '@/components/ui';
 import { garageOf, marks, seriesProgress, seriesUrl, wishlistOf, type GarageItem, type SeriesProgress } from '@/lib/queries';
 import { TIER_LABEL, carUrl } from '@/lib/format';
 import { requireUser } from '@/lib/auth';
@@ -8,6 +8,7 @@ import { MODEL3D_ENABLED, modelState } from '@/lib/model3d';
 import { ConfirmButton, CopyLink } from '@/components/client';
 import { setGaragePublic } from '@/app/actions';
 import { i18n } from '@/lib/i18n';
+import { flat } from '@/lib/safe';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await i18n();
@@ -41,7 +42,7 @@ async function SeriesList({ list }: { list: SeriesProgress[] }) {
 }
 
 export default async function Garaje({ searchParams }: { searchParams: SP }) {
-  const sp = await searchParams;
+  const sp = flat(await searchParams);
   const user = await requireUser('/garaje');
   const { t, tn, money, num } = await i18n();
   const pubPath = `/u/${encodeURIComponent(user.username)}`;
@@ -84,7 +85,10 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
   const wall = sp.vista !== 'detalle';
   const groupBy = sp.grupo === 'serie' || sp.grupo === 'anio' || sp.grupo === 'tipo' ? sp.grupo : '';
   const groups = new Map<string, GarageItem[]>();
-  for (const it of shown) {
+  const PER = 240;
+  const pages = Math.max(1, Math.ceil(shown.length / PER));
+  const page = Math.min(pages, Math.max(1, parseInt(sp.pag ?? '', 10) || 1));
+  for (const it of shown.slice((page - 1) * PER, page * PER)) {
     const key =
       groupBy === 'serie' ? [it.series ?? t('Sin serie'), it.year].filter(Boolean).join(' · ')
       : groupBy === 'anio' ? String(it.year ?? t('Sin año'))
@@ -243,6 +247,7 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
               )}
             </section>
           ))}
+          <MorePages page={page} pages={pages} href={(n) => url({ pag: String(n) })} />
           {shown.length === 0 && <p className="empty">{t('Ningún coche de tu garaje coincide.')} <Link href={url({ q: '', tipo: '' })}>{t('Ver todos')}</Link>.</p>}
         </>
       ))}

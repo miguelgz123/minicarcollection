@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { CarImage } from '@/components/CarImage';
 import { CarCard, PriceChart, Stars, TierBadge } from '@/components/ui';
 import { scores } from '@/lib/deals';
-import { decode } from '@/lib/safe';
+import { flat, decode } from '@/lib/safe';
 import { listsForCar } from '@/lib/social';
 import { addToList } from '@/app/social-actions';
 import { ebayAffiliate, ebayUrl } from '@/lib/ebay';
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 // Ficha al estilo de un mercado de coleccionismo: arriba el coche y su mercado; debajo, quién lo vende.
 export default async function CarPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const sp = await searchParams;
+  const sp = flat(await searchParams);
   const car = getCar(decode(id));
   if (!car) notFound();
   const user = await currentUser();

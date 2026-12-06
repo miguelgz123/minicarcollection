@@ -1,3 +1,4 @@
+import { flat } from '@/lib/safe';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SubmitButton } from '@/components/client';
@@ -10,7 +11,7 @@ export const metadata: Metadata = { robots: { index: false } };
 // Baja de los avisos desde el enlace de cualquier correo, sin tener que entrar en la cuenta.
 // Se confirma con un botón para que los filtros de correo que abren enlaces no den de baja a nadie.
 export default async function Baja({ searchParams }: { searchParams: Promise<{ t?: string; ok?: string }> }) {
-  const sp = await searchParams;
+  const sp = flat(await searchParams);
   const { t } = await i18n();
   const token = sp.t ?? '';
   const u = /^[0-9a-f]{48}$/.test(token) ? get<{ username: string }>('SELECT username FROM users WHERE unsub_token = ?', token) : undefined;

@@ -5,13 +5,19 @@ import { tokenHash } from './dbcore.mjs';
 import { sysText } from './deals';
 import { isLocale, makeI18n, type Locale } from './i18n/core';
 import { sendMail } from './mail';
+import { allow } from './safe';
 import { SITE } from './site';
 
 // Avisos por correo. Solo se escribe a quien ha dado un correo, lo ha verificado y mantiene el aviso activado.
 // Los textos van en el idioma que tenía el usuario al guardar su correo.
 
 export const newToken = () => crypto.randomBytes(24).toString('hex');
-export const validEmail = (s: string) => s.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
+/** Un solo correo, sin comas, comillas ni paréntesis: el servidor de correo los leería como varios destinatarios. */
+export const validEmail = (s: string) => s.length <= 120 && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(s);
+/** Clave del tope de correos por dirección: «ana+1@x.es» y «ana+2@x.es» son el mismo buzón. */
+export const mailKey = (s: string) => `mailto:${s.toLowerCase().replace(/\+[^@]*(?=@)/, '')}`;
+/** Tope diario de avisos de toda la web, para no agotar el proveedor ni quemar el dominio. Las contraseñas van aparte. */
+const alertBudget = () => allow('avisos', Number(process.env.MAIL_ALERTS_PER_DAY) || 250, 86400);
 
 /** Dirección pública de la web para los enlaces de los correos: SITE_URL o, si no, la de la petición en curso. */
 export async function baseUrl() {
@@ -63,7 +69,19 @@ export async function mailPasswordChanged(userId: number, base: string) {
   });
 }
 
-/** Un trato se ha resuelto solo al pasar su plazo: se avisa a las dos partes. Sin petición en curso: usa SITE_URL. */
+/** Aviso de seguridad a la dirección anterior cuando se pide cambiar, se cambia o se quita el correo de la cuenta. */
+export async function mailEmailChange(userId: number, old: string, base: string) {
+  const u = account(userId);
+  if (!base || !u) return false;
+  const { t } = tr(u.lang);
+  return sendMail({
+    to: old,
+    subject: t('Cambio de correo en tu cuenta de {site}', { site: SITE.name }),
+    text: `${t('Hola, @{name}:', { name: u.username })}\n\n${t('Se ha pedido cambiar o quitar el correo de tu cuenta. Si no has sido tú, entra y cambia la contraseña ahora: eso anula el cambio si aún no se ha confirmado.')}\n\n${base}/cuenta#clave`,
+  });
+}
+
+/** Un trato se ha cerrado sin que lo haga una de las partes (plazo o moderación): se avisa a las dos. Sin petición en curso: usa SITE_URL. */
 export async function mailDealClosed(dealId: number) {
   const base = process.env.SITE_URL?.replace(/\/$/, '') ?? '';
   if (!base) return;
@@ -73,6 +91,7 @@ export async function mailDealClosed(dealId: number) {
     `SELECT u.id, u.username, u.email, u.lang, u.unsub_token FROM users u JOIN deals d ON u.id IN (d.buyer_id, d.seller_id)
      WHERE d.id = ? AND u.email IS NOT NULL AND u.notify_msgs = 1 AND u.suspended = 0 AND u.deleted_at IS NULL`, dealId);
   for (const r of d ? rcpts : []) {
+    if (!alertBudget()) return;
     const { t } = tr(r.lang);
     await sendMail({
       to: r.email,
@@ -102,6 +121,9 @@ export async function notifyWish(listingId: number, base: string) {
     `SELECT u.id, u.username, u.email, u.lang, u.unsub_token FROM wishlist w JOIN users u ON u.id = w.user_id
      WHERE w.car_id = ? AND u.id != ? AND u.email IS NOT NULL AND u.notify_wish = 1 AND u.suspended = 0 AND u.deleted_at IS NULL LIMIT 500`, l.car_id, l.seller_id);
   for (const r of rcpts) {
+    // Volver a publicar el mismo coche no vuelve a avisar, y nadie recibe más de cinco avisos de deseos al día.
+    if (get('SELECT 1 FROM blocks WHERE user_id = ? AND blocked_id = ?', r.id, l.seller_id) || !allow(`wish:${r.id}:${l.car_id}`, 1, 7 * 86400) || !allow(`wishday:${r.id}`, 5, 86400)) continue;
+    if (!alertBudget()) return;
     const { t, money } = tr(r.lang);
     const car = [l.name, l.year].filter(Boolean).join(' ');
     await sendMail({
@@ -117,21 +139,26 @@ export async function notifyWish(listingId: number, base: string) {
  * conversación, para no mandar un correo por cada mensaje.
  */
 export async function notifyDeal(dealId: number, fromUserId: number, base: string) {
-  const d = get<{ id: number; seller_id: number; buyer_id: number; name: string; buyer_seen: string | null; seller_seen: string | null; buyer_mailed_at: string | null; seller_mailed_at: string | null }>(
-    `SELECT d.id, d.seller_id, d.buyer_id, c.name, d.buyer_seen, d.seller_seen, d.buyer_mailed_at, d.seller_mailed_at FROM deals d JOIN cars c ON c.id = d.car_id WHERE d.id = ?`, dealId);
+  const d = get<{ id: number; status: string; seller_id: number; buyer_id: number; name: string; buyer_seen: string | null; seller_seen: string | null; buyer_mailed_at: string | null; seller_mailed_at: string | null }>(
+    `SELECT d.id, d.status, d.seller_id, d.buyer_id, c.name, d.buyer_seen, d.seller_seen, d.buyer_mailed_at, d.seller_mailed_at FROM deals d JOIN cars c ON c.id = d.car_id WHERE d.id = ?`, dealId);
   if (!base || !d || (fromUserId !== d.seller_id && fromUserId !== d.buyer_id)) return;
   const toBuyer = fromUserId === d.seller_id;
   const seen = toBuyer ? d.buyer_seen : d.seller_seen;
   const mailed = toBuyer ? d.buyer_mailed_at : d.seller_mailed_at;
   if (mailed && (!seen || mailed > seen)) return;
+  // Con la conversación abierta delante no hace falta un correo.
+  if (seen && get(`SELECT 1 WHERE ? > datetime('now', '-2 minutes')`, seen)) return;
   const r = get<Rcpt>(
     `SELECT id, username, email, lang, unsub_token FROM users WHERE id = ? AND email IS NOT NULL AND notify_msgs = 1 AND suspended = 0 AND deleted_at IS NULL`, toBuyer ? d.buyer_id : d.seller_id);
   if (!r) return;
+  const to = toBuyer ? d.buyer_id : d.seller_id;
+  if (!allow(`dealmail:${fromUserId}:${to}`, 6, 86400) || !alertBudget()) return;
   const last = get<{ body: string; sender: string | null }>(
     `SELECT m.body, u.username sender FROM messages m LEFT JOIN users u ON u.id = m.sender_id WHERE m.deal_id = ? ORDER BY m.id DESC LIMIT 1`, dealId);
   const from = get<{ username: string }>('SELECT username FROM users WHERE id = ?', fromUserId)?.username ?? '';
   const { t } = tr(r.lang);
-  const preview = last ? (last.sender ? `@${last.sender}: ${last.body}` : sysText(t, last.body)).slice(0, 300) : '';
+  // El texto de un desconocido no viaja por correo hasta que el vendedor acepta: evita usarlo para colar enlaces.
+  const preview = last && !(last.sender && d.status === 'open') ? (last.sender ? `@${last.sender}: ${last.body}` : sysText(t, last.body)).slice(0, 300) : '';
   run(`UPDATE deals SET ${toBuyer ? 'buyer_mailed_at' : 'seller_mailed_at'} = datetime('now', '+2 seconds') WHERE id = ?`, dealId);
   await sendMail({
     to: r.email,

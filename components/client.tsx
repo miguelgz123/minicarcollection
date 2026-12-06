@@ -287,11 +287,17 @@ export function PhotoField({ name = 'photo' }: { name?: string }) {
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(bmp.width * k);
       canvas.height = Math.round(bmp.height * k);
-      canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/webp', 0.82));
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      const encode = (type: string) => new Promise<Blob | null>((res) => canvas.toBlob(res, type, 0.82));
+      // Safari no genera WebP: devuelve un PNG, demasiado grande. En ese caso, JPEG.
+      let blob = await encode('image/webp');
+      if (blob?.type !== 'image/webp') blob = await encode('image/jpeg');
       if (!blob || blob.size > 900_000) throw new Error('grande');
       const dt = new DataTransfer();
-      dt.items.add(new File([blob], 'foto.webp', { type: 'image/webp' }));
+      dt.items.add(new File([blob], 'foto', { type: blob.type }));
       input.current.files = dt.files;
       setPreview(URL.createObjectURL(blob));
     } catch {

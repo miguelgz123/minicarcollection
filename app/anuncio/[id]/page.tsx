@@ -1,3 +1,4 @@
+import { flat } from '@/lib/safe';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -40,7 +41,7 @@ export default async function Anuncio({ params, searchParams }: { params: Promis
   return (
     <>
       <p className="crumbs"><Link href="/mercado">{t('Mercado')}</Link> › {t('Anuncio #{id}', { id: l.id })}</p>
-      <Flash error={(await searchParams).error} />
+      <Flash error={flat(await searchParams).error} />
       <div className="detail">
         <div className="detail-img">
           {l.photo && shown

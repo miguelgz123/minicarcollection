@@ -2,14 +2,16 @@
 
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
-import { baseUrl, notifyDeal, notifyWish, startEmail, validEmail } from '@/lib/notify';
+import { baseUrl, mailKey, notifyDeal, notifyWish, startEmail, validEmail } from '@/lib/notify';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { CUR_COOKIE, LANG_COOKIE, isCurrency, isLocale, prefs } from '@/lib/i18n';
 import { all, db, get, run, tx } from '@/lib/db';
-import { NOSHIP_DAYS, RATE_DAYS, closeNotShipped, completeDeal, declineOpen as declineIn, setStatus } from '@/lib/dealcore.mjs';
+import { NOSHIP_DAYS, RATE_DAYS, closePaid, completeDeal, declineOpen as declineIn, setStatus } from '@/lib/dealcore.mjs';
 import { dataPath } from '@/lib/paths.mjs';
-import { MAX_PASS, currentUser, endSession, hashPass, requireUser, startSession, verifyPass } from '@/lib/auth';
+import { readPhoto } from '@/lib/photo.mjs';
+import { isBlocked } from '@/lib/social';
+import { MAX_PASS, currentUser, endSession, hashPass, knownDevice, requireUser, startSession, verifyPass } from '@/lib/auth';
 import { CONDITIONS, PACKAGINGS, carUrl } from '@/lib/format';
 import { allow, clientIp, safePath } from '@/lib/safe';
 import crypto from 'node:crypto';
@@ -18,6 +20,10 @@ const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 const safeNext = (n: string) => safePath(n, '/garaje');
 const RESERVED = /^(eliminado_|admin|moderad|soporte|support|paddock|demo$)/;
 const declineOpen = (listingId: number, code: string) => declineIn(db, listingId, code);
+/** Topes del garaje: de sobra para un coleccionista, imposible llenar el servidor a base de altas. */
+const MAX_GARAGE = 5000;
+const canAdd = (userId: number) => get<{ n: number }>('SELECT COUNT(*) n FROM garage WHERE user_id = ?', userId)!.n < MAX_GARAGE && allow(`garage:${userId}`, 600, 3600);
+const dropPhoto = async (name: string) => (await import('node:fs')).promises.rm(dataPath('uploads', name), { force: true });
 const money = (s: string) => {
   const n = Number(s.replace(',', '.'));
   return Number.isFinite(n) && n > 0 && n < 1_000_000 ? Math.round(n * 100) / 100 : null;
@@ -43,7 +49,7 @@ export async function register(fd: FormData) {
   if (email) {
     const { locale } = await prefs();
     const base = await baseUrl();
-    if (allow(`mail:${await clientIp()}`, 6, 3600) && allow(`mailto:${email}`, 3, 86400)) after(() => startEmail(Number(r.lastInsertRowid), email, locale, base));
+    if (allow(`mail:${await clientIp()}`, 6, 3600) && allow(mailKey(email), 3, 86400)) after(() => startEmail(Number(r.lastInsertRowid), email, locale, base));
   }
   redirect(next);
 }
@@ -51,10 +57,13 @@ export async function register(fd: FormData) {
 export async function login(fd: FormData) {
   const username = str(fd, 'username').toLowerCase();
   const next = safeNext(str(fd, 'next'));
-  // El tope estricto es por usuario y dirección: así nadie puede dejar fuera a otro fallando a propósito con su nombre.
+  // El tope estricto es por usuario y dirección. El general por usuario no afecta a un navegador desde el que ya
+  // entró: así nadie puede dejarlo fuera fallando a propósito con su nombre.
   const ip = await clientIp();
   const key = username.slice(0, 20);
-  if (!allow(`loginip:${ip}`, 40, 900) || !allow(`login:${key}:${ip}`, 10, 900) || !allow(`login:${key}`, 100, 900)) {
+  const owner = get<{ id: number }>('SELECT id FROM users WHERE username = ?', username);
+  const known = !!owner && await knownDevice(owner.id);
+  if (!allow(`loginip:${ip}`, 40, 900) || !allow(`login:${key}:${ip}`, 10, 900) || (!known && !allow(`login:${key}`, 100, 900))) {
     redirect(`/login?error=${encodeURIComponent('Demasiados intentos. Espera un rato y vuelve a probar.')}&next=${encodeURIComponent(next)}`);
   }
   const u = get<{ id: number; pass_hash: string; suspended: number }>('SELECT id, pass_hash, suspended FROM users WHERE username = ? AND deleted_at IS NULL', username);
@@ -83,6 +92,7 @@ export async function addToGarage(fd: FormData) {
   const user = await requireUser(carUrl(carId));
   if (!get('SELECT 1 FROM cars WHERE id = ?', carId)) redirect('/catalogo');
   const qty = Math.min(99, Math.max(1, parseInt(str(fd, 'qty') || '1', 10) || 1));
+  if (!canAdd(user.id)) redirect(`/vender?error=${encodeURIComponent('Has llegado al límite del garaje. Espera un rato y vuelve a probar.')}`);
   run(
     'INSERT INTO garage (user_id, car_id, condition, packaging, qty, paid, note) VALUES (?,?,?,?,?,?,?)',
     user.id, carId, oneOf(str(fd, 'condition'), CONDITIONS), oneOf(str(fd, 'packaging'), PACKAGINGS),
@@ -98,11 +108,13 @@ export async function removeFromGarage(fd: FormData) {
   const gid = Number(str(fd, 'gid'));
   // Con un trato en marcha por este coche no se puede quitar: primero hay que terminarlo o cancelarlo.
   if (get(`SELECT 1 FROM listings WHERE garage_id = ? AND seller_id = ? AND status = 'reserved'`, gid, user.id)) redirect(`/garaje/${gid}?error=${encodeURIComponent('Este coche tiene un trato en curso. Termínalo o cancélalo antes de quitarlo.')}`);
+  const pulled: number[] = [];
   const done = tx(() => {
     const row = get('SELECT 1 FROM garage WHERE id = ? AND user_id = ?', gid, user.id);
     if (!row) return false;
     for (const l of all<{ id: number }>(`SELECT id FROM listings WHERE garage_id = ? AND status = 'active'`, gid)) {
-      run(`UPDATE listings SET status = 'cancelled' WHERE id = ?`, l.id);
+      run(`UPDATE listings SET status = 'cancelled', photo = NULL WHERE id = ?`, l.id);
+      pulled.push(l.id);
       declineOpen(l.id, 'withdrawn');
     }
     // Ningún anuncio debe seguir apuntando a una fila que ya no existe (su número se puede reutilizar).
@@ -111,6 +123,7 @@ export async function removeFromGarage(fd: FormData) {
     return true;
   });
   if (!done) redirect('/garaje');
+  for (const id of pulled) await dropPhoto(`anuncio-${id}.webp`);
   await (await import('node:fs')).promises.rm(dataPath('uploads', `${gid}.webp`), { force: true });
   for (const f of [`jobs/${gid}.webp`, `models/${gid}.glb`, `models/${gid}.error`]) {
     await (await import('node:fs')).promises.rm(dataPath('3d', f), { force: true });
@@ -140,23 +153,22 @@ export async function createListing(fd: FormData) {
   if (tooMany || !allow(`list:${user.id}`, 60, 3600)) {
     redirect(`/vender?error=${encodeURIComponent('Has llegado al límite de anuncios. Retira alguno o espera un rato.')}`);
   }
+  // Foto real del artículo (opcional): llega ya reducida desde el navegador. Si no vale, se dice antes de publicar.
+  const file = fd.get('photo');
+  const photo = file instanceof Blob && file.size > 0 ? await readPhoto(file) : null;
+  if (file instanceof Blob && file.size > 0 && !photo) {
+    redirect(`/vender?${gid ? `garaje=${gid}` : `coche=${encodeURIComponent(carId)}`}&error=${encodeURIComponent('No hemos podido preparar esa foto. Prueba con otra imagen.')}`);
+  }
   const r = run(
     'INSERT INTO listings (seller_id, car_id, garage_id, price, condition, packaging, description) VALUES (?,?,?,?,?,?,?)',
     user.id, carId, gid, price, oneOf(str(fd, 'condition'), CONDITIONS), oneOf(str(fd, 'packaging'), PACKAGINGS),
     str(fd, 'description').slice(0, 600) || null,
   );
-  // Foto real del artículo (opcional): llega ya reducida a WebP desde el navegador.
-  const file = fd.get('photo');
-  if (file instanceof Blob && file.size > 200 && file.size <= 900_000) {
-    const bytes = Buffer.from(await file.arrayBuffer());
-    if (bytes.subarray(0, 4).toString('latin1') === 'RIFF' && bytes.subarray(8, 12).toString('latin1') === 'WEBP') {
-      const fs = await import('node:fs');
-      const path = await import('node:path');
-      const dir = dataPath('uploads');
-      await fs.promises.mkdir(dir, { recursive: true });
-      await fs.promises.writeFile(path.join(dir, `anuncio-${Number(r.lastInsertRowid)}.webp`), bytes);
-      run('UPDATE listings SET photo = ? WHERE id = ?', Date.now().toString(36), Number(r.lastInsertRowid));
-    }
+  if (photo) {
+    const fs = await import('node:fs');
+    await fs.promises.mkdir(dataPath('uploads'), { recursive: true });
+    await fs.promises.writeFile(dataPath('uploads', `anuncio-${Number(r.lastInsertRowid)}.webp`), photo);
+    run('UPDATE listings SET photo = ? WHERE id = ?', Date.now().toString(36), Number(r.lastInsertRowid));
   }
   const base = await baseUrl();
   const newId = Number(r.lastInsertRowid);
@@ -168,10 +180,12 @@ export async function createListing(fd: FormData) {
 export async function cancelListing(fd: FormData) {
   const user = await requireUser('/ventas');
   const id = Number(str(fd, 'id'));
-  tx(() => {
-    const r = run(`UPDATE listings SET status = 'cancelled' WHERE id = ? AND seller_id = ? AND status = 'active'`, id, user.id);
+  const done = tx(() => {
+    const r = run(`UPDATE listings SET status = 'cancelled', photo = NULL WHERE id = ? AND seller_id = ? AND status = 'active'`, id, user.id);
     if (r.changes) declineOpen(id, 'withdrawn');
+    return !!r.changes;
   });
+  if (done) await dropPhoto(`anuncio-${id}.webp`);
   revalidatePath('/ventas');
   redirect('/ventas?ok=cancel');
 }
@@ -194,7 +208,8 @@ export async function quickAdd(carId: string): Promise<{ ok: boolean; owned: num
     "SELECT id FROM garage WHERE user_id = ? AND car_id = ? AND condition = 'Como nuevo' AND packaging = 'Suelto' AND paid IS NULL LIMIT 1",
     user.id, carId,
   );
-  if (row) run('UPDATE garage SET qty = qty + 1 WHERE id = ?', row.id);
+  if (!row && !canAdd(user.id)) return { ok: false, owned: 0 };
+  if (row) run('UPDATE garage SET qty = MIN(qty + 1, 999) WHERE id = ?', row.id);
   else run("INSERT INTO garage (user_id, car_id, condition, packaging, qty) VALUES (?,?,'Como nuevo','Suelto',1)", user.id, carId);
   // Lo que ya tienes deja de ser un deseo.
   run('DELETE FROM wishlist WHERE user_id = ? AND car_id = ?', user.id, carId);
@@ -223,6 +238,7 @@ export async function toggleWish(carId: string): Promise<{ ok: boolean; on: bool
   if (typeof carId !== 'string' || !get('SELECT 1 FROM cars WHERE id = ?', carId)) return { ok: false, on: false };
   const had = get('SELECT 1 FROM wishlist WHERE user_id = ? AND car_id = ?', user.id, carId);
   if (had) run('DELETE FROM wishlist WHERE user_id = ? AND car_id = ?', user.id, carId);
+  else if (get<{ n: number }>('SELECT COUNT(*) n FROM wishlist WHERE user_id = ?', user.id)!.n >= 5000) return { ok: false, on: false };
   else run('INSERT INTO wishlist (user_id, car_id) VALUES (?, ?)', user.id, carId);
   revalidatePath('/garaje');
   return { ok: true, on: !had };
@@ -243,11 +259,8 @@ export async function saveGaragePhoto(fd: FormData) {
   const gid = Number(str(fd, 'gid'));
   const back = `/garaje/${gid}`;
   if (!get('SELECT 1 FROM garage WHERE id = ? AND user_id = ?', gid, user.id)) redirect('/garaje');
-  const file = fd.get('photo');
-  if (!(file instanceof Blob) || file.size < 200 || file.size > 900_000) redirect(`${back}?error=foto`);
-  const bytes = Buffer.from(await (file as Blob).arrayBuffer());
-  // Solo se acepta WebP de verdad: cabecera RIFF….WEBP.
-  if (bytes.subarray(0, 4).toString('latin1') !== 'RIFF' || bytes.subarray(8, 12).toString('latin1') !== 'WEBP') redirect(`${back}?error=foto`);
+  const bytes = await readPhoto(fd.get('photo'));
+  if (!bytes || !allow(`photo:${user.id}`, 120, 3600)) redirect(`${back}?error=foto`);
   const fs = await import('node:fs');
   const path = await import('node:path');
   const dir = dataPath('uploads');
@@ -323,6 +336,9 @@ export async function startDeal(fd: FormData) {
   if (!l || l.status !== 'active' || l.seller_id === user.id) redirect(`/anuncio/${listingId}?error=1`);
   const open = get<{ id: number }>(`SELECT id FROM deals WHERE listing_id = ? AND buyer_id = ? AND status NOT IN ('cancelled','declined','received')`, listingId, user.id);
   if (open) redirect(`/tratos/${open.id}`);
+  // Quien te ha bloqueado no recibe más solicitudes tuyas; y por un mismo anuncio se puede insistir una vez, no veinte.
+  const tries = get<{ n: number }>('SELECT COUNT(*) n FROM deals WHERE listing_id = ? AND buyer_id = ?', listingId, user.id)!.n;
+  if (tries >= 2 || isBlocked(l.seller_id, user.id)) redirect(`/anuncio/${listingId}?error=${encodeURIComponent('No puedes abrir otro trato por este anuncio.')}`);
   if (!allow(`deal:${user.id}`, 20, 3600)) redirect(`/anuncio/${listingId}?error=${encodeURIComponent('Has abierto demasiados tratos seguidos. Espera un rato.')}`);
   const r = run('INSERT INTO deals (listing_id, car_id, seller_id, buyer_id, price) VALUES (?,?,?,?,?)', l.id, l.car_id, l.seller_id, user.id, l.price);
   const dealId = Number(r.lastInsertRowid);
@@ -338,10 +354,11 @@ export async function startDeal(fd: FormData) {
 export async function sendMessage(fd: FormData) {
   const user = await requireUser('/tratos');
   const dealId = Number(str(fd, 'deal'));
-  const d = get<{ id: number; buyer_id: number; seller_id: number; status: string }>('SELECT id, buyer_id, seller_id, status FROM deals WHERE id = ? AND (seller_id = ? OR buyer_id = ?)', dealId, user.id, user.id);
+  const d = get<{ id: number; buyer_id: number; seller_id: number; status: string; paid_at: string | null }>('SELECT id, buyer_id, seller_id, status, paid_at FROM deals WHERE id = ? AND (seller_id = ? OR buyer_id = ?)', dealId, user.id, user.id);
   const body = str(fd, 'body').slice(0, 2000);
-  // En un trato cancelado o rechazado ya no se puede escribir.
-  if (!d || !body || d.status === 'cancelled' || d.status === 'declined' || !allow(`msg:${user.id}`, 60, 600)) redirect(`/tratos/${dealId || ''}`);
+  // En un trato cancelado o rechazado ya no se puede escribir, salvo que hubiera un pago: hay que acordar la devolución.
+  const shut = !!d && !d.paid_at && (d.status === 'cancelled' || d.status === 'declined' || isBlocked(user.id === d.buyer_id ? d.seller_id : d.buyer_id, user.id));
+  if (!d || !body || shut || !allow(`msg:${user.id}`, 60, 600)) redirect(`/tratos/${dealId || ''}`);
   say(d.id, user.id, body);
   touch(d.id, user.id, d.buyer_id);
   const base = await baseUrl();
@@ -383,9 +400,12 @@ export async function dealStep(fd: FormData) {
       freed = completeDeal(db, d, 'received', who);
     } else if (step === 'noship' && !seller && d.status === 'paid'
       && get(`SELECT 1 FROM deals WHERE id = ? AND COALESCE(step_at, updated_at) < datetime('now', ?)`, d.id, `-${NOSHIP_DAYS} days`)) {
-      closeNotShipped(db, d, 'noship', who);
-    } else if (step === 'cancel' && ['open', 'accepted', 'paid'].includes(d.status) && (d.status !== 'paid' || seller)) {
-      // Con el pago ya indicado, solo el vendedor puede cancelar (para devolver el dinero).
+      closePaid(db, d, 'noship', who);
+    } else if (step === 'cancel' && d.status === 'paid' && seller) {
+      // Con el pago ya indicado, solo el vendedor puede cancelar (para devolver el dinero), y queda constancia:
+      // si no, podría cobrar, cancelar y volver a ofrecer el coche al siguiente.
+      closePaid(db, d, 'cancelpaid', who);
+    } else if (step === 'cancel' && ['open', 'accepted'].includes(d.status)) {
       set('cancelled');
       if (d.status !== 'open') run(`UPDATE listings SET status = 'active' WHERE id = ? AND status = 'reserved'`, d.listing_id);
       say(d.id, null, `#${d.status !== 'open' ? 'cancelback' : 'cancel'}|${who}`);

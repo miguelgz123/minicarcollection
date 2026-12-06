@@ -5,6 +5,7 @@ import { Desplegable, FilterForm } from '@/components/client';
 import { listings } from '@/lib/queries';
 import { PACKAGINGS, TIER_LABEL } from '@/lib/format';
 import { i18n } from '@/lib/i18n';
+import { own } from '@/lib/own';
 import { flat } from '@/lib/safe';
 
 type SP = Promise<Record<string, string | undefined>>;
@@ -28,7 +29,7 @@ export default async function Mercado({ searchParams }: { searchParams: SP }) {
   if (sp.pack && PACKAGINGS.includes(sp.pack)) { where.push('l.packaging = ?'); params.push(sp.pack); }
   const max = Number((sp.max ?? '').replace(',', '.'));
   if (max > 0) { where.push('l.price <= ?'); params.push(max); }
-  const order = ({ barato: 'l.price ASC', caro: 'l.price DESC' } as Record<string, string>)[sp.orden ?? ''];
+  const order = own<string>({ barato: 'l.price ASC', caro: 'l.price DESC' }, sp.orden);
   const filtered = !!(sp.q?.trim() || sp.tier || sp.pack || max > 0);
   const nFilters = [sp.tier, sp.pack, max > 0].filter(Boolean).length;
   const items = listings({ where: where.join(' AND '), params, order, limit: 120 });

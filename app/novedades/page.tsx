@@ -1,3 +1,4 @@
+import { flat } from '@/lib/safe';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CarImage } from '@/components/CarImage';
@@ -25,7 +26,7 @@ export default async function Novedades({ searchParams }: { searchParams: Promis
   const { t, tn, num } = await i18n();
   const now = currentYear();
   const yearsList = releaseYears();
-  const asked = parseInt((await searchParams).anio ?? '', 10);
+  const asked = parseInt(flat(await searchParams).anio ?? '', 10);
   const year = yearsList.some((y) => y.year === asked) ? asked : now;
   const upcoming = year > now;
   const total = yearsList.find((y) => y.year === year)?.n ?? 0;

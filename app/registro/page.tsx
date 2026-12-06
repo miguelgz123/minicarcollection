@@ -1,3 +1,4 @@
+import { flat } from '@/lib/safe';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Flash } from '@/components/ui';
@@ -12,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Registro({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
-  const sp = await searchParams;
+  const sp = flat(await searchParams);
   const { t } = await i18n();
   return (
     <div className="auth panel">

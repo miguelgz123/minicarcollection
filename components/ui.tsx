@@ -1,3 +1,4 @@
+import { EN } from '@/lib/i18n/en';
 import Link from 'next/link';
 import { CarImage } from './CarImage';
 import { QuickAdd, WishButton } from './client';
@@ -168,14 +169,27 @@ export async function PriceChart({ points, height = 220 }: { points: { date: str
 }
 
 
+/** Anterior y siguiente, cuando una colección no cabe en una página. */
+export async function MorePages({ page, pages, href }: { page: number; pages: number; href: (n: number) => string }) {
+  const { t } = await i18n();
+  if (pages < 2) return null;
+  return (
+    <p className="row between">
+      {page > 1 ? <Link href={href(page - 1)} className="btn ghost">{t('← Anterior')}</Link> : <span />}
+      <span className="muted">{t('Página {n} de {total}', { n: page, total: pages })}</span>
+      {page < pages ? <Link href={href(page + 1)} className="btn ghost">{t('Siguiente →')}</Link> : <span />}
+    </p>
+  );
+}
+
 export async function Flash({ ok, error }: { ok?: string; error?: string }) {
   const { t } = await i18n();
   const msgs: Record<string, string> = {
     add: 'Coche añadido a tu garaje.', del: 'Coche retirado del garaje.', buy: '¡Compra hecha! El coche ya está en tu garaje.',
     pub: 'Anuncio publicado.', edit: 'Cambios guardados.', pub_on: 'Tu garaje ya es público: cualquiera con el enlace puede verlo.', pub_off: 'Tu garaje vuelve a ser privado.', foto: 'Foto guardada: así se verá en tu garaje.', foto_del: 'Foto quitada: vuelve la del catálogo.', cancel: 'Anuncio retirado.', perfil: 'Perfil guardado.', dup: 'Ese coche ya tenía un anuncio activo.',
   };
-  // Los errores con texto llegan en español desde las acciones; se traducen aquí si están en el diccionario.
-  if (error) return <p className="flash err" role="alert">{error === '1' ? t('No se pudo completar la operación.') : error === 'foto' ? t('No se pudo guardar la foto. Prueba con otra.') : t(error)}</p>;
-  if (ok && msgs[ok]) return <p className="flash ok" role="status">{t(msgs[ok])}</p>;
+  // Los errores llegan en la dirección: solo se enseñan las frases que escribe la propia web (las del diccionario).
+  if (error) return <p className="flash err" role="alert">{error === '1' ? t('No se pudo completar la operación.') : error === 'foto' ? t('No se pudo guardar la foto. Prueba con otra.') : Object.hasOwn(EN, error) ? t(error) : t('No se pudo completar la operación.')}</p>;
+  if (ok && Object.hasOwn(msgs, ok)) return <p className="flash ok" role="status">{t(msgs[ok])}</p>;
   return null;
 }

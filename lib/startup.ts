@@ -4,6 +4,7 @@ import { isTrial, problems } from './config.mjs';
 import { sweepDeals } from './dealcore.mjs';
 import { mailDealClosed } from './notify';
 import { dataPath } from './paths.mjs';
+import { cleanThrottle } from './safe';
 
 /** Comprueba la configuración y deja en marcha el repaso de plazos. Solo en producción. */
 export function startServer() {
@@ -35,7 +36,9 @@ async function housekeeping() {
     if (changed.length) console.log(`[plazos] ${changed.length} tratos resueltos por plazo`);
     run(`DELETE FROM resets WHERE created_at < datetime('now', '-1 day')`);
     run(`DELETE FROM sessions WHERE created_at < datetime('now', '-60 days')`);
-    run(`DELETE FROM throttle WHERE at < datetime('now', '-1 day')`);
+    run(`DELETE FROM devices WHERE created_at < datetime('now', '-365 days')`);
+    run(`DELETE FROM reports WHERE status != 'open' AND resolved_at < datetime('now', '-3 years')`);
+    cleanThrottle();
   } catch (e) {
     console.error('[plazos] fallo en el repaso:', (e as Error).message);
   }

@@ -7,6 +7,7 @@ import { tokenHash } from './dbcore.mjs';
 
 export type User = { id: number; username: string; location: string | null; public: number };
 const COOKIE = 'g164_sid';
+const DEVICE = 'disp';
 
 /** Tope de longitud: una contraseña enorme haría trabajar de más al servidor. */
 export const MAX_PASS = 200;
@@ -41,7 +42,16 @@ export async function requireUser(next = '/garaje'): Promise<User> {
   return u;
 }
 
+/** ¿Ha entrado ya este usuario desde este navegador? */
+export async function knownDevice(userId: number) {
+  const v = (await cookies()).get(DEVICE)?.value;
+  return !!v && !!get('SELECT 1 FROM devices WHERE token_hash = ? AND user_id = ?', tokenHash(v), userId);
+}
+
 export async function startSession(userId: number) {
+  const device = (await cookies()).get(DEVICE)?.value || crypto.randomBytes(24).toString('hex');
+  run('INSERT OR IGNORE INTO devices (token_hash, user_id) VALUES (?, ?)', tokenHash(device), userId);
+  (await cookies()).set(DEVICE, device, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 60 * 60 * 24 * 365 });
   const token = crypto.randomBytes(32).toString('hex');
   run(`DELETE FROM sessions WHERE created_at < datetime('now', '-60 days')`);
   run('INSERT INTO sessions (token, user_id) VALUES (?, ?)', tokenHash(token), userId);

@@ -11,8 +11,8 @@ export const LOCALES = { es: 'Español', en: 'English' } as const;
 export type Locale = keyof typeof LOCALES;
 export const CURRENCIES = { EUR: '€ EUR', USD: '$ USD' } as const;
 export type Currency = keyof typeof CURRENCIES;
-export const isLocale = (v: unknown): v is Locale => typeof v === 'string' && v in LOCALES;
-export const isCurrency = (v: unknown): v is Currency => typeof v === 'string' && v in CURRENCIES;
+export const isLocale = (v: unknown): v is Locale => typeof v === 'string' && Object.hasOwn(LOCALES, v);
+export const isCurrency = (v: unknown): v is Currency => typeof v === 'string' && Object.hasOwn(CURRENCIES, v);
 
 const DICTS: Record<Locale, Record<string, string> | null> = { es: null, en: EN };
 const TAG: Record<Locale, string> = { es: 'es-ES', en: 'en-US' };
@@ -28,7 +28,7 @@ export function makeI18n(locale: Locale, currency: Currency, rate: number) {
   const t = (s: string, vars?: Vars) => {
     let out = s;
     if (dict) {
-      if (s in dict) out = dict[s];
+      if (Object.hasOwn(dict, s)) out = dict[s];
       else if (process.env.NODE_ENV !== 'production' && !missing.has(s)) {
         missing.add(s);
         console.warn(`[i18n] sin traducir (${locale}): ${s}`);

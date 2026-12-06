@@ -1,5 +1,6 @@
 // Importa el catálogo (NDJSON) a SQLite. Re-ejecutable: actualiza por id y
 // conserva garajes y anuncios. Uso: node scripts/import-catalog.mjs [fichero]
+import '../lib/env.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';

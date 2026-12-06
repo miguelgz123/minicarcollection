@@ -10,6 +10,8 @@ const { openDb } = await import('../../lib/dbcore.mjs');
 const { sweepDeals } = await import('../../lib/dealcore.mjs');
 const { ipFrom } = await import('../../lib/ip.mjs');
 const { problems } = await import('../../lib/config.mjs');
+const { safePath } = await import('../../lib/safepath.mjs');
+const { sniff } = await import('../../lib/photo.mjs');
 const db = openDb();
 after(() => { db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 
@@ -69,4 +71,15 @@ test('sin configuración no se abre; con todo, sí', () => {
   const env = { SITE_URL: 'https://x.es', SMTP_URL: 'smtps://a:b@c:465', MAIL_FROM: 'P <a@x.es>', DATA_DIR: '/d', LEGAL_OWNER: 'a', LEGAL_TAX_ID: 'a', LEGAL_ADDRESS: 'a', LEGAL_EMAIL: 'a', LEGAL_HOSTING: 'a' };
   assert.deepEqual(problems(env, { demoUsers: 0, cars: 30000 }), []);
   assert.equal(problems({ ...env, SITE_URL: 'http://x.es' }, { demoUsers: 0, cars: 30000 }).length, 1);
+});
+test('redirecciones: nunca a otra web', () => {
+  for (const bad of ['//x.es', '/.//x.es', '/a/..//x.es', '/%2e//x.es', '/\\x.es', 'https://x.es', '/\t/x.es', '', undefined]) assert.equal(safePath(bad, '/garaje'), '/garaje', String(bad));
+  assert.equal(safePath('/coche/a%20b?x=1#y'), '/coche/a%20b?x=1#y');
+});
+test('fotos: tipo y tamaño reales', () => {
+  const png = Buffer.alloc(40); png.write('\x89PNG\r\n\x1a\n', 0, 'latin1'); png.write('IHDR', 12); png.writeUInt32BE(640, 16); png.writeUInt32BE(300, 20);
+  assert.deepEqual(sniff(png), { type: 'image/png', w: 640, h: 300 });
+  const jpg = Buffer.alloc(40); jpg.set([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8]); jpg.writeUInt16BE(900, 13); jpg.writeUInt16BE(1200, 15);
+  assert.deepEqual(sniff(jpg), { type: 'image/jpeg', w: 1200, h: 900 });
+  assert.equal(sniff(Buffer.from('<html><script>alert(1)</script></html>')), null);
 });

@@ -34,7 +34,7 @@ export function reportsList(status: 'open' | 'closed') {
     `SELECT r.*, ru.username reporter, au.username about, au.suspended about_suspended, c.name car, l.status listing_status
      FROM reports r LEFT JOIN users ru ON ru.id = r.reporter_id LEFT JOIN users au ON au.id = r.about_user_id
        LEFT JOIN listings l ON l.id = r.listing_id LEFT JOIN cars c ON c.id = l.car_id
-     WHERE r.status ${status === 'open' ? "= 'open'" : "!= 'open'"} ORDER BY r.created_at ${status === 'open' ? 'ASC' : 'DESC'} LIMIT 200`,
+     WHERE r.status ${status === 'open' ? "= 'open'" : "!= 'open'"} ORDER BY ${status === 'open' ? `(r.kind = 'deal') DESC, (r.reporter_id IS NULL AND r.kind != 'deal'), r.created_at ASC` : 'r.created_at DESC'} LIMIT 200`,
   );
 }
 export const openReports = () => get<{ n: number }>(`SELECT COUNT(*) n FROM reports WHERE status = 'open'`)!.n;

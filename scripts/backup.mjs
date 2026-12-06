@@ -2,6 +2,7 @@
 //   npm run backup                 → BACKUP_DIR/AAAA-MM-DDTHH-MM-SS/ (por defecto, data-copias/ junto al proyecto de datos)
 // Conserva las últimas BACKUP_KEEP copias (14). Comprueba la copia antes de darla por buena y antes de rotar.
 // Ojo: una copia en el mismo servidor no protege si se pierde el servidor. Hay que llevarla también fuera.
+import '../lib/env.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -12,6 +13,9 @@ const root = path.resolve(process.env.BACKUP_DIR || `${src}-copias`);
 const keep = Math.max(1, Number(process.env.BACKUP_KEEP) || 14);
 if (root === src || root.startsWith(src + path.sep)) throw new Error('BACKUP_DIR no puede estar dentro de DATA_DIR.');
 if (!fs.existsSync(path.join(src, 'app.db'))) throw new Error(`No hay base en ${src}`);
+
+// Restos de una copia que se cortó a medias: llevan datos personales y no sirven.
+if (fs.existsSync(root)) for (const d of fs.readdirSync(root)) if (d.endsWith('.parcial')) fs.rmSync(path.join(root, d), { recursive: true, force: true });
 
 const name = new Date().toISOString().slice(0, 19).replaceAll(':', '-');
 const tmp = path.join(root, `${name}.parcial`);

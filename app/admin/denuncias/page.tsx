@@ -4,17 +4,18 @@ import { notFound } from 'next/navigation';
 import { SubmitButton } from '@/components/client';
 import { requireUser } from '@/lib/auth';
 import { i18n } from '@/lib/i18n';
+import { flat } from '@/lib/safe';
 import { KIND_NAME, isAdmin, reportsList } from '@/lib/moderation';
 import { resolveReport, unsuspend } from '@/app/account-actions';
 
 export const metadata: Metadata = { title: 'Moderación', robots: { index: false } };
 
-const DECISION: Record<string, string> = { close: 'Trato cerrado', dismiss: 'Desestimada', remove: 'Anuncio retirado', suspend: 'Cuenta suspendida' };
+const DECISION: Record<string, string> = { close: 'Trato cerrado', clean: 'Perfil limpiado', dismiss: 'Desestimada', remove: 'Anuncio retirado', suspend: 'Cuenta suspendida' };
 
 export default async function Denuncias({ searchParams }: { searchParams: Promise<{ ver?: string; ok?: string; error?: string }> }) {
   const user = await requireUser('/admin/denuncias');
   if (!isAdmin(user)) notFound();
-  const sp = await searchParams;
+  const sp = flat(await searchParams);
   const { t, dateTime } = await i18n();
   const closed = sp.ver === 'cerradas';
   const open = reportsList('open');
@@ -49,8 +50,9 @@ export default async function Denuncias({ searchParams }: { searchParams: Promis
                   <label>{t('Motivo de la decisión (lo verá el usuario afectado)')}<input name="note" maxLength={500} /></label>
                   <div className="row">
                     <button name="action" value="dismiss" className="btn ghost">{t('Desestimar')}</button>
-                    {r.listing_id && ['active', 'reserved'].includes(r.listing_status ?? '') && <button name="action" value="remove" className="btn">{t('Retirar el anuncio')}</button>}
+                    {r.listing_id && ['active', 'reserved', 'sold'].includes(r.listing_status ?? '') && <button name="action" value="remove" className="btn">{t('Retirar el anuncio')}</button>}
                     {r.kind === 'deal' && <button name="action" value="close" className="btn">{t('Cerrar el trato')}</button>}
+                    {r.about && <button name="action" value="clean" className="btn" title={t('Borra su texto y su ciudad, pone en privado su garaje y sus listas y quita los comentarios de sus valoraciones.')}>{t('Limpiar el perfil')}</button>}
                     {r.about && !r.about_suspended && <button name="action" value="suspend" className="btn danger">{t('Suspender la cuenta')}</button>}
                   </div>
                 </form>

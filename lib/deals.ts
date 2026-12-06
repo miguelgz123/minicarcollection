@@ -22,6 +22,7 @@ const SYS: Record<string, string> = {
   rated: '@{who} ha dejado su valoración.',
   modclosed: 'El trato se ha cerrado por una decisión de moderación.',
   withdrawn: 'El vendedor ha retirado el anuncio.',
+  cancelpaid: '@{who} ha cancelado con el pago ya indicado. Acordad aquí la devolución; lo revisará un moderador.',
   noship: '@{who} ha cerrado el trato porque no se marcó el envío. Lo revisará un moderador.',
   autonoship: 'El envío no se marcó dentro del plazo: el trato se cierra y lo revisará un moderador.',
   autoreceived: 'Ha pasado el plazo sin noticias del comprador: el trato se da por recibido. Ya podéis valoraros.',
@@ -38,7 +39,7 @@ export const isClosed = (s: string) => s === 'received' || s === 'cancelled' || 
 
 export type Deal = {
   id: number; listing_id: number; car_id: string; seller_id: number; buyer_id: number; price: number;
-  status: DealStatus; created_at: string; updated_at: string; step_at: string | null; buyer_seen: string | null; seller_seen: string | null;
+  status: DealStatus; created_at: string; updated_at: string; step_at: string | null; paid_at: string | null; buyer_seen: string | null; seller_seen: string | null;
   seller: string; buyer: string; seller_location: string | null; buyer_location: string | null;
   name: string; year: number | null; series: string | null; color: string | null; image_url: string | null;
   condition: string; packaging: string; photo: string | null;
@@ -71,7 +72,7 @@ export function getDeal(id: number, userId: number) {
 export type Message = { id: number; deal_id: number; sender_id: number | null; sender: string | null; body: string; created_at: string };
 export const messagesOf = (dealId: number) =>
   all<Message>(
-    `SELECT m.*, u.username sender FROM messages m LEFT JOIN users u ON u.id = m.sender_id WHERE m.deal_id = ? ORDER BY m.id`,
+    `SELECT * FROM (SELECT m.*, u.username sender FROM messages m LEFT JOIN users u ON u.id = m.sender_id WHERE m.deal_id = ? ORDER BY m.id DESC LIMIT 500) ORDER BY id`,
     dealId,
   );
 
@@ -101,7 +102,8 @@ export function scores(userIds: number[]) {
 }
 export const ratingsFor = (userId: number, limit = 30) =>
   all<Rating>(
-    `SELECT r.*, u.username author, c.name car, CASE WHEN d.seller_id = r.to_id THEN 'vendedor' ELSE 'comprador' END role
+    // El texto de una cuenta suspendida no se enseña (vuelve si se levanta la suspensión).
+    `SELECT r.id, r.deal_id, r.from_id, r.to_id, r.stars, r.created_at, CASE WHEN u.suspended = 1 THEN NULL ELSE r.comment END comment, u.username author, c.name car, CASE WHEN d.seller_id = r.to_id THEN 'vendedor' ELSE 'comprador' END role
      FROM ratings r JOIN users u ON u.id = r.from_id LEFT JOIN deals d ON d.id = r.deal_id LEFT JOIN cars c ON c.id = d.car_id
      WHERE r.to_id = ? ORDER BY r.created_at DESC LIMIT ${limit}`,
     userId,

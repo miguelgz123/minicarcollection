@@ -1,3 +1,4 @@
+import { flat } from '@/lib/safe';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CarImage } from '@/components/CarImage';
@@ -18,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 type SP = Promise<{ coche?: string; garaje?: string; error?: string }>;
 
 export default async function Vender({ searchParams }: { searchParams: SP }) {
-  const sp = await searchParams;
+  const sp = flat(await searchParams);
   const user = await requireUser('/vender');
   const { t, tn, money, locale } = await i18n();
   let car: Car | undefined;

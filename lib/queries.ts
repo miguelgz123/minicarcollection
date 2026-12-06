@@ -1,4 +1,5 @@
 import { memo } from './memo';
+import { own } from './own';
 import { all, get } from './db';
 
 export type Car = {
@@ -84,13 +85,13 @@ function scope(f: Filters) {
   if (f.kind) { where.push('c.kind = ?'); params.push(f.kind); }
   if (f.brand) { where.push('c.brand = ?'); params.push(f.brand); }
   if (f.decade) { where.push('c.year BETWEEN ? AND ?'); params.push(f.decade, f.decade + 9); }
-  const col = f.colour ? COLORS[f.colour] : undefined;
+  const col = own(COLORS, f.colour);
   if (col) {
     // Palabra completa: «red» no debe casar con «coloured». Se rodea el texto de espacios.
     where.push(`(${col.words.map(() => `(' ' || lower(c.color) || ' ') LIKE ?`).join(' OR ')})`);
     params.push(...col.words.map((x) => `% ${x} %`));
   }
-  const ctry = f.country ? COUNTRIES[f.country] : undefined;
+  const ctry = own(COUNTRIES, f.country);
   if (ctry) { where.push(`c.country IN (${ctry.names.map(() => '?').join(',')})`); params.push(...ctry.names); }
   if (f.selling) where.push(`EXISTS (SELECT 1 FROM listings l WHERE l.car_id = c.id AND l.status = 'active')`);
   if (f.userId && f.mine === 'tengo') { where.push('EXISTS (SELECT 1 FROM garage g WHERE g.car_id = c.id AND g.user_id = ?)'); params.push(f.userId); }
@@ -99,6 +100,9 @@ function scope(f: Filters) {
   return { from, w: where.length ? `WHERE ${where.join(' AND ')}` : '', params, match };
 }
 
+/** La página pedida, dentro de las que existen. */
+const clampPage = (page: number | undefined, total: number) => Math.min(Math.max(1, Math.ceil(total / PAGE_SIZE)), Math.max(1, page ?? 1));
+
 export function searchCars(f: Filters) {
   const { from, w, params, match } = scope(f);
   const sorts: Record<string, string> = {
@@ -106,13 +110,16 @@ export function searchCars(f: Filters) {
     antiguos: 'c.year IS NULL, c.year ASC, c.name',
     recientes: 'c.year DESC, c.name',
   };
-  const order = sorts[f.sort ?? ''] ?? (match ? '(c.image_url IS NULL), cars_fts.rank, c.year DESC' : '(c.image_url IS NULL), c.year DESC, c.name');
-  const page = Math.max(1, f.page ?? 1);
+  const order = own(sorts, f.sort) ?? (match ? '(c.image_url IS NULL), cars_fts.rank, c.year DESC' : '(c.image_url IS NULL), c.year DESC, c.name');
   const total = get<{ n: number }>(`SELECT COUNT(*) n FROM ${from} ${w}`, ...params)!.n;
-  const cars = all<Car>(
-    `SELECT c.* FROM ${from} ${w} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`,
+  const page = clampPage(f.page, total);
+  // Se ordenan solo los números de fila y luego se leen los 48 coches: ordenar las filas enteras cuesta mucho más.
+  const rids = all<{ rid: number }>(
+    `SELECT c.rid FROM ${from} ${w} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`,
     ...params,
-  );
+  ).map((r) => r.rid);
+  const found = new Map((rids.length ? all<Car & { rid: number }>(`SELECT * FROM cars WHERE rid IN (${rids.map(() => '?').join(',')})`, ...rids) : []).map((c) => [c.rid, c]));
+  const cars: Car[] = rids.map((r) => found.get(r)!);
   return { cars, total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }
 
@@ -151,9 +158,9 @@ export function searchModels(f: Filters, userId?: number) {
   };
   // Sin orden explícito: primero los modelos cuyo nombre contiene lo buscado, luego los de más versiones.
   const q = (f.q ?? '').trim();
-  const order = sorts[f.sort ?? ''] ?? (q ? 'hit DESC, n DESC, c.casting' : 'n DESC, c.casting');
-  const page = Math.max(1, f.page ?? 1);
+  const order = own(sorts, f.sort) ?? (q ? 'hit DESC, n DESC, c.casting' : 'n DESC, c.casting');
   const total = get<{ n: number }>(`SELECT COUNT(DISTINCT c.casting) n FROM ${from} ${w}`, ...params)!.n;
+  const page = clampPage(f.page, total);
   const rows = all<Model & { hit: number }>(
     `SELECT c.casting, COUNT(*) n, MIN(c.year) miny, MAX(c.year) maxy, (c.casting LIKE ? ESCAPE '\\') hit
      FROM ${from} ${w} GROUP BY c.casting ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`,
@@ -240,7 +247,7 @@ export function garageOf(userId: number, sort = 'recientes') {
     `SELECT c.*, g.id gid, g.condition, g.packaging, g.qty, g.paid, g.note, g.photo, g.model, g.created_at added_at,
       (SELECT l.id FROM listings l WHERE l.garage_id = g.id AND l.status = 'active' LIMIT 1) listing_id
      FROM garage g JOIN cars c ON c.id = g.car_id WHERE g.user_id = ?
-     ORDER BY ${sorts[sort] ?? 'g.created_at DESC, g.id DESC'}`,
+     ORDER BY ${own(sorts, sort) ?? 'g.created_at DESC, g.id DESC'}`,
     userId,
   );
   // La foto que hizo el dueño manda sobre la del catálogo.

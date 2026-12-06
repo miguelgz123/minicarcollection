@@ -80,6 +80,22 @@ export async function toggleFollow(fd: FormData) {
   redirect(safePath(str(fd, 'back'), back));
 }
 
+/** Bloquea o desbloquea: quien está bloqueado no puede abrir tratos contigo ni escribirte antes de un pago. */
+export async function toggleBlock(fd: FormData) {
+  const target = get<{ id: number; username: string }>('SELECT id, username FROM users WHERE id = ? AND deleted_at IS NULL', Number(str(fd, 'user')));
+  if (!target) redirect('/usuarios');
+  const back = `/u/${encodeURIComponent(target.username)}`;
+  const user = await requireUser(back);
+  if (user.id !== target.id) {
+    const off = run('DELETE FROM blocks WHERE user_id = ? AND blocked_id = ?', user.id, target.id).changes;
+    if (!off && get<{ n: number }>('SELECT COUNT(*) n FROM blocks WHERE user_id = ?', user.id)!.n < 1000) {
+      run('INSERT OR IGNORE INTO blocks (user_id, blocked_id) VALUES (?,?)', user.id, target.id);
+      run('DELETE FROM follows WHERE (follower_id = ? AND followed_id = ?) OR (follower_id = ? AND followed_id = ?)', user.id, target.id, target.id, user.id);
+    }
+  }
+  redirect(back);
+}
+
 // ---------- avisos sobre el catálogo ----------
 export async function suggest(fd: FormData) {
   const carId = str(fd, 'car_id') || null;

@@ -5,6 +5,7 @@ import { PrefsSwitch } from '@/components/i18n';
 import { requireUser } from '@/lib/auth';
 import { get } from '@/lib/db';
 import { i18n } from '@/lib/i18n';
+import { flat } from '@/lib/safe';
 import { LEGAL_DOCS, LEGAL_TITLES } from '@/lib/legal';
 import { isAdmin, openReports } from '@/lib/moderation';
 import { openSuggestions } from '@/lib/social';
@@ -19,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Cuenta({ searchParams }: { searchParams: Promise<{ error?: string; correo?: string; clave?: string }> }) {
   const user = await requireUser('/cuenta');
-  const { error, correo, clave } = await searchParams;
+  const { error, correo, clave } = flat(await searchParams);
   const me = get<{ email: string | null; email_pending: string | null; notify_wish: number; notify_msgs: number }>(
     'SELECT email, email_pending, notify_wish, notify_msgs FROM users WHERE id = ?', user.id)!;
   const MAIL_MSG: Record<string, [string, string]> = {
@@ -58,7 +59,7 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
       <section className="panel" id="avisos">
         <h2>{t('Correo y avisos')}</h2>
         <p className="muted">{t('Opcional. Sirve para recuperar tu contraseña. Además, te escribimos cuando alguien pone a la venta un coche de tu lista de deseos y cuando hay novedades en un trato. Nada de publicidad.')}</p>
-        {correo && MAIL_MSG[correo] && <p className={`flash ${MAIL_MSG[correo][0]}`} role="status">{t(MAIL_MSG[correo][1])}</p>}
+        {correo && Object.hasOwn(MAIL_MSG, correo) && <p className={`flash ${MAIL_MSG[correo][0]}`} role="status">{t(MAIL_MSG[correo][1])}</p>}
         {!mailConfigured() && <p className="small muted">{t('Envío de correo sin configurar: en este entorno los correos se guardan en la carpeta data/outbox y no salen.')}</p>}
         {me.email && (
           <form action={setNotify} className="form-col">
@@ -75,7 +76,15 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
           <input name="password" type="password" required autoComplete="current-password" placeholder={t('Tu contraseña')} aria-label={t('Tu contraseña')} />
           <SubmitButton pendingText={t('Enviando…')}>{me.email ? t('Cambiar correo') : t('Confirmar correo')}</SubmitButton>
         </form>
-        {(me.email || me.email_pending) && <form action={removeEmail}><button className="link">{t('Borrar mi correo y dejar de recibir avisos')}</button></form>}
+        {(me.email || me.email_pending) && (
+          <details>
+            <summary>{t('Borrar mi correo y dejar de recibir avisos')}</summary>
+            <form action={removeEmail} className="row email-row">
+              <input name="password" type="password" required autoComplete="current-password" placeholder={t('Tu contraseña')} aria-label={t('Tu contraseña')} />
+              <SubmitButton className="btn ghost">{t('Borrar mi correo')}</SubmitButton>
+            </form>
+          </details>
+        )}
       </section>
 
       <section className="panel" id="clave">

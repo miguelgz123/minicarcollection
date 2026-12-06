@@ -1,3 +1,4 @@
+import { flat } from '@/lib/safe';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CarImage } from '@/components/CarImage';
@@ -13,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Tratos({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
   const user = await requireUser('/tratos');
   const { t, money, date } = await i18n();
-  const { ver } = await searchParams;
+  const { ver } = flat(await searchParams);
   const all = dealsOf(user.id);
   const open = all.filter((d) => !isClosed(d.status));
   const shown = ver === 'cerrados' ? all.filter((d) => isClosed(d.status)) : open;

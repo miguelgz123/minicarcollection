@@ -15,7 +15,7 @@ const DATA = path.join(TMP, 'data');
 const PORT = 3290, SMTP = 3291, URL_ = `http://127.0.0.1:${PORT}`;
 const ENV = {
   ...process.env, NODE_ENV: 'production', DATA_DIR: DATA, BACKUP_DIR: path.join(TMP, 'copias'), SITE_URL: 'https://prueba.example', SMTP_URL: `smtp://127.0.0.1:${SMTP}`, MAIL_FROM: 'Prueba <avisos@prueba.example>',
-  LEGAL_OWNER: 'Titular de prueba', LEGAL_TAX_ID: '00000000T', LEGAL_ADDRESS: 'Calle de prueba', LEGAL_EMAIL: 'hola@prueba.example', LEGAL_HOSTING: 'Prueba (España)', PRUEBA_LOCAL: '', ADMIN_USER_IDS: '',
+  LEGAL_OWNER: 'Titular de prueba', LEGAL_TAX_ID: '00000000T', LEGAL_ADDRESS: 'Calle de prueba', LEGAL_EMAIL: 'hola@prueba.example', LEGAL_HOSTING: 'Prueba (España)', PRUEBA_LOCAL: '', ADMIN_USER_IDS: '3',
 };
 const mails = [];
 let server, smtp, db;
@@ -194,6 +194,89 @@ test('los fallos de otro no dejan fuera al dueño, ni se evita el tope inventand
   assert.equal(await new Visitor('2.2.2.2').send('/login', 'name="password"', { username: 'bea_prueba', password: 'clave-larga-1' }), '/garaje');
 });
 
+test('un ladrón no conserva la cuenta tras el cambio de contraseña, y la dueña recibe el aviso', async () => {
+  mails.length = 0;
+  const thief = new Visitor('6.6.6.6');
+  db.exec(`UPDATE users SET email_sent_at = datetime('now', '-1 hour') WHERE id = 1`); // salta la espera de un minuto entre correos
+  await thief.send('/login', 'name="password"', { username: 'ana_prueba', password: 'clave-nueva-3' });
+  assert.match(await thief.send('/cuenta', 'name="email"', { email: 'ladron@prueba.example', password: 'clave-nueva-3' }), /correo=enviado/);
+  const m = await until(() => mails.find((x) => x.to === 'ladron@prueba.example'), 'correo al ladrón');
+  await until(() => mails.find((x) => x.to === 'ana@prueba.example'), 'aviso a la dueña');
+  assert.match(await ana.send('/cuenta', 'name="new"', { password: 'clave-nueva-3', new: 'clave-nueva-4' }), /clave=ok/);
+  const link = m.body.match(/https:\/\/prueba\.example(\/cuenta\/verificar\?t=\w+)/)[1];
+  assert.match(await thief.send(link, 'name="t"'), /caducado/);
+  assert.equal(db.prepare('SELECT email FROM users WHERE id = 1').get().email, 'ana@prueba.example');
+  assert.match(await ana.send('/cuenta', 'Borrar mi correo', { password: 'mala' }), /correo=pass/);
+  assert.match(await ana.send('/cuenta', 'name="email"', { email: 'x,ana@prueba.example', password: 'clave-nueva-4' }), /correo=mal/);
+});
+
+const publish = async (v, extra = {}) => {
+  const to = await v.send(`/vender?coche=${encodeURIComponent(car)}`, 'name="price"', { price: '10', condition: 'Como nuevo', packaging: 'Suelto', ...extra });
+  return /ok=pub/.test(to) ? db.prepare('SELECT MAX(id) i FROM listings').get().i : to;
+};
+const status = (d) => db.prepare('SELECT d.status, l.status l FROM deals d JOIN listings l ON l.id = d.listing_id WHERE d.id = ?').get(d);
+
+test('volver a publicar no repite el aviso de deseos', async () => {
+  db.prepare('INSERT INTO wishlist (user_id, car_id) VALUES (1, ?)').run(car);
+  mails.length = 0;
+  for (let i = 0; i < 4; i++) { const id = await publish(bea); await bea.send('/ventas', `name="id" value="${id}"`); }
+  await new Promise((r) => setTimeout(r, 800));
+  assert.equal(mails.filter((x) => x.to === 'ana@prueba.example').length, 1);
+});
+
+test('cobrar y cancelar deja rastro: anuncio retirado, aviso a moderación y chat abierto', async () => {
+  const l = await publish(bea);
+  const d = Number((await ana.send(`/anuncio/${l}`, 'name="listing"')).match(/\/tratos\/(\d+)/)[1]);
+  const p = `/tratos/${d}`;
+  await bea.send(p, 'value="accept"'); await ana.send(p, 'value="paid"'); await bea.send(p, 'value="cancel"');
+  assert.deepEqual({ ...status(d) }, { status: 'cancelled', l: 'cancelled' });
+  assert.equal(db.prepare(`SELECT COUNT(*) n FROM reports WHERE kind = 'deal' AND target_id = ? AND about_user_id = 2`).get(d).n, 1);
+  await ana.send(p, 'name="body"', { body: 'Devuélveme el dinero' });
+  assert.equal(db.prepare(`SELECT COUNT(*) n FROM messages WHERE body = 'Devuélveme el dinero'`).get().n, 1);
+});
+
+test('no se puede insistir abriendo tratos, y bloquear funciona', async () => {
+  const l = await publish(bea);
+  const form = await ana.form(`/anuncio/${l}`, 'name="listing"');
+  for (let i = 0; i < 2; i++) { const to = await ana.post(`/anuncio/${l}`, form); await ana.send(to, 'value="cancel"'); }
+  assert.match(await ana.post(`/anuncio/${l}`, form), /error=/);
+  await bea.send('/u/eva_prueba', 'Bloquear a este usuario');
+  assert.match(await eva.send(`/anuncio/${l}`, 'name="listing"'), /error=/);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM deals WHERE listing_id = ? AND buyer_id = 3').get(l).n, 0);
+});
+
+test('fotos: JPEG válido sí, imagen gigante o falsa no; suspender las oculta', async () => {
+  const jpg = (w, h) => { const b = Buffer.alloc(600); b.set([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8]); b.writeUInt16BE(h, 13); b.writeUInt16BE(w, 15); return new Blob([b]); };
+  assert.match(String(await publish(bea, { photo: jpg(16000, 16000) })), /error=/);
+  assert.match(String(await publish(bea, { photo: new Blob(['<html>'.repeat(200)]) })), /error=/);
+  const l = await publish(bea, { photo: jpg(1200, 900) });
+  const r = await new Visitor().req(`/foto/anuncio/${l}`);
+  assert.deepEqual([r.status, r.headers.get('content-type')], [200, 'image/jpeg']);
+  db.exec('UPDATE users SET suspended = 1 WHERE id = 2');
+  assert.equal((await new Visitor().req(`/foto/anuncio/${l}`)).status, 404);
+  db.exec('UPDATE users SET suspended = 0 WHERE id = 2');
+});
+
+test('desestimar una denuncia reinicia el plazo del trato', async () => {
+  const l = await publish(ana);
+  const d = Number((await bea.send(`/anuncio/${l}`, 'name="listing"')).match(/\/tratos\/(\d+)/)[1]);
+  const id = Number(db.prepare(`INSERT INTO reports (kind, target_id, reporter_id, about_user_id, reason, details) VALUES ('deal', ?, 2, 1, 'Otro motivo', 'x')`).run(d).lastInsertRowid);
+  db.prepare(`UPDATE deals SET step_at = datetime('now', '-50 days') WHERE id = ?`).run(d);
+  await eva.send('/admin/denuncias', `name="id" value="${id}"`, { action: 'dismiss' });
+  assert.equal(db.prepare('SELECT status FROM reports WHERE id = ?').get(id).status, 'dismissed');
+  assert.equal(db.prepare(`SELECT step_at > datetime('now', '-1 minute') ok FROM deals WHERE id = ?`).get(d).ok, 1);
+  await bea.send(`/tratos/${d}`, 'value="cancel"');
+});
+
+test('parámetros raros no rompen la web ni cuelan mensajes', async () => {
+  const v = new Visitor();
+  for (const p of ['/catalogo?color=constructor&sort=toString&tier=constructor&pais=valueOf&clase=constructor', '/catalogo?vista=versiones&clase=todo&page=100000', '/mercado?orden=constructor', '/registro?error=a&error=b', '/novedades?anio=1&anio=2', '/usuarios?q=a&q=b', `/coche/${encodeURIComponent(car)}?ok=constructor&ok=a`]) assert.equal((await v.html(p)).status, 200, p);
+  for (const p of ['/garaje?orden=constructor&q=a&q=b&pag=9999', '/vender?coche=a&coche=b', '/u/bea_prueba?tipo=constructor&pag=-3', '/cuenta?correo=constructor']) assert.equal((await ana.html(p)).status, 200, p);
+  assert.doesNotMatch((await v.html('/login?error=Llama%20al%20900')).text, /class="flash err"[^>]*>Llama/);
+  assert.equal(await new Visitor('7.7.7.7').send('/login?next=/.//malo.example', 'name="password"', { username: 'bea_prueba', password: 'clave-larga-1' }), '/garaje');
+  assert.notEqual((await v.req('/_next/image?url=%2Ficons%2Ficon-512.png&w=640&q=75')).status, 200);
+});
+
 test('copia de seguridad con la web en marcha, y restauración', () => {
   const b = spawnSync(process.execPath, ['scripts/backup.mjs'], { cwd: ROOT, env: ENV, encoding: 'utf8' });
   assert.equal(b.status, 0, b.stderr);
@@ -203,12 +286,12 @@ test('copia de seguridad con la web en marcha, y restauración', () => {
   assert.equal(run().status, 0);
   assert.notEqual(run().status, 0, 'no debe pisar una carpeta con datos');
   const r = new DatabaseSync(path.join(to, 'app.db'));
-  assert.deepEqual([r.prepare('SELECT COUNT(*) n FROM users').get().n, r.prepare('SELECT COUNT(*) n FROM deals').get().n, r.prepare('SELECT COUNT(*) n FROM sessions').get().n], [3, 1, 0]);
+  assert.deepEqual([r.prepare('SELECT COUNT(*) n FROM users').get().n, r.prepare('SELECT COUNT(*) n FROM deals').get().n, r.prepare('SELECT COUNT(*) n FROM sessions').get().n], [3, db.prepare('SELECT COUNT(*) n FROM deals').get().n, 0]);
   r.close();
 });
 
 test('borrar la cuenta quita los datos personales', async () => {
-  assert.match(await ana.send('/cuenta', 'Tu contraseña, para confirmar', { password: 'clave-nueva-3' }), /ok=cuenta/);
+  assert.match(await ana.send('/cuenta', 'Tu contraseña, para confirmar', { password: 'clave-nueva-4' }), /ok=cuenta/);
   const u = db.prepare('SELECT username, email, deleted_at FROM users WHERE id = 1').get();
   assert.deepEqual([u.username, u.email, !!u.deleted_at], ['eliminado_1', null, true]);
   assert.equal((await new Visitor().html('/u/ana_prueba')).status, 404);

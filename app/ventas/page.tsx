@@ -1,3 +1,4 @@
+import { flat } from '@/lib/safe';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Flash } from '@/components/ui';
@@ -59,7 +60,7 @@ export default async function Ventas({ searchParams }: { searchParams: Promise<{
     <>
       <div className="sec-head"><h1>{t('Mis ventas y compras')}</h1><Link href="/vender" className="btn">{t('Vender un coche')}</Link></div>
       <p className="muted">{t('Las conversaciones con compradores y vendedores están en')} <Link href="/tratos">{t('Chat')}</Link>.</p>
-      <Flash ok={(await searchParams).ok} />
+      <Flash ok={flat(await searchParams).ok} />
       <section><h2>{t('Anuncios activos ({n})', { n: active.length })}</h2><Rows items={active} kind="active" /></section>
       {reserved.length > 0 && (
         <section>

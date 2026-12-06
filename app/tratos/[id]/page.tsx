@@ -123,7 +123,7 @@ export default async function Trato({ params }: { params: Promise<{ id: string }
               <form action={dealStep}>
                 <input type="hidden" name="deal" value={d.id} /><input type="hidden" name="step" value="cancel" />
                 <ConfirmButton className="link" danger title={t('¿Cancelar este trato?')} confirmLabel={t('Sí, cancelar')}
-                  body={<p>{d.status === 'open' ? t('Se cerrará la conversación.') : t('El coche volverá a estar a la venta. Si ya hubo un pago, acordad antes la devolución.')}</p>}>
+                  body={<p>{d.status === 'open' ? t('Se cerrará la conversación.') : d.status === 'paid' ? t('Devuelve antes el dinero. El anuncio se retira y un moderador comprobará la devolución.') : t('El coche volverá a estar a la venta. Si ya hubo un pago, acordad antes la devolución.')}</p>}>
                   {t('Cancelar el trato')}
                 </ConfirmButton>
               </form>
@@ -177,7 +177,7 @@ export default async function Trato({ params }: { params: Promise<{ id: string }
               )
           ))}
         </ol>
-        {closed && d.status !== 'received' ? null : (
+        {closed && d.status !== 'received' && !d.paid_at ? null : (
           <form action={sendMessage} className="chat-form">
             <input type="hidden" name="deal" value={d.id} />
             <textarea name="body" rows={2} maxLength={2000} required placeholder={t('Escribe a @{who}…', { who: other })} aria-label={t('Mensaje')} />
