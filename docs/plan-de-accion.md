@@ -10,6 +10,25 @@ criterio de «hecho» que se puede comprobar. Lo que solo puede hacer el titular
 datos legales) está reunido en la sección 6: no bloquea el resto, se salta y se sigue con lo siguiente.
 El avance se anota en la sección 7.
 
+## 0. Sprint de publicación (desde el 6 de diciembre)
+
+Va por delante de las demás fases. Objetivo de Miguel: tener la web lista para publicar la semana del 7 al 13 de diciembre. Primero el mínimo viable y la seguridad; después el diseño. El 3D queda parado.
+
+- **Entra:** catálogo, garaje, deseos, perfiles, anuncios y tratos con chat, en español e inglés.
+- **Queda fuera:** 3D nuevo, reconocimiento por foto y tiendas de apps.
+- **Cuando esté lista para publicar, la prioridad son los pagos** (fase D). Shopify Payments no sirve: sus condiciones para España prohíben hacer de intermediario de pagos. Propuesta: Stripe Connect.
+
+| # | Tarea | Estado |
+|---|---|---|
+| S1 | Configuración de producción y base limpia (B2, parte de B3) | Hecha |
+| S2 | Recuperar y cambiar la contraseña (B8) | Hecha |
+| S3 | Plazos automáticos en los tratos (B9) | Hecha |
+| S4 | Copias y restauración probada (B4) | Hecha en local; falta llevarlas fuera del servidor |
+| S5 | Pruebas automáticas de lo crítico (B12) | Hecha: `npm test` |
+| S6 | Revisión de seguridad independiente (B14) | En curso |
+| S7 | Subir al servidor y publicar (B16): `docs/publicar.md` | Espera a T-5003, T-5004 y T-5005 |
+| S8 | Accesibilidad básica (A11) y retoques de diseño | Pendiente |
+
 ## 1. Fase A — Cerrar las demos (web y app)
 
 Objetivo: que lo que ya existe se pueda enseñar entero, sin nada a medias, en escritorio y en móvil, en
