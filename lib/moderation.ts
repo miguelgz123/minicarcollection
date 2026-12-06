@@ -37,6 +37,9 @@ export function reportsList(status: 'open' | 'closed') {
      WHERE r.status ${status === 'open' ? "= 'open'" : "!= 'open'"} ORDER BY ${status === 'open' ? `(r.kind = 'deal') DESC, (r.reporter_id IS NULL AND r.kind != 'deal'), r.created_at ASC` : 'r.created_at DESC'} LIMIT 200`,
   );
 }
+/** ¿Hay una denuncia abierta contra este usuario por un trato en el que se indicó un pago? */
+export const paidUnderReview = (userId: number) =>
+  !!get(`SELECT 1 FROM reports r JOIN deals d ON d.id = r.target_id WHERE r.kind = 'deal' AND r.status = 'open' AND r.about_user_id = ? AND d.paid_at IS NOT NULL`, userId);
 export const openReports = () => get<{ n: number }>(`SELECT COUNT(*) n FROM reports WHERE status = 'open'`)!.n;
 
 /** Qué se está denunciando, para enseñárselo a quien denuncia antes de enviar. */

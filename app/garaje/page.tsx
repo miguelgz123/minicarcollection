@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CarCard, Flash, MorePages, ShowTile } from '@/components/ui';
-import { garageOf, marks, seriesProgress, seriesUrl, wishlistOf, type GarageItem, type SeriesProgress } from '@/lib/queries';
+import { garageOf, marks, seriesProgress, seriesUrl, wishCount, wishlistOf, type GarageItem, type SeriesProgress } from '@/lib/queries';
 import { TIER_LABEL, carUrl } from '@/lib/format';
 import { requireUser } from '@/lib/auth';
 import { MODEL3D_ENABLED, modelState } from '@/lib/model3d';
@@ -51,7 +51,13 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
   // Modelos 3D que terminaron de generarse mientras nadie miraba: se anotan como listos.
   if (!MODEL3D_ENABLED) for (const it of items) it.model = null;
   for (const it of items) if (it.model === 'pending') { const m = modelState(it.gid); it.model = m.state === 'ready' ? m.version! : m.state === 'failed' ? 'failed' : 'pending'; }
-  const wishes = wishlistOf(user.id);
+  const PER = 240;
+  const pageOf = (n: number) => { const pages = Math.max(1, Math.ceil(n / PER)); return { pages, page: Math.min(pages, Math.max(1, parseInt(sp.pag ?? '', 10) || 1)) }; };
+  // Los deseos solo se cargan en su pestaña; en las demás basta con contarlos.
+  const allWishes = tab === 'deseos' ? wishlistOf(user.id) : [];
+  const wishPage = pageOf(allWishes.length);
+  const wishes = allWishes.slice((wishPage.page - 1) * PER, wishPage.page * PER);
+  const nWishes = wishCount(user.id);
   const series = seriesProgress(user.id);
   // Una serie «se sigue» cuando tienes dos o más, o la has completado (y no era de una sola pieza).
   const following = series.filter((s) => s.total >= 2 && (s.have >= 2 || s.have >= s.total));
@@ -85,9 +91,7 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
   const wall = sp.vista !== 'detalle';
   const groupBy = sp.grupo === 'serie' || sp.grupo === 'anio' || sp.grupo === 'tipo' ? sp.grupo : '';
   const groups = new Map<string, GarageItem[]>();
-  const PER = 240;
-  const pages = Math.max(1, Math.ceil(shown.length / PER));
-  const page = Math.min(pages, Math.max(1, parseInt(sp.pag ?? '', 10) || 1));
+  const { page, pages } = pageOf(shown.length);
   for (const it of shown.slice((page - 1) * PER, page * PER)) {
     const key =
       groupBy === 'serie' ? [it.series ?? t('Sin serie'), it.year].filter(Boolean).join(' · ')
@@ -157,7 +161,7 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
           {t('Mis series')} <span>{following.length}</span>
         </Link>
         <Link href={url({ ver: 'deseos' })} className={tab === 'deseos' ? 'on' : ''} aria-current={tab === 'deseos' ? 'page' : undefined}>
-          {t('Lista de deseos')} <span>{wishes.length}</span>
+          {t('Lista de deseos')} <span>{nWishes}</span>
         </Link>
         <Link href="/listas">{t('Mis listas')}</Link>
       </nav>
@@ -282,7 +286,7 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
       ) : (
         <>
           <p className="muted">
-            {t('{n} de {total} están a la venta ahora mismo. Al añadir uno a tu garaje sale de esta lista.', { n: wishes.filter((w) => w.listing_id).length, total: wishes.length })}
+            {t('{n} de {total} están a la venta ahora mismo. Al añadir uno a tu garaje sale de esta lista.', { n: allWishes.filter((w) => w.listing_id).length, total: allWishes.length })}
           </p>
           <div className="grid">
             {wishes.map((w, i) => (
@@ -297,6 +301,7 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
               </CarCard>
             ))}
           </div>
+          <MorePages page={wishPage.page} pages={wishPage.pages} href={(n) => url({ pag: String(n) })} />
         </>
       ))}
     </>

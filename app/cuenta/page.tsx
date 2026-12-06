@@ -6,8 +6,8 @@ import { requireUser } from '@/lib/auth';
 import { get } from '@/lib/db';
 import { i18n } from '@/lib/i18n';
 import { flat } from '@/lib/safe';
-import { LEGAL_DOCS, LEGAL_TITLES } from '@/lib/legal';
-import { isAdmin, openReports } from '@/lib/moderation';
+import { LEGAL_DOCS, LEGAL_TITLES, contactEmail } from '@/lib/legal';
+import { isAdmin, openReports, paidUnderReview } from '@/lib/moderation';
 import { openSuggestions } from '@/lib/social';
 import { changePassword, deleteAccount, removeEmail, setEmail, setNotify } from '@/app/account-actions';
 import { SubmitButton } from '@/components/client';
@@ -21,8 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Cuenta({ searchParams }: { searchParams: Promise<{ error?: string; correo?: string; clave?: string }> }) {
   const user = await requireUser('/cuenta');
   const { error, correo, clave } = flat(await searchParams);
-  const me = get<{ email: string | null; email_pending: string | null; notify_wish: number; notify_msgs: number }>(
-    'SELECT email, email_pending, notify_wish, notify_msgs FROM users WHERE id = ?', user.id)!;
+  const me = get<{ email: string | null; email_pending: string | null; notify_wish: number; notify_msgs: number; mod_note: string | null }>(
+    'SELECT mod_note, email, email_pending, notify_wish, notify_msgs FROM users WHERE id = ?', user.id)!;
   const MAIL_MSG: Record<string, [string, string]> = {
     enviado: ['ok', 'Te hemos enviado un correo con un enlace para confirmarlo.'], ok: ['ok', 'Correo confirmado: los avisos están activos.'],
     guardado: ['ok', 'Preferencias de avisos guardadas.'], quitado: ['ok', 'Hemos borrado tu correo. No recibirás más avisos.'],
@@ -32,9 +32,11 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
   const { t, tn, locale } = await i18n();
   const busy = get<{ n: number }>(
     `SELECT COUNT(*) n FROM deals WHERE (seller_id = ? OR buyer_id = ?) AND status IN ('accepted','paid','shipped')`, user.id, user.id)!.n;
+  const review = paidUnderReview(user.id);
   return (
     <div className="settings">
       <h1>{t('Mi cuenta')}</h1>
+      {me.mod_note && <p className="flash err" role="note">{t('Un moderador ha retirado contenido de tu perfil.')} {t('Motivo: {reason}', { reason: me.mod_note })} {t('Si no estás de acuerdo, escribe a {email}.', { email: contactEmail() })}</p>}
       {isAdmin(user) && (
         <p className="flash ok"><Link href="/admin/denuncias">{t('Moderación')}</Link> · {tn(openReports(), '{n} denuncia pendiente', '{n} denuncias pendientes')} · <Link href="/admin/sugerencias">{t('Avisos del catálogo')}</Link> ({openSuggestions()})</p>
       )}
@@ -111,7 +113,8 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
         <p className="muted">{t('Se eliminan tu garaje, tu lista de deseos, tus fotos, tus anuncios activos y los datos de tu perfil. Las ventas ya cerradas, los mensajes de tus tratos y las valoraciones que diste se conservan a nombre de un usuario eliminado. No se puede deshacer.')}</p>
         {error === 'pass' && <p className="flash err" role="alert">{t('La contraseña no es correcta.')}</p>}
         {(error === 'tratos' || busy > 0) && <p className="flash err" role="alert">{t('Tienes tratos en curso (reservados, pagados o enviados). Termínalos o cancélalos antes de borrar la cuenta.')} <Link href="/tratos">{t('Chat')}</Link></p>}
-        {busy === 0 && (
+        {review && <p className="flash err" role="alert">{t('Hay un trato pagado en revisión. Podrás borrar la cuenta cuando un moderador lo resuelva.')}</p>}
+        {busy === 0 && !review && (
           <form action={deleteAccount} className="form-col">
             <label>{t('Tu contraseña, para confirmar')}<input name="password" type="password" autoComplete="current-password" required /></label>
             <div>

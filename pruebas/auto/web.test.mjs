@@ -170,7 +170,7 @@ test('recuperar la contraseña: enlace de un solo uso y sesiones cerradas', asyn
   const m = await until(() => mails.find((x) => x.to === 'ana@prueba.example'), 'correo de recuperación');
   const link = m.body.match(/https:\/\/prueba\.example(\/recuperar\?t=\w+)/)[1];
   const form = await v.form(link, 'name="new"');
-  assert.equal(await v.post(link, { ...form, new: 'clave-nueva-2' }), '/login?clave=1');
+  assert.equal(await v.post(link, { ...form, new: 'clave-nueva-2' }), '/cuenta?clave=ok#clave');
   assert.match(await v.post(link, { ...form, new: 'clave-robada-3' }), /estado=caducado/);
   assert.match((await ana.html('/cuenta')).to ?? '', /login/);
   assert.match(await ana.send('/login', 'name="password"', { username: 'ana_prueba', password: 'clave-larga-1' }), /error=/);
@@ -235,6 +235,38 @@ test('cobrar y cancelar deja rastro: anuncio retirado, aviso a moderación y cha
   assert.equal(db.prepare(`SELECT COUNT(*) n FROM messages WHERE body = 'Devuélveme el dinero'`).get().n, 1);
 });
 
+test('con un trato pagado en revisión no se puede borrar la cuenta', async () => {
+  const p = '/cuenta';
+  assert.match((await bea.html(p)).text, /trato pagado en revisión/);
+  const del = await ana.form(p, 'Tu contraseña, para confirmar');
+  assert.match(await bea.post(p, { ...del, password: 'clave-larga-1' }), /error=revision/);
+  assert.equal(db.prepare('SELECT deleted_at FROM users WHERE id = 2').get().deleted_at, null);
+});
+
+test('pedir enlaces con el nombre de otro no le deja sin recuperar su contraseña', async () => {
+  mails.length = 0;
+  for (const ip of ['71.0.0.1', '71.0.0.2']) { const v = new Visitor(ip); for (let i = 0; i < 5; i++) await v.send('/recuperar', 'name="who"', { who: 'ana_prueba' }); }
+  await until(() => mails.length >= 6, 'enlaces pedidos por otros');
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(mails.length, 6, 'tres por dirección');
+  await new Visitor('72.0.0.1').send('/recuperar', 'name="who"', { who: 'ana_prueba' });
+  await until(() => mails.length === 7, 'enlace para la dueña');
+});
+
+test('un usuario no puede gastar los avisos de toda la web', async () => {
+  const n = (k) => db.prepare('SELECT COUNT(*) n FROM throttle WHERE key = ?').get(k).n;
+  const u = db.prepare(`INSERT INTO users (username, pass_hash, email, unsub_token) VALUES (?, 'x', ?, 'x')`), w = db.prepare('INSERT INTO wishlist (user_id, car_id) VALUES (?, ?)');
+  for (let i = 0; i < 30; i++) w.run(Number(u.run(`deseo_${i}`, `deseo${i}@prueba.example`).lastInsertRowid), car);
+  mails.length = 0;
+  const l = await publish(eva);
+  await until(() => mails.filter((m) => /^deseo/.test(m.to)).length >= 10, 'avisos de deseos');
+  await new Promise((r) => setTimeout(r, 500));
+  assert.equal(mails.filter((m) => /^deseo/.test(m.to)).length, 10, 'una cuenta nueva provoca diez como mucho');
+  assert.ok(n('avisos:deseos') < 20 && n('avisos:tratos') < 20);
+  await eva.send('/ventas', `name="id" value="${l}"`);
+  db.exec(`DELETE FROM wishlist WHERE user_id > 3; UPDATE users SET email = NULL WHERE id > 3`);
+});
+
 test('no se puede insistir abriendo tratos, y bloquear funciona', async () => {
   const l = await publish(bea);
   const form = await ana.form(`/anuncio/${l}`, 'name="listing"');
@@ -257,14 +289,14 @@ test('fotos: JPEG válido sí, imagen gigante o falsa no; suspender las oculta',
   db.exec('UPDATE users SET suspended = 0 WHERE id = 2');
 });
 
-test('desestimar una denuncia reinicia el plazo del trato', async () => {
+test('desestimar una denuncia devuelve al trato el tiempo en pausa', async () => {
   const l = await publish(ana);
   const d = Number((await bea.send(`/anuncio/${l}`, 'name="listing"')).match(/\/tratos\/(\d+)/)[1]);
-  const id = Number(db.prepare(`INSERT INTO reports (kind, target_id, reporter_id, about_user_id, reason, details) VALUES ('deal', ?, 2, 1, 'Otro motivo', 'x')`).run(d).lastInsertRowid);
+  const id = Number(db.prepare(`INSERT INTO reports (kind, target_id, reporter_id, about_user_id, reason, details, created_at) VALUES ('deal', ?, 2, 1, 'Otro motivo', 'x', datetime('now', '-10 days'))`).run(d).lastInsertRowid);
   db.prepare(`UPDATE deals SET step_at = datetime('now', '-50 days') WHERE id = ?`).run(d);
   await eva.send('/admin/denuncias', `name="id" value="${id}"`, { action: 'dismiss' });
   assert.equal(db.prepare('SELECT status FROM reports WHERE id = ?').get(id).status, 'dismissed');
-  assert.equal(db.prepare(`SELECT step_at > datetime('now', '-1 minute') ok FROM deals WHERE id = ?`).get(d).ok, 1);
+  assert.equal(db.prepare(`SELECT CAST(round(julianday('now') - julianday(step_at)) AS INTEGER) dias FROM deals WHERE id = ?`).get(d).dias, 40);
   await bea.send(`/tratos/${d}`, 'value="cancel"');
 });
 
@@ -286,7 +318,7 @@ test('copia de seguridad con la web en marcha, y restauración', () => {
   assert.equal(run().status, 0);
   assert.notEqual(run().status, 0, 'no debe pisar una carpeta con datos');
   const r = new DatabaseSync(path.join(to, 'app.db'));
-  assert.deepEqual([r.prepare('SELECT COUNT(*) n FROM users').get().n, r.prepare('SELECT COUNT(*) n FROM deals').get().n, r.prepare('SELECT COUNT(*) n FROM sessions').get().n], [3, db.prepare('SELECT COUNT(*) n FROM deals').get().n, 0]);
+  assert.deepEqual([r.prepare('SELECT COUNT(*) n FROM users').get().n, r.prepare('SELECT COUNT(*) n FROM deals').get().n, r.prepare('SELECT COUNT(*) n FROM sessions').get().n], [db.prepare('SELECT COUNT(*) n FROM users').get().n, db.prepare('SELECT COUNT(*) n FROM deals').get().n, 0]);
   r.close();
 });
 

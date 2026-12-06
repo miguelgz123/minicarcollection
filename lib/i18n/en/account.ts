@@ -1,5 +1,8 @@
 // Contraseña, correo y plazos de los tratos.
 export const ACCOUNT: Record<string, string> = {
+  'Un moderador ha retirado contenido de tu perfil.': 'A moderator has removed content from your profile.',
+  'Hay un trato pagado en revisión. Podrás borrar la cuenta cuando un moderador lo resuelva.': 'A paid deal is under review. You can delete your account once a moderator resolves it.',
+  'Un moderador ha retirado el texto y la foto de este anuncio.': 'A moderator has removed the text and photo of this listing.',
   'Devuelve antes el dinero. El anuncio se retira y un moderador comprobará la devolución.': 'Refund the money first. The listing is taken down and a moderator will check the refund.',
   '@{who} ha cancelado con el pago ya indicado. Acordad aquí la devolución; lo revisará un moderador.': '@{who} cancelled after the payment was marked. Agree on the refund here; a moderator will review it.',
   'No podrá abrir tratos contigo.': 'They will not be able to open deals with you.',

@@ -5,7 +5,7 @@ import { tokenHash } from './dbcore.mjs';
 import { sysText } from './deals';
 import { isLocale, makeI18n, type Locale } from './i18n/core';
 import { sendMail } from './mail';
-import { allow } from './safe';
+import { allow, used } from './safe';
 import { SITE } from './site';
 
 // Avisos por correo. Solo se escribe a quien ha dado un correo, lo ha verificado y mantiene el aviso activado.
@@ -16,8 +16,23 @@ export const newToken = () => crypto.randomBytes(24).toString('hex');
 export const validEmail = (s: string) => s.length <= 120 && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(s);
 /** Clave del tope de correos por dirección: «ana+1@x.es» y «ana+2@x.es» son el mismo buzón. */
 export const mailKey = (s: string) => `mailto:${s.toLowerCase().replace(/\+[^@]*(?=@)/, '')}`;
-/** Tope diario de avisos de toda la web, para no agotar el proveedor ni quemar el dominio. Las contraseñas van aparte. */
-const alertBudget = () => allow('avisos', Number(process.env.MAIL_ALERTS_PER_DAY) || 250, 86400);
+/**
+ * Tope diario de avisos de toda la web, para no agotar el proveedor ni quemar el dominio. Va por clases, para que una
+ * no deje sin correo a las otras; las contraseñas no cuentan aquí.
+ */
+const SHARE = { deseos: 0.35, tratos: 0.45, cierres: 0.2 };
+function budget(kind: keyof typeof SHARE) {
+  const max = Math.max(1, Math.floor((Number(process.env.MAIL_ALERTS_PER_DAY) || 250) * SHARE[kind]));
+  const ok = allow(`avisos:${kind}`, max, 86400);
+  const n = used(`avisos:${kind}`, 86400);
+  if (!ok || n === Math.ceil(max * 0.8)) console.warn(`[mail] avisos de ${kind}: ${n} de ${max} hoy${ok ? '' : ' (tope: no se envía)'}`);
+  return ok;
+}
+/** Cuántos correos puede provocar hoy un usuario. Las cuentas recientes, menos: así no se gasta el tope con cuentas creadas a propósito. */
+function senderOk(userId: number, kind: 'deseos' | 'tratos') {
+  const old = !!get(`SELECT 1 FROM users WHERE id = ? AND created_at < datetime('now', '-7 days')`, userId);
+  return allow(`de:${kind}:${userId}`, kind === 'deseos' ? (old ? 40 : 10) : old ? 20 : 8, 86400);
+}
 
 /** Dirección pública de la web para los enlaces de los correos: SITE_URL o, si no, la de la petición en curso. */
 export async function baseUrl() {
@@ -91,7 +106,7 @@ export async function mailDealClosed(dealId: number) {
     `SELECT u.id, u.username, u.email, u.lang, u.unsub_token FROM users u JOIN deals d ON u.id IN (d.buyer_id, d.seller_id)
      WHERE d.id = ? AND u.email IS NOT NULL AND u.notify_msgs = 1 AND u.suspended = 0 AND u.deleted_at IS NULL`, dealId);
   for (const r of d ? rcpts : []) {
-    if (!alertBudget()) return;
+    if (!budget('cierres')) return;
     const { t } = tr(r.lang);
     await sendMail({
       to: r.email,
@@ -122,8 +137,12 @@ export async function notifyWish(listingId: number, base: string) {
      WHERE w.car_id = ? AND u.id != ? AND u.email IS NOT NULL AND u.notify_wish = 1 AND u.suspended = 0 AND u.deleted_at IS NULL LIMIT 500`, l.car_id, l.seller_id);
   for (const r of rcpts) {
     // Volver a publicar el mismo coche no vuelve a avisar, y nadie recibe más de cinco avisos de deseos al día.
-    if (get('SELECT 1 FROM blocks WHERE user_id = ? AND blocked_id = ?', r.id, l.seller_id) || !allow(`wish:${r.id}:${l.car_id}`, 1, 7 * 86400) || !allow(`wishday:${r.id}`, 5, 86400)) continue;
-    if (!alertBudget()) return;
+    const key = `wish:${r.id}:${l.car_id}`;
+    if (used(key, 7 * 86400) || used(`wishday:${r.id}`, 86400) >= 5 || get('SELECT 1 FROM blocks WHERE user_id = ? AND blocked_id = ?', r.id, l.seller_id)) continue;
+    // Primero los topes generales: si no queda presupuesto, el aviso de este usuario no se da por hecho.
+    if (!senderOk(l.seller_id, 'deseos') || !budget('deseos')) return;
+    allow(key, 1, 7 * 86400);
+    allow(`wishday:${r.id}`, 5, 86400);
     const { t, money } = tr(r.lang);
     const car = [l.name, l.year].filter(Boolean).join(' ');
     await sendMail({
@@ -152,7 +171,7 @@ export async function notifyDeal(dealId: number, fromUserId: number, base: strin
     `SELECT id, username, email, lang, unsub_token FROM users WHERE id = ? AND email IS NOT NULL AND notify_msgs = 1 AND suspended = 0 AND deleted_at IS NULL`, toBuyer ? d.buyer_id : d.seller_id);
   if (!r) return;
   const to = toBuyer ? d.buyer_id : d.seller_id;
-  if (!allow(`dealmail:${fromUserId}:${to}`, 6, 86400) || !alertBudget()) return;
+  if (!allow(`dealmail:${fromUserId}:${to}`, 6, 86400) || !senderOk(fromUserId, 'tratos') || !budget('tratos')) return;
   const last = get<{ body: string; sender: string | null }>(
     `SELECT m.body, u.username sender FROM messages m LEFT JOIN users u ON u.id = m.sender_id WHERE m.deal_id = ? ORDER BY m.id DESC LIMIT 1`, dealId);
   const from = get<{ username: string }>('SELECT username FROM users WHERE id = ?', fromUserId)?.username ?? '';

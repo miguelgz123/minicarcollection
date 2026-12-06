@@ -35,6 +35,10 @@ export function sysText(t: (s: string, vars?: Record<string, string>) => string,
   const [code, who = ''] = body.slice(1).split('|');
   return SYS[code] ? t(SYS[code], { who }) : body;
 }
+/** ¿Se puede escribir? Cancelado tras un pago, solo mientras un moderador lo revisa: hay que acordar la devolución. */
+export const chatOpen = (d: { id: number; status: string; paid_at: string | null }) =>
+  (d.status !== 'cancelled' && d.status !== 'declined')
+  || (!!d.paid_at && !!get(`SELECT 1 FROM reports WHERE kind = 'deal' AND target_id = ? AND status = 'open'`, d.id));
 export const isClosed = (s: string) => s === 'received' || s === 'cancelled' || s === 'declined';
 
 export type Deal = {

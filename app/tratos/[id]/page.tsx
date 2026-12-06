@@ -5,7 +5,7 @@ import { CarImage } from '@/components/CarImage';
 import { AutoRefresh, ConfirmButton, StarsInput, SubmitButton } from '@/components/client';
 import { Stars } from '@/components/ui';
 import { get, run } from '@/lib/db';
-import { STEPS, STEP_LABEL, getDeal, isClosed, messagesOf, myRating, scores, sysText } from '@/lib/deals';
+import { STEPS, STEP_LABEL, chatOpen, getDeal, isClosed, messagesOf, myRating, scores, sysText } from '@/lib/deals';
 import { listingPhoto } from '@/lib/queries';
 import { DEADLINE_DAYS, NOSHIP_DAYS, RATE_DAYS } from '@/lib/dealcore.mjs';
 import { carUrl } from '@/lib/format';
@@ -177,7 +177,7 @@ export default async function Trato({ params }: { params: Promise<{ id: string }
               )
           ))}
         </ol>
-        {closed && d.status !== 'received' && !d.paid_at ? null : (
+        {!chatOpen(d) ? null : (
           <form action={sendMessage} className="chat-form">
             <input type="hidden" name="deal" value={d.id} />
             <textarea name="body" rows={2} maxLength={2000} required placeholder={t('Escribe a @{who}…', { who: other })} aria-label={t('Mensaje')} />

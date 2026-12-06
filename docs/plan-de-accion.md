@@ -25,7 +25,7 @@ Va por delante de las demás fases. Objetivo de Miguel: tener la web lista para 
 | S3 | Plazos automáticos en los tratos (B9) | Hecha |
 | S4 | Copias y restauración probada (B4) | Hecha en local; falta llevarlas fuera del servidor |
 | S5 | Pruebas automáticas de lo crítico (B12) | Hecha: `npm test` |
-| S6 | Revisión de seguridad independiente (B14) | En curso |
+| S6 | Revisión de seguridad independiente (B14) | Hecha, dos vueltas; corregidos todos los bloqueos. Los tres últimos, comprobados con pruebas automáticas, sin tercera vuelta |
 | S7 | Subir al servidor y publicar (B16): `docs/publicar.md` | Espera a T-5003, T-5004 y T-5005 |
 | S8 | Accesibilidad básica (A11) y retoques de diseño | Pendiente |
 

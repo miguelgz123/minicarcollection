@@ -11,6 +11,7 @@ import { NOSHIP_DAYS, RATE_DAYS, closePaid, completeDeal, declineOpen as decline
 import { dataPath } from '@/lib/paths.mjs';
 import { readPhoto } from '@/lib/photo.mjs';
 import { isBlocked } from '@/lib/social';
+import { chatOpen } from '@/lib/deals';
 import { MAX_PASS, currentUser, endSession, hashPass, knownDevice, requireUser, startSession, verifyPass } from '@/lib/auth';
 import { CONDITIONS, PACKAGINGS, carUrl } from '@/lib/format';
 import { allow, clientIp, safePath } from '@/lib/safe';
@@ -57,13 +58,15 @@ export async function register(fd: FormData) {
 export async function login(fd: FormData) {
   const username = str(fd, 'username').toLowerCase();
   const next = safeNext(str(fd, 'next'));
+  const wrong = () => redirect(`/login?error=${encodeURIComponent('Usuario o contraseña incorrectos')}&next=${encodeURIComponent(next)}`);
+  // Un nombre imposible no cuenta: se podría usar para gastar los intentos de otro.
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) wrong();
   // El tope estricto es por usuario y dirección. El general por usuario no afecta a un navegador desde el que ya
   // entró: así nadie puede dejarlo fuera fallando a propósito con su nombre.
   const ip = await clientIp();
-  const key = username.slice(0, 20);
   const owner = get<{ id: number }>('SELECT id FROM users WHERE username = ?', username);
   const known = !!owner && await knownDevice(owner.id);
-  if (!allow(`loginip:${ip}`, 40, 900) || !allow(`login:${key}:${ip}`, 10, 900) || (!known && !allow(`login:${key}`, 100, 900))) {
+  if (!allow(`loginip:${ip}`, 40, 900) || !allow(`login:${username}:${ip}`, 10, 900) || (!known && !allow(`login:${username}`, 100, 900))) {
     redirect(`/login?error=${encodeURIComponent('Demasiados intentos. Espera un rato y vuelve a probar.')}&next=${encodeURIComponent(next)}`);
   }
   const u = get<{ id: number; pass_hash: string; suspended: number }>('SELECT id, pass_hash, suspended FROM users WHERE username = ? AND deleted_at IS NULL', username);
@@ -135,6 +138,10 @@ export async function removeFromGarage(fd: FormData) {
 export async function createListing(fd: FormData) {
   const user = await requireUser('/vender');
   const gidRaw = str(fd, 'gid');
+  // Foto real del artículo (opcional): llega ya reducida desde el navegador. Se lee antes de comprobar
+  // nada más: así no hay esperas entre mirar si ya está anunciado y guardarlo.
+  const file = fd.get('photo');
+  const photo = file instanceof Blob && file.size > 0 ? await readPhoto(file) : null;
   const price = money(str(fd, 'price'));
   let carId = str(fd, 'car_id');
   let gid: number | null = null;
@@ -153,9 +160,6 @@ export async function createListing(fd: FormData) {
   if (tooMany || !allow(`list:${user.id}`, 60, 3600)) {
     redirect(`/vender?error=${encodeURIComponent('Has llegado al límite de anuncios. Retira alguno o espera un rato.')}`);
   }
-  // Foto real del artículo (opcional): llega ya reducida desde el navegador. Si no vale, se dice antes de publicar.
-  const file = fd.get('photo');
-  const photo = file instanceof Blob && file.size > 0 ? await readPhoto(file) : null;
   if (file instanceof Blob && file.size > 0 && !photo) {
     redirect(`/vender?${gid ? `garaje=${gid}` : `coche=${encodeURIComponent(carId)}`}&error=${encodeURIComponent('No hemos podido preparar esa foto. Prueba con otra imagen.')}`);
   }
@@ -238,7 +242,7 @@ export async function toggleWish(carId: string): Promise<{ ok: boolean; on: bool
   if (typeof carId !== 'string' || !get('SELECT 1 FROM cars WHERE id = ?', carId)) return { ok: false, on: false };
   const had = get('SELECT 1 FROM wishlist WHERE user_id = ? AND car_id = ?', user.id, carId);
   if (had) run('DELETE FROM wishlist WHERE user_id = ? AND car_id = ?', user.id, carId);
-  else if (get<{ n: number }>('SELECT COUNT(*) n FROM wishlist WHERE user_id = ?', user.id)!.n >= 5000) return { ok: false, on: false };
+  else if (get<{ n: number }>('SELECT COUNT(*) n FROM wishlist WHERE user_id = ?', user.id)!.n >= 5000 || !allow(`wishadd:${user.id}`, 600, 3600)) return { ok: false, on: false };
   else run('INSERT INTO wishlist (user_id, car_id) VALUES (?, ?)', user.id, carId);
   revalidatePath('/garaje');
   return { ok: true, on: !had };
@@ -356,8 +360,8 @@ export async function sendMessage(fd: FormData) {
   const dealId = Number(str(fd, 'deal'));
   const d = get<{ id: number; buyer_id: number; seller_id: number; status: string; paid_at: string | null }>('SELECT id, buyer_id, seller_id, status, paid_at FROM deals WHERE id = ? AND (seller_id = ? OR buyer_id = ?)', dealId, user.id, user.id);
   const body = str(fd, 'body').slice(0, 2000);
-  // En un trato cancelado o rechazado ya no se puede escribir, salvo que hubiera un pago: hay que acordar la devolución.
-  const shut = !!d && !d.paid_at && (d.status === 'cancelled' || d.status === 'declined' || isBlocked(user.id === d.buyer_id ? d.seller_id : d.buyer_id, user.id));
+  // El bloqueo no corta una compra en marcha con el pago ya indicado; antes y después, sí.
+  const shut = !!d && (!chatOpen(d) || (!['paid', 'shipped', 'cancelled'].includes(d.status) && isBlocked(user.id === d.buyer_id ? d.seller_id : d.buyer_id, user.id)));
   if (!d || !body || shut || !allow(`msg:${user.id}`, 60, 600)) redirect(`/tratos/${dealId || ''}`);
   say(d.id, user.id, body);
   touch(d.id, user.id, d.buyer_id);

@@ -33,7 +33,8 @@ export default async function Anuncio({ params, searchParams }: { params: Promis
     ? get<{ id: number }>(`SELECT id FROM deals WHERE listing_id = ? AND buyer_id = ? AND status NOT IN ('cancelled','declined') ORDER BY id DESC`, l.id, user.id)
     : undefined;
   const shown = ['active', 'reserved', 'sold'].includes(l.status) || mine || isAdmin(user);
-  const removed = l.status === 'removed' ? get<{ removed_reason: string | null }>('SELECT removed_reason FROM listings WHERE id = ?', l.id) : undefined;
+  const removed = get<{ removed_reason: string | null }>('SELECT removed_reason FROM listings WHERE id = ?', l.id);
+  const hidden = !!get('SELECT 1 FROM users WHERE id = ? AND suspended = 1', l.seller_id);
   // Para seguir mirando: el mismo coche con otros vendedores y el resto de anuncios de este.
   const same = listings({ where: `l.status = 'active' AND l.car_id = ? AND l.id <> ?`, params: [l.car_id, l.id], order: 'l.price ASC', limit: 5 });
   const more = listings({ where: `l.status = 'active' AND l.seller_id = ? AND l.id <> ?`, params: [l.seller_id, l.id], limit: 5 });
@@ -57,7 +58,8 @@ export default async function Anuncio({ params, searchParams }: { params: Promis
             <div><span className="muted small">{t('Estado')}</span><strong>{t(l.condition)}</strong></div>
             <div><span className="muted small">{t('Formato')}</span><strong>{t(l.packaging)}</strong></div>
           </div>
-          {l.description && shown && <p>{l.description}</p>}
+          {l.status === 'sold' && mine && removed?.removed_reason && <p className="flash err" role="note">{t('Un moderador ha retirado el texto y la foto de este anuncio.')} {t('Motivo: {reason}', { reason: removed.removed_reason })} {t('Si no estás de acuerdo, escribe a {email}.', { email: contactEmail() })}</p>}
+          {l.description && shown && !hidden && <p>{l.description}</p>}
           <p className="muted">
             {t('Vende')} <strong><Link href={`/u/${encodeURIComponent(l.seller)}`}>@{l.seller}</Link></strong>{l.seller_location && ` ${t('desde {place}', { place: l.seller_location })}`} · {t('publicado el {date}', { date: date(l.created_at) })}
             <br /><Stars score={score} />

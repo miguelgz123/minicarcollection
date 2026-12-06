@@ -2,7 +2,7 @@ import { flat } from '@/lib/safe';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CarImage } from '@/components/CarImage';
-import { CarCard, Flash } from '@/components/ui';
+import { MorePages, CarCard, Flash } from '@/components/ui';
 import { get } from '@/lib/db';
 import { PhotoField, SubmitButton } from '@/components/client';
 import { garageOf, getCar, type Car } from '@/lib/queries';
@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('Vender un coche') };
 }
 
-type SP = Promise<{ coche?: string; garaje?: string; error?: string }>;
+type SP = Promise<{ coche?: string; garaje?: string; error?: string; pag?: string }>;
 
 export default async function Vender({ searchParams }: { searchParams: SP }) {
   const sp = flat(await searchParams);
@@ -32,7 +32,10 @@ export default async function Vender({ searchParams }: { searchParams: SP }) {
   }
 
   if (!car) {
-    const items = garageOf(user.id).filter((i) => !i.listing_id);
+    const free = garageOf(user.id).filter((i) => !i.listing_id);
+    const pages = Math.max(1, Math.ceil(free.length / 240));
+    const page = Math.min(pages, Math.max(1, parseInt(sp.pag ?? '', 10) || 1));
+    const items = free.slice((page - 1) * 240, page * 240);
     return (
       <>
         <h1>{t('Vender un coche')}</h1>
@@ -44,6 +47,7 @@ export default async function Vender({ searchParams }: { searchParams: SP }) {
             </CarCard>
           ))}
         </div>
+        <MorePages page={page} pages={pages} href={(n) => `/vender?pag=${n}`} />
         {items.length === 0 && (
           <div className="empty">
             <p><strong>{t('No tienes coches libres para vender.')}</strong></p>

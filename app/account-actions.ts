@@ -5,13 +5,13 @@ import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { all, get, run, tx } from '@/lib/db';
-import { MAX_PASS, currentUser, endSession, hashPass, requireUser, startSession, verifyPass } from '@/lib/auth';
+import { MAX_PASS, currentUser, endSession, hashPass, knownDevice, requireUser, startSession, verifyPass } from '@/lib/auth';
 import { tokenHash } from '@/lib/dbcore.mjs';
 import { dataPath } from '@/lib/paths.mjs';
 import { prefs } from '@/lib/i18n';
 import { baseUrl, mailDealClosed, mailEmailChange, mailKey, mailPasswordChanged, mailReset, startEmail, validEmail } from '@/lib/notify';
 import { allow, clientIp, safePath } from '@/lib/safe';
-import { REPORT_KINDS, REPORT_REASONS, isAdmin, reportTarget, type ReportKind } from '@/lib/moderation';
+import { REPORT_KINDS, REPORT_REASONS, isAdmin, paidUnderReview, reportTarget, type ReportKind } from '@/lib/moderation';
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 const upload = (name: string) => dataPath('uploads', name);
@@ -57,9 +57,10 @@ export async function resolveReport(fd: FormData) {
   const id = Number(str(fd, 'id'));
   const action = str(fd, 'action');
   const note = str(fd, 'note').slice(0, 500);
-  const r = get<{ id: number; kind: string; target_id: number; listing_id: number | null; about_user_id: number | null; status: string }>('SELECT * FROM reports WHERE id = ?', id);
+  const r = get<{ id: number; created_at: string; kind: string; target_id: number; listing_id: number | null; about_user_id: number | null; status: string }>('SELECT * FROM reports WHERE id = ?', id);
   const gone: number[] = [];
   const shut: number[] = [];
+  const photos: number[] = [];
   if (!r || r.status !== 'open' || !['dismiss', 'remove', 'clean', 'suspend', 'close'].includes(action)) redirect('/admin/denuncias');
   if (action !== 'dismiss' && note.length < 5) redirect('/admin/denuncias?error=motivo');
   tx(() => {
@@ -73,7 +74,9 @@ export async function resolveReport(fd: FormData) {
     }
     if (action === 'clean' && r.about_user_id) {
       // Perfil limpio: sin texto ni ciudad, colección y listas en privado, y fuera los comentarios que dejó.
-      run('UPDATE users SET bio = NULL, location = NULL, public = 0 WHERE id = ?', r.about_user_id);
+      run('UPDATE users SET bio = NULL, location = NULL, public = 0, mod_note = ? WHERE id = ?', note, r.about_user_id);
+      for (const g of all<{ id: number }>('SELECT id FROM garage WHERE user_id = ? AND photo IS NOT NULL', r.about_user_id)) photos.push(g.id);
+      run('UPDATE garage SET photo = NULL WHERE user_id = ?', r.about_user_id);
       run('UPDATE lists SET public = 0 WHERE user_id = ?', r.about_user_id);
       run('UPDATE ratings SET comment = NULL WHERE from_id = ?', r.about_user_id);
     }
@@ -93,15 +96,17 @@ export async function resolveReport(fd: FormData) {
     }
     run(`UPDATE reports SET status = ?, action = ?, resolution = ?, resolved_at = datetime('now'), resolved_by = ? WHERE id = ?`,
       action === 'dismiss' ? 'dismissed' : 'actioned', action, note || null, user.id, r.id);
-    // Un trato que sigue adelante tras la denuncia empieza su plazo de nuevo: mientras se revisaba estaba en pausa.
+    // Un trato que sigue adelante recupera el tiempo que estuvo en pausa por la denuncia, ni más ni menos.
     if (r.kind === 'deal' && !get(`SELECT 1 FROM reports WHERE kind = 'deal' AND target_id = ? AND status = 'open'`, r.target_id)) {
-      run(`UPDATE deals SET step_at = datetime('now') WHERE id = ? AND status IN ('open','accepted','paid','shipped')`, r.target_id);
+      run(`UPDATE deals SET step_at = datetime(COALESCE(step_at, updated_at), '+' || (strftime('%s', 'now') - strftime('%s', MAX(?, COALESCE(step_at, updated_at)))) || ' seconds')
+           WHERE id = ? AND status IN ('open','accepted','paid','shipped')`, r.created_at, r.target_id);
     }
     // Las demás denuncias abiertas sobre lo mismo quedan resueltas con la misma decisión.
     if (action === 'remove' && r.listing_id) run(`UPDATE reports SET status = 'actioned', action = 'remove', resolution = ?, resolved_at = datetime('now'), resolved_by = ? WHERE status = 'open' AND listing_id = ?`, note, user.id, r.listing_id);
     if (action === 'suspend' && r.about_user_id) run(`UPDATE reports SET status = 'actioned', action = 'suspend', resolution = ?, resolved_at = datetime('now'), resolved_by = ? WHERE status = 'open' AND about_user_id = ?`, note, user.id, r.about_user_id);
   });
   for (const lid of gone) await rm(upload(`anuncio-${lid}.webp`));
+  for (const g of photos) await rm(upload(`${g}.webp`));
   after(async () => { for (const id of shut) await mailDealClosed(id); });
   revalidatePath('/mercado');
   redirect('/admin/denuncias?ok=1');
@@ -124,6 +129,8 @@ export async function deleteAccount(fd: FormData) {
   const row = get<{ pass_hash: string }>('SELECT pass_hash FROM users WHERE id = ?', user.id)!;
   if (!allow(`pw:${user.id}`, 10, 900) || !verifyPass(str(fd, 'password'), row.pass_hash)) redirect('/cuenta?error=pass');
   if (get(`SELECT 1 FROM deals WHERE (seller_id = ? OR buyer_id = ?) AND status IN ('accepted','paid','shipped')`, user.id, user.id)) redirect('/cuenta?error=tratos');
+  // Con un trato pagado en revisión no se puede borrar: se perdería el rastro que necesitan el comprador y el moderador.
+  if (paidUnderReview(user.id)) redirect('/cuenta?error=revision');
   const garage = all<{ id: number }>('SELECT id FROM garage WHERE user_id = ?', user.id);
   const mineL = all<{ id: number }>('SELECT id FROM listings WHERE seller_id = ?', user.id);
   const gone = `eliminado_${user.id}`;
@@ -198,13 +205,18 @@ export async function changePassword(fd: FormData) {
 export async function requestReset(fd: FormData) {
   const who = str(fd, 'who').toLowerCase().slice(0, 120);
   if (!who) redirect('/recuperar');
-  if (!allow(`reset:${await clientIp()}`, 6, 3600)) redirect('/recuperar?estado=limite');
+  const ip = await clientIp();
+  if (!allow(`reset:${ip}`, 6, 3600)) redirect('/recuperar?estado=limite');
   const base = await baseUrl();
   after(async () => {
     // Un mismo correo puede estar en varias cuentas: se manda un enlace para cada una, en un solo mensaje por cuenta.
     const users = all<{ id: number; email: string }>(
       `SELECT id, email FROM users WHERE (username = ? OR email = ?) AND email IS NOT NULL AND deleted_at IS NULL LIMIT 5`, who, who);
-    for (const u of users) if (allow(`resetuser:${u.id}`, 3, 3600) && allow(`resetday:${u.id}`, 5, 86400)) await mailReset(u.id, base);
+    for (const u of users) {
+      // El tope estricto es por cuenta y dirección: pedir enlaces con el nombre de otro no le deja a él sin el suyo.
+      if (!allow(`reset:${u.id}:${ip}`, 3, 3600) || !allow(`resetd:${u.id}:${ip}`, 5, 86400)) continue;
+      if (await knownDevice(u.id) || allow(`resetday:${u.id}`, 20, 86400)) await mailReset(u.id, base);
+    }
   });
   redirect('/recuperar?estado=enviado');
 }
@@ -224,7 +236,10 @@ export async function resetPassword(fd: FormData) {
   if (!userId) redirect('/recuperar?estado=caducado');
   const base = await baseUrl();
   after(() => mailPasswordChanged(userId, base));
-  redirect('/login?clave=1');
+  // Entra directamente: si alguien está fallando a propósito con su nombre, el tope de acceso no le deja fuera.
+  if (get('SELECT 1 FROM users WHERE id = ? AND suspended = 1', userId)) redirect('/login?clave=1');
+  await startSession(userId);
+  redirect('/cuenta?clave=ok#clave');
 }
 
 // ---------- avisos por correo ----------

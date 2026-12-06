@@ -26,15 +26,16 @@ export async function clientIp() {
 /** Los topes se olvidan al día; el de «ya te avisamos de este coche», a la semana. */
 export const cleanThrottle = () => run(`DELETE FROM throttle WHERE at < datetime('now', CASE WHEN key LIKE 'wish:%' THEN '-8 days' ELSE '-1 day' END)`);
 
+/** Cuántas veces se ha contado `key` en los últimos `seconds`. */
+export const used = (key: string, seconds: number) => get<{ n: number }>(`SELECT COUNT(*) n FROM throttle WHERE key = ? AND at > datetime('now', ?)`, key, `-${Math.round(seconds)} seconds`)!.n;
+
 /**
  * Límite de uso sencillo: `true` si la acción `key` aún no ha llegado a `max` veces en los últimos `seconds`.
  * Cada llamada cuenta. Los registros viejos se van borrando solos.
  */
 export function allow(key: string, max: number, seconds: number) {
-  const since = `-${Math.round(seconds)} seconds`;
   if (Math.random() < 0.02) cleanThrottle();
-  const n = get<{ n: number }>(`SELECT COUNT(*) n FROM throttle WHERE key = ? AND at > datetime('now', ?)`, key, since)!.n;
-  if (n >= max) return false;
+  if (used(key, seconds) >= max) return false;
   run('INSERT INTO throttle (key) VALUES (?)', key);
   return true;
 }
