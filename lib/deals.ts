@@ -22,6 +22,11 @@ const SYS: Record<string, string> = {
   rated: '@{who} ha dejado su valoración.',
   modclosed: 'El trato se ha cerrado por una decisión de moderación.',
   withdrawn: 'El vendedor ha retirado el anuncio.',
+  noship: '@{who} ha cerrado el trato porque no se marcó el envío. Lo revisará un moderador.',
+  autonoship: 'El envío no se marcó dentro del plazo: el trato se cierra y lo revisará un moderador.',
+  autoreceived: 'Ha pasado el plazo sin noticias del comprador: el trato se da por recibido. Ya podéis valoraros.',
+  expired: 'El vendedor no ha respondido dentro del plazo: el trato se cancela.',
+  expiredback: 'El pago no se marcó dentro del plazo: el trato se cancela y el coche vuelve a estar a la venta.',
   gone: 'El otro usuario ha cerrado su cuenta. El trato queda cancelado.',
 };
 export function sysText(t: (s: string, vars?: Record<string, string>) => string, body: string | null) {
@@ -33,17 +38,18 @@ export const isClosed = (s: string) => s === 'received' || s === 'cancelled' || 
 
 export type Deal = {
   id: number; listing_id: number; car_id: string; seller_id: number; buyer_id: number; price: number;
-  status: DealStatus; created_at: string; updated_at: string; buyer_seen: string | null; seller_seen: string | null;
+  status: DealStatus; created_at: string; updated_at: string; step_at: string | null; buyer_seen: string | null; seller_seen: string | null;
   seller: string; buyer: string; seller_location: string | null; buyer_location: string | null;
   name: string; year: number | null; series: string | null; color: string | null; image_url: string | null;
   condition: string; packaging: string; photo: string | null;
-  last_body: string | null; last_at: string | null; unread: number;
+  last_body: string | null; last_sys: number; last_at: string | null; unread: number;
 };
 
 const SELECT = (me: string) => `
   SELECT d.*, s.username seller, b.username buyer, s.location seller_location, b.location buyer_location,
     c.name, c.year, c.series, c.color, c.image_url, l.condition, l.packaging, l.photo,
     (SELECT body FROM messages m WHERE m.deal_id = d.id ORDER BY m.id DESC LIMIT 1) last_body,
+    (SELECT sender_id IS NULL FROM messages m WHERE m.deal_id = d.id ORDER BY m.id DESC LIMIT 1) last_sys,
     (SELECT created_at FROM messages m WHERE m.deal_id = d.id ORDER BY m.id DESC LIMIT 1) last_at,
     (SELECT COUNT(*) FROM messages m WHERE m.deal_id = d.id AND (m.sender_id IS NULL OR m.sender_id != ${me})
        AND m.created_at > COALESCE(CASE WHEN d.buyer_id = ${me} THEN d.buyer_seen ELSE d.seller_seen END, '')) unread

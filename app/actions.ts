@@ -2,12 +2,14 @@
 
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
-import { baseUrl, notifyDeal, notifyWish } from '@/lib/notify';
+import { baseUrl, notifyDeal, notifyWish, startEmail, validEmail } from '@/lib/notify';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
-import { CUR_COOKIE, LANG_COOKIE, isCurrency, isLocale } from '@/lib/i18n';
-import { all, get, run, tx } from '@/lib/db';
-import { currentUser, endSession, hashPass, requireUser, startSession, verifyPass } from '@/lib/auth';
+import { CUR_COOKIE, LANG_COOKIE, isCurrency, isLocale, prefs } from '@/lib/i18n';
+import { all, db, get, run, tx } from '@/lib/db';
+import { NOSHIP_DAYS, RATE_DAYS, closeNotShipped, completeDeal, declineOpen as declineIn, setStatus } from '@/lib/dealcore.mjs';
+import { dataPath } from '@/lib/paths.mjs';
+import { MAX_PASS, currentUser, endSession, hashPass, requireUser, startSession, verifyPass } from '@/lib/auth';
 import { CONDITIONS, PACKAGINGS, carUrl } from '@/lib/format';
 import { allow, clientIp, safePath } from '@/lib/safe';
 import crypto from 'node:crypto';
@@ -15,13 +17,7 @@ import crypto from 'node:crypto';
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 const safeNext = (n: string) => safePath(n, '/garaje');
 const RESERVED = /^(eliminado_|admin|moderad|soporte|support|paddock|demo$)/;
-/** Rechaza los tratos que seguían solo «interesados» en un anuncio que deja de estar disponible. */
-const declineOpen = (listingId: number, code: string) => {
-  for (const o of all<{ id: number }>(`SELECT id FROM deals WHERE listing_id = ? AND status = 'open'`, listingId)) {
-    run(`UPDATE deals SET status = 'declined', updated_at = datetime('now') WHERE id = ?`, o.id);
-    run('INSERT INTO messages (deal_id, sender_id, body) VALUES (?, NULL, ?)', o.id, `#${code}|`);
-  }
-};
+const declineOpen = (listingId: number, code: string) => declineIn(db, listingId, code);
 const money = (s: string) => {
   const n = Number(s.replace(',', '.'));
   return Number.isFinite(n) && n > 0 && n < 1_000_000 ? Math.round(n * 100) / 100 : null;
@@ -35,19 +31,30 @@ export async function register(fd: FormData) {
   const next = safeNext(str(fd, 'next'));
   const fail = (m: string) => redirect(`/registro?error=${encodeURIComponent(m)}&next=${encodeURIComponent(next)}`);
   if (!/^[a-z0-9_]{3,20}$/.test(username)) fail('El usuario debe tener de 3 a 20 letras, números o _');
-  if (password.length < 8) fail('La contraseña debe tener al menos 8 caracteres');
+  if (password.length < 8 || password.length > MAX_PASS) fail('La contraseña debe tener entre 8 y 200 caracteres');
+  const email = str(fd, 'email').toLowerCase();
+  if (email && !validEmail(email)) fail('Ese correo no parece válido.');
   if (fd.get('terms') !== '1') fail('Debes confirmar tu edad y aceptar las condiciones');
   if (RESERVED.test(username) || get('SELECT 1 FROM users WHERE username = ?', username)) fail('Ese usuario ya existe');
   if (!allow(`reg:${await clientIp()}`, 5, 3600)) fail('Demasiados intentos. Espera un rato y vuelve a probar.');
   const r = run(`INSERT INTO users (username, pass_hash, location, terms_at) VALUES (?,?,?, datetime('now'))`, username, hashPass(password), location);
   await startSession(Number(r.lastInsertRowid));
+  // Correo opcional: se confirma con un enlace y sirve para recuperar la contraseña. Que falle no impide el alta.
+  if (email) {
+    const { locale } = await prefs();
+    const base = await baseUrl();
+    if (allow(`mail:${await clientIp()}`, 6, 3600) && allow(`mailto:${email}`, 3, 86400)) after(() => startEmail(Number(r.lastInsertRowid), email, locale, base));
+  }
   redirect(next);
 }
 
 export async function login(fd: FormData) {
   const username = str(fd, 'username').toLowerCase();
   const next = safeNext(str(fd, 'next'));
-  if (!allow(`login:${username}`, 10, 900) || !allow(`loginip:${await clientIp()}`, 40, 900)) {
+  // El tope estricto es por usuario y dirección: así nadie puede dejar fuera a otro fallando a propósito con su nombre.
+  const ip = await clientIp();
+  const key = username.slice(0, 20);
+  if (!allow(`loginip:${ip}`, 40, 900) || !allow(`login:${key}:${ip}`, 10, 900) || !allow(`login:${key}`, 100, 900)) {
     redirect(`/login?error=${encodeURIComponent('Demasiados intentos. Espera un rato y vuelve a probar.')}&next=${encodeURIComponent(next)}`);
   }
   const u = get<{ id: number; pass_hash: string; suspended: number }>('SELECT id, pass_hash, suspended FROM users WHERE username = ? AND deleted_at IS NULL', username);
@@ -104,9 +111,9 @@ export async function removeFromGarage(fd: FormData) {
     return true;
   });
   if (!done) redirect('/garaje');
-  await (await import('node:fs')).promises.rm((await import('node:path')).join(process.cwd(), 'data', 'uploads', `${gid}.webp`), { force: true });
+  await (await import('node:fs')).promises.rm(dataPath('uploads', `${gid}.webp`), { force: true });
   for (const f of [`jobs/${gid}.webp`, `models/${gid}.glb`, `models/${gid}.error`]) {
-    await (await import('node:fs')).promises.rm((await import('node:path')).join(process.cwd(), 'data', '3d', f), { force: true });
+    await (await import('node:fs')).promises.rm(dataPath('3d', f), { force: true });
   }
   revalidatePath('/garaje');
   redirect('/garaje?ok=del');
@@ -145,7 +152,7 @@ export async function createListing(fd: FormData) {
     if (bytes.subarray(0, 4).toString('latin1') === 'RIFF' && bytes.subarray(8, 12).toString('latin1') === 'WEBP') {
       const fs = await import('node:fs');
       const path = await import('node:path');
-      const dir = path.join(process.cwd(), 'data', 'uploads');
+      const dir = dataPath('uploads');
       await fs.promises.mkdir(dir, { recursive: true });
       await fs.promises.writeFile(path.join(dir, `anuncio-${Number(r.lastInsertRowid)}.webp`), bytes);
       run('UPDATE listings SET photo = ? WHERE id = ?', Date.now().toString(36), Number(r.lastInsertRowid));
@@ -243,7 +250,7 @@ export async function saveGaragePhoto(fd: FormData) {
   if (bytes.subarray(0, 4).toString('latin1') !== 'RIFF' || bytes.subarray(8, 12).toString('latin1') !== 'WEBP') redirect(`${back}?error=foto`);
   const fs = await import('node:fs');
   const path = await import('node:path');
-  const dir = path.join(process.cwd(), 'data', 'uploads');
+  const dir = dataPath('uploads');
   await fs.promises.mkdir(dir, { recursive: true });
   await fs.promises.writeFile(path.join(dir, `${gid}.webp`), bytes);
   run('UPDATE garage SET photo = ? WHERE id = ?', Date.now().toString(36), gid);
@@ -258,7 +265,7 @@ export async function removeGaragePhoto(fd: FormData) {
   run('UPDATE garage SET photo = NULL WHERE id = ?', gid);
   const fs = await import('node:fs');
   const path = await import('node:path');
-  await fs.promises.rm(path.join(process.cwd(), 'data', 'uploads', `${gid}.webp`), { force: true });
+  await fs.promises.rm(dataPath('uploads', `${gid}.webp`), { force: true });
   revalidatePath('/garaje');
   redirect(`/garaje/${gid}?ok=foto_del`);
 }
@@ -275,7 +282,7 @@ export async function requestModel(fd: FormData): Promise<{ ok: boolean; error?:
   const path = await import('node:path');
   let bytes: Buffer;
   if (g.photo) {
-    bytes = await fs.promises.readFile(path.join(process.cwd(), 'data', 'uploads', `${gid}.webp`));
+    bytes = await fs.promises.readFile(dataPath('uploads', `${gid}.webp`));
   } else {
     const file = fd.get('photo');
     if (!(file instanceof Blob) || file.size < 200 || file.size > 900_000) return { ok: false, error: 'La foto no es válida.' };
@@ -348,13 +355,14 @@ export async function dealStep(fd: FormData) {
   const user = await requireUser('/tratos');
   const dealId = Number(str(fd, 'deal'));
   const step = str(fd, 'step');
+  let freed: number | null = null;
   const applied = tx(() => {
     const d = get<{ id: number; listing_id: number; car_id: string; seller_id: number; buyer_id: number; price: number; status: string }>(
       'SELECT * FROM deals WHERE id = ? AND (seller_id = ? OR buyer_id = ?)', dealId, user.id, user.id,
     );
     if (!d) return false;
     const seller = user.id === d.seller_id;
-    const set = (status: string) => run(`UPDATE deals SET status = ?, updated_at = datetime('now') WHERE id = ?`, status, d.id);
+    const set = (status: string) => setStatus(db, d.id, status);
     const who = user.username;
     if (step === 'accept' && seller && d.status === 'open') {
       const l = get<{ status: string }>('SELECT status FROM listings WHERE id = ?', d.listing_id);
@@ -372,22 +380,10 @@ export async function dealStep(fd: FormData) {
       set('shipped');
       say(d.id, null, `#shipped|${who}`);
     } else if (step === 'received' && !seller && d.status === 'shipped') {
-      set('received');
-      say(d.id, null, `#received|${who}`);
-      // La venta queda registrada con su precio: es el dato que alimenta precios y tendencias.
-      const l = get<{ garage_id: number | null; condition: string; packaging: string }>('SELECT garage_id, condition, packaging FROM listings WHERE id = ?', d.listing_id);
-      // Un anuncio retirado por moderación no pasa a vendido ni entra en el historial de precios.
-      run(`UPDATE listings SET status = 'sold', buyer_id = ?, sold_at = datetime('now') WHERE id = ? AND status IN ('reserved','active')`, d.buyer_id, d.listing_id);
-      run('UPDATE listings SET garage_id = NULL WHERE id = ?', d.listing_id);
-      if (l?.garage_id) {
-        const g = get<{ qty: number }>('SELECT qty FROM garage WHERE id = ? AND user_id = ?', l.garage_id, d.seller_id);
-        if (g && g.qty > 1) run('UPDATE garage SET qty = qty - 1 WHERE id = ?', l.garage_id);
-        else if (g) run('DELETE FROM garage WHERE id = ?', l.garage_id);
-      }
-      run('INSERT INTO garage (user_id, car_id, condition, packaging, qty, paid, note) VALUES (?,?,?,?,1,?,?)',
-        d.buyer_id, d.car_id, l?.condition ?? 'Como nuevo', l?.packaging ?? 'Suelto', d.price, 'Comprado en el mercado');
-      run('DELETE FROM wishlist WHERE user_id = ? AND car_id = ?', d.buyer_id, d.car_id);
-      declineOpen(d.listing_id, 'soldelsewhere');
+      freed = completeDeal(db, d, 'received', who);
+    } else if (step === 'noship' && !seller && d.status === 'paid'
+      && get(`SELECT 1 FROM deals WHERE id = ? AND COALESCE(step_at, updated_at) < datetime('now', ?)`, d.id, `-${NOSHIP_DAYS} days`)) {
+      closeNotShipped(db, d, 'noship', who);
     } else if (step === 'cancel' && ['open', 'accepted', 'paid'].includes(d.status) && (d.status !== 'paid' || seller)) {
       // Con el pago ya indicado, solo el vendedor puede cancelar (para devolver el dinero).
       set('cancelled');
@@ -397,6 +393,8 @@ export async function dealStep(fd: FormData) {
     touch(d.id, user.id, d.buyer_id);
     return true;
   });
+  // El coche vendido sale del garaje del vendedor: su foto propia también.
+  if (freed) await (await import('node:fs')).promises.rm(dataPath('uploads', `${freed}.webp`), { force: true });
   if (applied) {
     const base = await baseUrl();
     after(() => notifyDeal(dealId, user.id, base));
@@ -413,7 +411,8 @@ export async function rateDeal(fd: FormData) {
     'SELECT id, seller_id, buyer_id, status FROM deals WHERE id = ? AND (seller_id = ? OR buyer_id = ?)', dealId, user.id, user.id,
   );
   const stars = Math.round(Number(str(fd, 'stars')));
-  if (!d || d.status !== 'received' || !(stars >= 1 && stars <= 5)) redirect(`/tratos/${dealId || ''}`);
+  const late = !!get(`SELECT 1 FROM deals WHERE id = ? AND COALESCE(step_at, updated_at) < datetime('now', ?)`, dealId, `-${RATE_DAYS} days`);
+  if (!d || d.status !== 'received' || late || !(stars >= 1 && stars <= 5)) redirect(`/tratos/${dealId || ''}`);
   const to = user.id === d.seller_id ? d.buyer_id : d.seller_id;
   const ins = run('INSERT OR IGNORE INTO ratings (deal_id, from_id, to_id, stars, comment) VALUES (?,?,?,?,?)', d.id, user.id, to, stars, str(fd, 'comment').slice(0, 500) || null);
   if (ins.changes) {

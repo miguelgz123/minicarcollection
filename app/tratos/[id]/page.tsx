@@ -4,9 +4,10 @@ import { notFound } from 'next/navigation';
 import { CarImage } from '@/components/CarImage';
 import { AutoRefresh, ConfirmButton, StarsInput, SubmitButton } from '@/components/client';
 import { Stars } from '@/components/ui';
-import { run } from '@/lib/db';
+import { get, run } from '@/lib/db';
 import { STEPS, STEP_LABEL, getDeal, isClosed, messagesOf, myRating, scores, sysText } from '@/lib/deals';
 import { listingPhoto } from '@/lib/queries';
+import { DEADLINE_DAYS, NOSHIP_DAYS, RATE_DAYS } from '@/lib/dealcore.mjs';
 import { carUrl } from '@/lib/format';
 import { i18n } from '@/lib/i18n';
 import { requireUser } from '@/lib/auth';
@@ -20,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Trato({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
   const user = await requireUser(`/tratos/${id}`);
-  const { t, money, dateTime } = await i18n();
+  const { t, money, date, dateTime } = await i18n();
   const d = getDeal(id, user.id);
   if (!d) notFound();
   const selling = d.seller_id === user.id;
@@ -47,6 +48,18 @@ export default async function Trato({ params }: { params: Promise<{ id: string }
     : d.status === 'paid' ? t('Esperando a que @{who} lo envíe.', { who: d.seller })
     : d.status === 'shipped' ? t('Esperando a que @{who} confirme que lo ha recibido.', { who: d.buyer })
     : null;
+  // Plazos: cuentan desde el último paso. Si este usuario ha denunciado el trato, están en pausa.
+  const since = d.step_at ?? d.updated_at;
+  const plus = (days: number) => new Date(Date.parse(`${since.replace(' ', 'T')}Z`) + days * 864e5).toISOString().slice(0, 19).replace('T', ' ');
+  const past = (days: number) => plus(days) < new Date().toISOString().slice(0, 19).replace('T', ' ');
+  const reported = !closed && !!get(`SELECT 1 FROM reports WHERE kind = 'deal' AND target_id = ? AND reporter_id = ? AND status = 'open'`, d.id, user.id);
+  const limit = closed ? '' : date(plus(DEADLINE_DAYS[d.status as keyof typeof DEADLINE_DAYS]));
+  const deadline = closed ? null
+    : reported ? t('Has denunciado este trato: los plazos están en pausa hasta que lo revisemos.')
+    : d.status === 'open' ? t('Si el vendedor no responde antes del {date}, el trato se cancela solo.', { date: limit })
+    : d.status === 'accepted' ? t('Si el pago no se marca antes del {date}, el trato se cancela y el coche vuelve a estar a la venta.', { date: limit })
+    : d.status === 'paid' ? t('Si el envío no se marca antes del {date}, el trato se cierra y lo revisa un moderador.', { date: limit })
+    : t('Si el comprador no dice nada antes del {date}, el trato se dará por recibido. Si el coche no llega, hay que denunciarlo antes.', { date: limit });
   const canCancel = ['open', 'accepted'].includes(d.status) || (d.status === 'paid' && selling);
 
   return (
@@ -116,6 +129,16 @@ export default async function Trato({ params }: { params: Promise<{ id: string }
               </form>
             )}
           </div>
+          {d.status === 'paid' && !selling && past(NOSHIP_DAYS) && (
+            <form action={dealStep}>
+              <input type="hidden" name="deal" value={d.id} /><input type="hidden" name="step" value="noship" />
+              <ConfirmButton className="link" danger title={t('¿Cerrar el trato porque no lo envía?')} confirmLabel={t('Sí, cerrar y avisar')}
+                body={<p>{t('El anuncio se retira y un moderador revisará lo ocurrido. La web no puede devolverte el dinero: reclámalo también por el medio con el que pagaste.')}</p>}>
+                {t('No me lo ha enviado')}
+              </ConfirmButton>
+            </form>
+          )}
+          <p className="small" style={{ margin: 0 }}>{deadline}</p>
           <p className="muted small" style={{ margin: 0 }}>
             {t('El pago y el envío los acordáis entre vosotros: la web no cobra ni custodia el dinero y no puede garantizar la operación.')}
           </p>
@@ -127,6 +150,8 @@ export default async function Trato({ params }: { params: Promise<{ id: string }
         <section className="panel">
           {rated ? (
             <p style={{ margin: 0 }}>{t('Tu valoración a @{who}:', { who: other })} <Stars score={{ avg: rated.stars, n: 1 }} bare /> {rated.comment && <span className="muted">«{rated.comment}»</span>}</p>
+          ) : past(RATE_DAYS) ? (
+            <p className="muted" style={{ margin: 0 }}>{t('El plazo para valorar este trato ya ha terminado.')}</p>
           ) : (
             <form action={rateDeal} className="form-col">
               <input type="hidden" name="deal" value={d.id} />

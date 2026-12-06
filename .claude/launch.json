@@ -2,6 +2,6 @@
   "version": "0.0.1",
   "configurations": [
     { "name": "garaje164", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3210 },
-    { "name": "garaje164-prod", "runtimeExecutable": "npx", "runtimeArgs": ["next", "start", "-p", "3211"], "port": 3211 }
+    { "name": "garaje164-prod", "runtimeExecutable": "npx", "runtimeArgs": ["next", "start", "-p", "3211"], "port": 3211, "env": { "PRUEBA_LOCAL": "1", "DATA_DIR": "trabajo/_pruebas/lleno" } }
   ]
 }

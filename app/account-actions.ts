@@ -1,18 +1,20 @@
 'use server';
 
 import fs from 'node:fs';
-import path from 'node:path';
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { all, get, run, tx } from '@/lib/db';
-import { currentUser, endSession, requireUser, verifyPass } from '@/lib/auth';
+import { MAX_PASS, currentUser, endSession, hashPass, requireUser, startSession, verifyPass } from '@/lib/auth';
+import { tokenHash } from '@/lib/dbcore.mjs';
+import { dataPath } from '@/lib/paths.mjs';
 import { prefs } from '@/lib/i18n';
-import { baseUrl, mailVerification, newToken, validEmail } from '@/lib/notify';
+import { baseUrl, mailPasswordChanged, mailReset, startEmail, validEmail } from '@/lib/notify';
 import { allow, clientIp, safePath } from '@/lib/safe';
 import { REPORT_KINDS, REPORT_REASONS, isAdmin, reportTarget, type ReportKind } from '@/lib/moderation';
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
-const upload = (name: string) => path.join(process.cwd(), 'data', 'uploads', name);
+const upload = (name: string) => dataPath('uploads', name);
 const rm = (file: string) => fs.promises.rm(file, { force: true });
 
 /** Cierra los tratos sin terminar de un anuncio o de un usuario dejando constancia en la conversación. */
@@ -104,7 +106,7 @@ export async function unsuspend(fd: FormData) {
 export async function deleteAccount(fd: FormData) {
   const user = await requireUser('/cuenta');
   const row = get<{ pass_hash: string }>('SELECT pass_hash FROM users WHERE id = ?', user.id)!;
-  if (!verifyPass(str(fd, 'password'), row.pass_hash)) redirect('/cuenta?error=pass');
+  if (!allow(`pw:${user.id}`, 10, 900) || !verifyPass(str(fd, 'password'), row.pass_hash)) redirect('/cuenta?error=pass');
   if (get(`SELECT 1 FROM deals WHERE (seller_id = ? OR buyer_id = ?) AND status IN ('accepted','paid','shipped')`, user.id, user.id)) redirect('/cuenta?error=tratos');
   const garage = all<{ id: number }>('SELECT id FROM garage WHERE user_id = ?', user.id);
   const mineL = all<{ id: number }>('SELECT id FROM listings WHERE seller_id = ?', user.id);
@@ -127,16 +129,80 @@ export async function deleteAccount(fd: FormData) {
     run('DELETE FROM follows WHERE follower_id = ? OR followed_id = ?', user.id, user.id);
     run('UPDATE suggestions SET user_id = NULL WHERE user_id = ?', user.id);
     run('DELETE FROM sessions WHERE user_id = ?', user.id);
+    run('DELETE FROM resets WHERE user_id = ?', user.id);
     run('UPDATE reports SET contact = NULL WHERE reporter_id = ?', user.id);
     run(`UPDATE users SET username = ?, pass_hash = 'x', location = NULL, bio = NULL, public = 0, email = NULL, email_pending = NULL, email_token = NULL, unsub_token = NULL, deleted_at = datetime('now') WHERE id = ?`, gone, user.id);
   });
   for (const g of garage) {
     await rm(upload(`${g.id}.webp`));
-    for (const f of [`jobs/${g.id}.webp`, `sources/${g.id}.webp`, `models/${g.id}.glb`, `models/${g.id}.error`]) await rm(path.join(process.cwd(), 'data', '3d', f));
+    for (const f of [`jobs/${g.id}.webp`, `sources/${g.id}.webp`, `models/${g.id}.glb`, `models/${g.id}.error`]) await rm(dataPath('3d', f));
   }
   for (const l of mineL) await rm(upload(`anuncio-${l.id}.webp`));
   await endSession();
   redirect('/?ok=cuenta');
+}
+
+// ---------- contraseña ----------
+
+/** Comprueba la contraseña del usuario que ya está dentro, con tope de intentos. */
+function checkPass(userId: number, password: string) {
+  const row = get<{ pass_hash: string }>('SELECT pass_hash FROM users WHERE id = ?', userId);
+  return !!row && allow(`pw:${userId}`, 10, 900) && verifyPass(password, row.pass_hash);
+}
+
+/** Guarda una contraseña nueva, anula los enlaces pendientes y cierra todas las sesiones abiertas. */
+function setPass(userId: number, password: string) {
+  run('UPDATE users SET pass_hash = ? WHERE id = ?', hashPass(password), userId);
+  run('DELETE FROM resets WHERE user_id = ?', userId);
+  run('DELETE FROM sessions WHERE user_id = ?', userId);
+}
+
+export async function changePassword(fd: FormData) {
+  const user = await requireUser('/cuenta');
+  const next = str(fd, 'new');
+  if (next.length < 8 || next.length > MAX_PASS) redirect('/cuenta?clave=corta#clave');
+  if (!checkPass(user.id, str(fd, 'password'))) redirect('/cuenta?clave=mal#clave');
+  tx(() => setPass(user.id, next));
+  await startSession(user.id);
+  const base = await baseUrl();
+  after(() => mailPasswordChanged(user.id, base));
+  redirect('/cuenta?clave=ok#clave');
+}
+
+/**
+ * Pide un enlace para cambiar la contraseña, por usuario o por correo. La respuesta es siempre la misma, exista
+ * o no la cuenta, y el trabajo se hace después de responder para que el tiempo tampoco lo delate.
+ */
+export async function requestReset(fd: FormData) {
+  const who = str(fd, 'who').toLowerCase().slice(0, 120);
+  if (!who) redirect('/recuperar');
+  if (!allow(`reset:${await clientIp()}`, 6, 3600)) redirect('/recuperar?estado=limite');
+  const base = await baseUrl();
+  after(async () => {
+    // Un mismo correo puede estar en varias cuentas: se manda un enlace para cada una, en un solo mensaje por cuenta.
+    const users = all<{ id: number; email: string }>(
+      `SELECT id, email FROM users WHERE (username = ? OR email = ?) AND email IS NOT NULL AND deleted_at IS NULL LIMIT 5`, who, who);
+    for (const u of users) if (allow(`resetuser:${u.id}`, 3, 3600)) await mailReset(u.id, base);
+  });
+  redirect('/recuperar?estado=enviado');
+}
+
+/** Cambia la contraseña con el enlace del correo: vale una hora y una sola vez. */
+export async function resetPassword(fd: FormData) {
+  const token = str(fd, 't');
+  const pass = str(fd, 'new');
+  if (!/^[0-9a-f]{48}$/.test(token)) redirect('/recuperar?estado=caducado');
+  if (pass.length < 8 || pass.length > MAX_PASS) redirect(`/recuperar?t=${token}&estado=corta`);
+  const userId = tx(() => {
+    const row = get<{ user_id: number }>(
+      `SELECT r.user_id FROM resets r JOIN users u ON u.id = r.user_id WHERE r.token_hash = ? AND r.created_at > datetime('now', '-1 hour') AND u.deleted_at IS NULL`, tokenHash(token));
+    if (row) setPass(row.user_id, pass);
+    return row?.user_id;
+  });
+  if (!userId) redirect('/recuperar?estado=caducado');
+  const base = await baseUrl();
+  after(() => mailPasswordChanged(userId, base));
+  redirect('/login?clave=1');
 }
 
 // ---------- avisos por correo ----------
@@ -146,13 +212,12 @@ export async function setEmail(fd: FormData) {
   const user = await requireUser('/cuenta');
   const email = str(fd, 'email').toLowerCase();
   if (!validEmail(email)) redirect('/cuenta?correo=mal#avisos');
+  // El correo permite cambiar la contraseña: quien encuentre la sesión abierta no debe poder poner el suyo.
+  if (!checkPass(user.id, str(fd, 'password'))) redirect('/cuenta?correo=pass#avisos');
   // Como mucho un correo de confirmación por minuto.
   if (get(`SELECT 1 FROM users WHERE id = ? AND email_sent_at > datetime('now', '-60 seconds')`, user.id) || !allow(`mail:${await clientIp()}`, 6, 3600) || !allow(`mailto:${email}`, 3, 86400)) redirect('/cuenta?correo=espera#avisos');
-  const token = newToken();
   const { locale } = await prefs();
-  run(`UPDATE users SET email_pending = ?, email_token = ?, email_sent_at = datetime('now'), lang = ?, unsub_token = COALESCE(unsub_token, ?) WHERE id = ?`,
-    email, token, locale, newToken(), user.id);
-  await mailVerification(email, locale, token, await baseUrl());
+  await startEmail(user.id, email, locale, await baseUrl());
   redirect('/cuenta?correo=enviado#avisos');
 }
 
@@ -165,6 +230,7 @@ export async function setNotify(fd: FormData) {
 export async function removeEmail() {
   const user = await requireUser('/cuenta');
   run('UPDATE users SET email = NULL, email_pending = NULL, email_token = NULL WHERE id = ?', user.id);
+  run('DELETE FROM resets WHERE user_id = ?', user.id);
   redirect('/cuenta?correo=quitado#avisos');
 }
 
@@ -183,5 +249,6 @@ export async function confirmEmail(fd: FormData) {
     : undefined;
   if (!u) redirect('/cuenta/verificar?estado=caducado');
   run('UPDATE users SET email = email_pending, email_pending = NULL, email_token = NULL WHERE id = ?', u.id);
+  run('DELETE FROM resets WHERE user_id = ?', u.id);
   redirect('/cuenta/verificar?estado=ok');
 }

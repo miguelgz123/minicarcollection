@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('Entrar') };
 }
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; next?: string; suspendida?: string }> }) {
+export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; next?: string; suspendida?: string; clave?: string }> }) {
   const sp = flat(await searchParams);
   const { t } = await i18n();
   const next = sp.next ?? '/garaje';
@@ -32,6 +32,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <h1>{t('Entrar')}</h1>
       {why && <p className="muted">{why}</p>}
       <Flash error={sp.error} />
+      {sp.clave && <p className="flash ok" role="status">{t('Contraseña cambiada. Ya puedes entrar con la nueva.')}</p>}
       {sp.suspendida && (
         <p className="flash err" role="alert">
           {t('Esta cuenta está suspendida.')} {reason && t('Motivo: {reason}', { reason })} {t('Si no estás de acuerdo, escribe a {email}.', { email: contactEmail() })}
@@ -43,6 +44,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <label>{t('Contraseña')}<input name="password" type="password" autoComplete="current-password" required /></label>
         <SubmitButton className="btn big-btn" pendingText={t('Entrando…')}>{t('Entrar')}</SubmitButton>
       </form>
+      <p className="muted"><Link href="/recuperar">{t('He olvidado mi contraseña')}</Link></p>
       <p className="muted">{t('¿No tienes cuenta?')} <Link href={`/registro?next=${encodeURIComponent(sp.next ?? '/garaje')}`}>{t('Crea tu garaje')}</Link></p>
       {demo && (
         <form action={loginDemo} className="demo-login">

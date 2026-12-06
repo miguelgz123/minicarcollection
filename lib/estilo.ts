@@ -10,6 +10,7 @@ export const isTema = (s: string | undefined | null): s is Tema => !!s && (TEMAS
 
 /** Ejemplo que se está probando desde /estilos, o null si se ve el diseño de la web. */
 export async function pickedEstilo(): Promise<Tema | null> {
+  if (process.env.NODE_ENV === 'production') return null;
   const v = (await cookies()).get(TEMA_COOKIE)?.value;
   return isTema(v) && v !== TEMA_BASE ? v : null;
 }

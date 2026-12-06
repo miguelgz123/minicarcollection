@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { get, run } from './db';
+import { dataPath } from './paths.mjs';
 
 // Modelos 3D de los coches del garaje. La app solo deja el trabajo en una carpeta; el generador
 // (tools/3d/worker.py, en la GPU local) lo recoge y deja el .glb. Estado en garage.model:
@@ -8,7 +9,7 @@ import { get, run } from './db';
 /** El 3D está aparcado: solo se muestra si se arranca la app con FEATURE_3D=1. */
 export const MODEL3D_ENABLED = process.env.FEATURE_3D === '1';
 
-const DIR = path.join(process.cwd(), 'data', '3d');
+const DIR = dataPath('3d');
 export const jobFile = (gid: number) => path.join(DIR, 'jobs', `${gid}.webp`);
 export const modelFile = (gid: number) => path.join(DIR, 'models', `${gid}.glb`);
 const errorFile = (gid: number) => path.join(DIR, 'models', `${gid}.error`);

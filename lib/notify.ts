@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { headers } from 'next/headers';
 import { all, get, run } from './db';
+import { tokenHash } from './dbcore.mjs';
 import { sysText } from './deals';
 import { isLocale, makeI18n, type Locale } from './i18n/core';
 import { sendMail } from './mail';
@@ -26,13 +27,68 @@ const tr = (lang: string | null) => makeI18n(isLocale(lang) ? (lang as Locale) :
 const foot = (t: (s: string, v?: Record<string, string>) => string, base: string, r: Rcpt) =>
   `\n\n--\n${t('Recibes este correo porque activaste los avisos en {site}.', { site: SITE.name })}\n${t('Dejar de recibirlos: {url}', { url: `${base}/avisos/baja?t=${r.unsub_token}` })}`;
 
+/** Guarda un correo pendiente de confirmar y envía el enlace de verificación. */
+export async function startEmail(userId: number, email: string, lang: string, base: string) {
+  const token = newToken();
+  run(`UPDATE users SET email_pending = ?, email_token = ?, email_sent_at = datetime('now'), lang = ?, unsub_token = COALESCE(unsub_token, ?) WHERE id = ?`,
+    email, token, lang, newToken(), userId);
+  return mailVerification(email, lang, token, base);
+}
+
+const account = (id: number) => get<{ username: string; email: string | null; lang: string | null }>('SELECT username, email, lang FROM users WHERE id = ? AND deleted_at IS NULL', id);
+
+/** Enlace para cambiar la contraseña. Es un correo del servicio: no depende de los avisos. */
+export async function mailReset(userId: number, base: string) {
+  const u = account(userId);
+  if (!base || !u?.email) return false;
+  const token = newToken();
+  run('INSERT INTO resets (token_hash, user_id) VALUES (?, ?)', tokenHash(token), userId);
+  const { t } = tr(u.lang);
+  return sendMail({
+    to: u.email,
+    subject: t('Cambia tu contraseña en {site}', { site: SITE.name }),
+ 
+     text: `${t('Hola, @{name}:', { name: u.username })}\n\n${t('Abre este enlace para elegir una contraseña nueva. Vale una hora y solo se puede usar una vez:')}\n\n${base}/recuperar?t=${token}\n\n${t('Si no lo has pedido tú, ignora este mensaje: tu contraseña no cambia.')}`,
+  });
+}
+
+export async function mailPasswordChanged(userId: number, base: string) {
+  const u = account(userId);
+  if (!base || !u?.email) return false;
+  const { t } = tr(u.lang);
+  return sendMail({
+    to: u.email,
+    subject: t('Tu contraseña de {site} ha cambiado', { site: SITE.name }),
+    text: `${t('Hola, @{name}:', { name: u.username })}\n\n${t('Se acaba de cambiar la contraseña de tu cuenta y se han cerrado las sesiones abiertas. Si no has sido tú, recupérala aquí:')}\n\n${base}/recuperar`,
+  });
+}
+
+/** Un trato se ha resuelto solo al pasar su plazo: se avisa a las dos partes. Sin petición en curso: usa SITE_URL. */
+export async function mailDealClosed(dealId: number) {
+  const base = process.env.SITE_URL?.replace(/\/$/, '') ?? '';
+  if (!base) return;
+  const d = get<{ name: string; body: string }>(
+    `SELECT c.name, (SELECT body FROM messages m WHERE m.deal_id = d.id AND m.sender_id IS NULL ORDER BY m.id DESC LIMIT 1) body FROM deals d JOIN cars c ON c.id = d.car_id WHERE d.id = ?`, dealId);
+  const rcpts = all<Rcpt>(
+    `SELECT u.id, u.username, u.email, u.lang, u.unsub_token FROM users u JOIN deals d ON u.id IN (d.buyer_id, d.seller_id)
+     WHERE d.id = ? AND u.email IS NOT NULL AND u.notify_msgs = 1 AND u.suspended = 0 AND u.deleted_at IS NULL`, dealId);
+  for (const r of d ? rcpts : []) {
+    const { t } = tr(r.lang);
+    await sendMail({
+      to: r.email,
+      subject: t('Novedades en tu trato por {car}', { car: d!.name }),
+      text: `${t('Hola, @{name}:', { name: r.username })}\n\n${sysText(t, d!.body)}\n\n${base}/tratos/${dealId}${foot(t, base, r)}`,
+    });
+  }
+}
+
 export async function mailVerification(to: string, lang: string, token: string, base: string) {
   if (!base) return false;
   const { t } = tr(lang);
   return sendMail({
     to,
     subject: t('Confirma tu correo en {site}', { site: SITE.name }),
-    text: `${t('Abre este enlace para confirmar que este correo es tuyo y activar los avisos:')}\n\n${base}/cuenta/verificar?t=${token}\n\n${t('Si no lo has pedido tú, ignora este mensaje.')}`,
+    text: `${t('Abre este enlace para confirmar que este correo es tuyo:')}\n\n${base}/cuenta/verificar?t=${token}\n\n${t('Si no lo has pedido tú, ignora este mensaje.')}`,
   });
 }
 

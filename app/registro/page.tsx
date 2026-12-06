@@ -22,7 +22,9 @@ export default async function Registro({ searchParams }: { searchParams: Promise
         <input type="hidden" name="next" value={sp.next ?? '/garaje'} />
         <label>{t('Usuario')}<input name="username" autoComplete="username" required minLength={3} maxLength={20} pattern="[A-Za-z0-9_]+" autoFocus aria-describedby="u-help" />
           <span id="u-help" className="small">{t('De 3 a 20 letras, números o guion bajo. Es el nombre que verán los demás.')}</span></label>
-        <label>{t('Contraseña (mínimo 8 caracteres)')}<input name="password" type="password" autoComplete="new-password" required minLength={8} /></label>
+        <label>{t('Contraseña (mínimo 8 caracteres)')}<input name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={200} /></label>
+        <label>{t('Correo (opcional)')}<input name="email" type="email" maxLength={120} autoComplete="email" aria-describedby="e-help" />
+          <span id="e-help" className="small">{t('Solo lo ves tú. Sin correo no podrás recuperar la contraseña si la pierdes.')}</span></label>
         <label>{t('Ciudad (opcional)')}<input name="location" maxLength={60} autoComplete="address-level2" aria-describedby="c-help" />
           <span id="c-help" className="small">{t('Se muestra en tus anuncios para que el comprador sepa desde dónde vendes.')}</span></label>
         <label className="check terms">

@@ -1,3 +1,4 @@
+import { memo } from './memo';
 import { all, get } from './db';
 
 export type Car = {
@@ -199,8 +200,8 @@ export function searchModels(f: Filters, userId?: number) {
 }
 
 export const getCar = (id: string) => get<Car>('SELECT * FROM cars WHERE id = ?', id);
-export const years = () =>
-  all<{ year: number }>('SELECT DISTINCT year FROM cars WHERE year IS NOT NULL ORDER BY year DESC').map((r) => r.year);
+export const years = memo(() =>
+  all<{ year: number }>('SELECT DISTINCT year FROM cars WHERE year IS NOT NULL ORDER BY year DESC').map((r) => r.year));
 
 export type Listing = {
   id: number; seller_id: number; seller: string; seller_location: string | null; seller_public: number; car_id: string;
@@ -247,14 +248,14 @@ export function garageOf(userId: number, sort = 'recientes') {
   return rows;
 }
 
-export function stats() {
+export const stats = memo(function () {
   return get<{ cars: number; castings: number; miny: number; maxy: number; active: number; photos: number }>(
     `SELECT (SELECT COUNT(*) FROM cars WHERE kind = 'car') cars, (SELECT COUNT(DISTINCT casting) FROM cars WHERE kind = 'car') castings,
       (SELECT MIN(year) FROM cars) miny, (SELECT MAX(year) FROM cars) maxy,
       (SELECT COUNT(*) FROM listings WHERE status = 'active') active,
       (SELECT COUNT(*) FROM cars WHERE image_url IS NOT NULL) photos`,
   )!;
-}
+}, 60);
 
 
 // ---------- marcas del usuario sobre las tarjetas ----------
@@ -356,19 +357,19 @@ export function seriesContext(userId: number | undefined, car: { series: string 
 
 // ---------- descubrir ----------
 /** Último año ya publicado (el catálogo incluye lanzamientos anunciados a futuro). */
-export function currentYear() {
+export const currentYear = memo(function () {
   const now = new Date().getFullYear();
   return get<{ y: number }>(`SELECT MAX(year) y FROM cars WHERE kind = 'car' AND year <= ?`, now)?.y ?? now;
-}
+});
 
 /** Novedades del año: un coche por modelo, los últimos añadidos primero. */
-export function newReleases(year: number, limit = 12) {
+export const newReleases = memo(function (year: number, limit = 12) {
   return all<Car>(
     `SELECT *, MAX(rid) FROM cars WHERE kind = 'car' AND year = ? AND image_url IS NOT NULL
      GROUP BY casting ORDER BY MAX(rid) DESC LIMIT ${limit}`,
     year,
   );
-}
+});
 
 /** Otras versiones de los modelos que el usuario ya tiene y aún no posee. */
 export function moreOfMyModels(userId: number, limit = 12) {
@@ -383,20 +384,20 @@ export function moreOfMyModels(userId: number, limit = 12) {
 }
 
 /** Series con más coches de un año, para explorar. */
-export function topSeries(year: number, limit = 10) {
+export const topSeries = memo(function (year: number, limit = 10) {
   return all<{ series: string; n: number }>(
     `SELECT series, COUNT(*) n FROM cars WHERE kind = 'car' AND year = ? AND series IS NOT NULL
        AND series NOT LIKE '%pack%' AND series NOT LIKE '%exclusive%'
      GROUP BY series HAVING n BETWEEN 5 AND 40 ORDER BY n DESC, series LIMIT ${limit}`,
     year,
   );
-}
+});
 
 // ---------- portada ----------
 export type BrandTile = { brand: string; n: number; models: number; image_url: string | null; color: string | null };
 
 /** Marcas con más coches, cada una con la foto de uno de sus coches recientes. */
-export function topBrands(limit = 8) {
+export const topBrands = memo(function (limit = 8) {
   const rows = all<BrandTile>(
     `SELECT brand, COUNT(*) n, COUNT(DISTINCT casting) models FROM cars
      WHERE kind = 'car' AND brand IS NOT NULL GROUP BY brand ORDER BY n DESC LIMIT ${limit}`,
@@ -410,9 +411,9 @@ export function topBrands(limit = 8) {
     r.color = pic?.color ?? null;
   }
   return rows;
-}
-export const brandList = () =>
-  all<{ brand: string; n: number }>(`SELECT brand, COUNT(*) n FROM cars WHERE kind = 'car' AND brand IS NOT NULL GROUP BY brand ORDER BY brand`);
+});
+export const brandList = memo(() =>
+  all<{ brand: string; n: number }>(`SELECT brand, COUNT(*) n FROM cars WHERE kind = 'car' AND brand IS NOT NULL GROUP BY brand ORDER BY brand`));
 
 /** Coches que tienen vendedores ahora mismo, los de anuncio más reciente primero. */
 export function marketCars(limit = 12) {
@@ -423,28 +424,28 @@ export function marketCars(limit = 12) {
 }
 
 /** Un coche con foto de cada tipo codiciado, con cuántos hay en el catálogo. */
-export function tierTiles(tiers: string[]) {
+export const tierTiles = memo(function (tiers: string[]) {
   return tiers.map((tier) => ({
     tier,
     n: get<{ n: number }>(`SELECT COUNT(*) n FROM cars WHERE tier = ? AND kind = 'car'`, tier)!.n,
     car: get<Car>(`SELECT * FROM cars WHERE tier = ? AND kind = 'car' AND image_url IS NOT NULL ORDER BY year DESC, rid DESC LIMIT 1`, tier),
   }));
-}
+});
 
 export const carsByIds = (ids: string[]) =>
   ids.length ? all<Car>(`SELECT * FROM cars WHERE id IN (${ids.map(() => '?').join(',')})`, ...ids) : [];
 
 // ---------- novedades ----------
 /** Años con lanzamientos que se pueden consultar en Novedades: el siguiente (anunciados), el actual y dos atrás. */
-export function releaseYears() {
+export const releaseYears = memo(function () {
   const y = currentYear();
   return all<{ year: number; n: number }>(
     `SELECT year, COUNT(*) n FROM cars WHERE kind = 'car' AND year BETWEEN ? AND ? GROUP BY year ORDER BY year DESC`, y - 2, y + 1,
   );
-}
+});
 
 /** Modelos que debutan ese año: su casting no existía en el catálogo en años anteriores. */
-export function debuts(year: number, limit = 18) {
+export const debuts = memo(function (year: number, limit = 18) {
   const where = `c.kind = 'car' AND c.year = ? AND c.casting IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM cars o WHERE o.casting = c.casting AND o.year < ?)`;
   const total = get<{ n: number }>(`SELECT COUNT(DISTINCT c.casting) n FROM cars c WHERE ${where}`, year, year)!.n;
@@ -453,16 +454,16 @@ export function debuts(year: number, limit = 18) {
      ORDER BY (c.image_url IS NULL), (c.brand IS NULL), c.rid DESC LIMIT ${limit}`, year, year,
   );
   return { total, cars };
-}
+});
 
 /** Coches de un tipo (Super Treasure Hunt, RLC…) lanzados ese año. */
-export function releasesByTier(year: number, tier: string, limit = 20) {
+export const releasesByTier = memo(function (year: number, tier: string, limit = 20) {
   const total = get<{ n: number }>(`SELECT COUNT(*) n FROM cars WHERE kind = 'car' AND year = ? AND tier = ?`, year, tier)!.n;
   const cars = all<Car>(
     `SELECT * FROM cars WHERE kind = 'car' AND year = ? AND tier = ? ORDER BY (image_url IS NULL), collector_number, name LIMIT ${limit}`, year, tier,
   );
   return { total, cars };
-}
+});
 
 export type SeriesTile = { series: string; n: number; have: number; premium: number; image_url: string | null; color: string | null };
 /** Todas las series del año, con una foto y cuántos coches tiene ya el usuario. */

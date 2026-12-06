@@ -45,7 +45,7 @@ export default async function Tratos({ searchParams }: { searchParams: Promise<{
                   <span className="deal-main">
                     <strong>{d.name} {d.year && <span className="muted">{d.year}</span>}</strong>
                     <span className="muted small">{selling ? t('Vendes a @{who}', { who: d.buyer }) : t('Compras a @{who}', { who: d.seller })} · {money(d.price)}</span>
-                    <span className="deal-last small">{d.last_body ? sysText(t, d.last_body) : t('Sin mensajes')}</span>
+                    <span className="deal-last small">{d.last_body ? (d.last_sys ? sysText(t, d.last_body) : d.last_body) : t('Sin mensajes')}</span>
                   </span>
                   <span className="deal-side">
                     <span className={`pill st-${d.status}`}>{t(STEP_LABEL[d.status])}</span>

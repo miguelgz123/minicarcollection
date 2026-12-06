@@ -1,9 +1,9 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import { get } from '@/lib/db';
 import { currentUser } from '@/lib/auth';
+import { dataPath } from '@/lib/paths.mjs';
 
-const photoPath = (gid: number) => path.join(process.cwd(), 'data', 'uploads', `${gid}.webp`);
+const photoPath = (gid: number) => dataPath('uploads', `${gid}.webp`);
 
 /** Foto propia de un coche del garaje. La ve su dueño y, si el garaje es público, cualquiera. */
 export async function GET(_: Request, { params }: { params: Promise<{ gid: string }> }) {

@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
 import { get, run } from './db';
+import { ipFrom } from './ip.mjs';
 
 /** Ruta interna segura para redirigir: empieza por «/», sin «//», sin «\» ni caracteres de control (evita saltos a otra web). */
 export const safePath = (n: unknown, fallback = '/') =>
@@ -15,10 +16,13 @@ export function decode(s: string) {
   try { return decodeURIComponent(s); } catch { return s; }
 }
 
-/** IP del cliente tal y como la pasa el proxy; solo se usa como clave de los límites de uso. */
+/**
+ * IP del cliente; solo se usa como clave de los límites de uso. Cada proxy añade al final de `x-forwarded-for`
+ * la dirección que ve, así que lo de la izquierda lo puede inventar el visitante: se cuenta desde la derecha,
+ * tantos puestos como proxies propios haya delante (TRUSTED_PROXIES, 1 si no se indica).
+ */
 export async function clientIp() {
-  const h = await headers();
-  return (h.get('x-forwarded-for') ?? '').split(',')[0].trim().slice(0, 60) || h.get('x-real-ip') || 'local';
+  return ipFrom((await headers()).get('x-forwarded-for'), process.env.TRUSTED_PROXIES);
 }
 
 /**

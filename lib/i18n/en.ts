@@ -6,6 +6,7 @@ import { GARAGE } from './en/garage';
 import { DEALS } from './en/deals';
 import { LEGAL_UI } from './en/legal';
 import { SOCIAL } from './en/social';
+import { ACCOUNT } from './en/account';
 import { ESTILOS_UI } from './en/estilos';
 
-export const EN: Record<string, string> = { ...BASE, ...CATALOG, ...GARAGE, ...DEALS, ...LEGAL_UI, ...SOCIAL, ...ESTILOS_UI };
+export const EN: Record<string, string> = { ...BASE, ...CATALOG, ...GARAGE, ...DEALS, ...LEGAL_UI, ...SOCIAL, ...ESTILOS_UI, ...ACCOUNT };

@@ -1,0 +1,42 @@
+import fs from 'node:fs';
+import { db, get, run } from './db';
+import { isTrial, problems } from './config.mjs';
+import { sweepDeals } from './dealcore.mjs';
+import { mailDealClosed } from './notify';
+import { dataPath } from './paths.mjs';
+
+/** Comprueba la configuración y deja en marcha el repaso de plazos. Solo en producción. */
+export function startServer() {
+  if (isTrial()) {
+    console.warn('[arranque] PRUEBA_LOCAL=1: sin comprobar la configuración. No usar en el servidor.');
+    return;
+  }
+  const bad = problems(process.env, {
+    // «demo» es un nombre reservado: solo existe si se han cargado los datos de ejemplo.
+    demoUsers: get<{ n: number }>("SELECT COUNT(*) n FROM users WHERE username = 'demo'")!.n,
+    cars: get<{ n: number }>('SELECT COUNT(*) n FROM cars')!.n,
+  });
+  if (bad.length) {
+    console.error(`[arranque] La web no se abre hasta resolver esto:\n${bad.map((b) => `  - ${b}`).join('\n')}`);
+    process.exit(1);
+  }
+  if (!process.env.ADMIN_USER_IDS) console.warn('[arranque] Sin ADMIN_USER_IDS no hay moderadores: regístrate y pon tu número de usuario.');
+  setTimeout(housekeeping, 60_000).unref();
+  setInterval(housekeeping, 3_600_000).unref();
+}
+
+async function housekeeping() {
+  try {
+    const changed = sweepDeals(db);
+    for (const c of changed) {
+      if (c.freed) await fs.promises.rm(dataPath('uploads', `${c.freed}.webp`), { force: true });
+      await mailDealClosed(c.id);
+    }
+    if (changed.length) console.log(`[plazos] ${changed.length} tratos resueltos por plazo`);
+    run(`DELETE FROM resets WHERE created_at < datetime('now', '-1 day')`);
+    run(`DELETE FROM sessions WHERE created_at < datetime('now', '-60 days')`);
+    run(`DELETE FROM throttle WHERE at < datetime('now', '-1 day')`);
+  } catch (e) {
+    console.error('[plazos] fallo en el repaso:', (e as Error).message);
+  }
+}
