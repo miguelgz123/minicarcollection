@@ -56,3 +56,23 @@ Coste de la prueba 2: dos generaciones de Tripo (sin importe exacto en fal; esti
 Para la portada falta bajar de 10,9 MB a < 3 MB: reducir a ~100 K triángulos y comprimir (herramienta `@gltf-transform/cli`, sin instalar; o pedir a Tripo `face_limit` 100 000 en la próxima tanda).
 
 Ver: `http://localhost:3210/dev/3d-prueba1/tripo.html`.
+
+# Prueba 3: igual que el Hot Wheels con las seis fotos (2026-12-06, sin coste)
+
+Miguel pide centrarse en las fotos de todos los ángulos, sobre todo **los bajos**, para que sea igual que el juguete. Todo se hace en local sobre el modelo de Tripo de la prueba 2 (sin gastar en fal):
+
+1. `tools/3d/proyectar-vistas.py`: cada cara toma el color de la foto que la ve de frente (lateral y su reflejo para el otro costado, frontal, cenital, inferior), con prueba de visibilidad, fundido en los bordes, sin copiar los reflejos blancos de las fotos y sin costuras.
+2. Foto lateral con las **ventanillas oscurecidas** antes de proyectar (en la de Gemini salen blancas; en las reales son gris ahumado): `trabajo/3d/f50-fotos-v3/lateral.jpg`. Se detectan como los huecos blancos encerrados por la silueta del coche.
+3. `tools/3d/color-carroceria.py --quitar-brillos 40 --rugosidad-pintura 0.28`: color de la carrocería de la foto real, reflejos horneados de Tripo quitados y pintura con brillo de barniz (Tripo la dejaba como un espejo).
+4. `tools/3d/proyectar-bajos.py`: **chasis de la foto inferior** (placa «MATTEL INC.», «HW F50», logo de Hot Wheels, mecánica), orientado por la geometría (el alerón marca la trasera) y con el texto al derecho; plástico mate.
+
+Resultado (`public/dev/3d-prueba1/tripo10-final.glb`, 11,6 MB): los dos costados iguales y como la foto lateral (ruedas grises de cinco radios, faldón rojo, escudo), cristales ahumados, chasis igual que la foto inferior. Las zonas claras que se ven en algunos bordes son reflejos del entorno del visor, no están en la textura (comprobado con una vista plana de la textura, `trabajo/3d/textura-plana.py`); al montarlo en la portada se ajusta la luz.
+
+Pendiente: la trasera no tiene foto pura (solo tres cuartos) y sigue con la textura de Tripo; bajar a < 3 MB; repetir la cadena con los otros 10 coches cuando haya vistas.
+
+Cadena completa (sin coste):
+```
+python tools/3d/proyectar-vistas.py tripo.glb carpeta-fotos paso1.glb --inicio 0.35 --pleno 0.75
+python tools/3d/color-carroceria.py paso1.glb foto-real.png paso2.glb --max-tex 2048 --quitar-brillos 40 --rugosidad-pintura 0.28
+python tools/3d/proyectar-bajos.py paso2.glb carpeta-fotos/cenital.jpg carpeta-fotos/inferior.jpg final.glb
+```
