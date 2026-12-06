@@ -76,3 +76,16 @@ python tools/3d/proyectar-vistas.py tripo.glb carpeta-fotos paso1.glb --inicio 0
 python tools/3d/color-carroceria.py paso1.glb foto-real.png paso2.glb --max-tex 2048 --quitar-brillos 40 --rugosidad-pintura 0.28
 python tools/3d/proyectar-bajos.py paso2.glb carpeta-fotos/cenital.jpg carpeta-fotos/inferior.jpg final.glb
 ```
+
+# Prueba 4: vuelta a la versión buena + solo los bajos (2026-12-06, sin coste)
+
+Miguel: la versión 3 «lo has empeorado mucho». Comprobado en el visor: la pintura sale manchada y borrosa. Proyectar las fotos de Gemini (menos detalle y no alineadas al milímetro con la malla) borra el detalle nítido que Tripo ya traía en su textura (líneas, tomas, faros). **Lección: no se proyectan fotos encima de la textura de Tripo; solo se tocan las zonas que Tripo no ve (los bajos).**
+
+Versión 4 (`public/dev/3d-prueba1/tripo12-bajos.glb`, 11,3 MB): la de la prueba 2 + color, intacta, con **solo los bajos** pintados con la foto inferior (`tools/3d/proyectar-bajos.py`). El script ahora solo copia lo que es coche en la foto (silueta erosionada, sin fondo blanco ni sombras grises), porque en un costado se colaba una franja gris.
+
+```
+python tools/3d/color-carroceria.py tripo.glb foto-real.png paso1.glb --max-tex 2048
+python tools/3d/proyectar-bajos.py paso1.glb carpeta-fotos/cenital.jpg carpeta-fotos/inferior.jpg final.glb
+```
+
+`tools/3d/proyectar-vistas.py` queda guardado pero no se usa en la cadena.

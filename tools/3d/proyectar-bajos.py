@@ -10,7 +10,7 @@ plástico mate (metalicidad 0, rugosidad alta).
 """
 import argparse, io, json, struct
 import numpy as np
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageFilter
 
 def leer(ruta):
     f = open(ruta, 'rb').read()
@@ -88,6 +88,11 @@ def main():
     dentro = muestrear(ORIENT[bajo](inf_mask.astype(np.float32)), U(cen[abajo]), W(cen[abajo])).mean()
     print(f'caras de los bajos dentro de la silueta de la foto: {dentro:.0%}')
     inf = ORIENT[bajo](inf_img)
+    # Solo cuenta lo que es coche en la foto: silueta erosionada (sin el halo del borde) y sin los píxeles claros y
+    # sin color (fondo blanco y sombras grises que se cuelan en los costados).
+    mx_c = inf.max(-1); sat_c = (mx_c - inf.min(-1)) / (mx_c + 1e-6)
+    sil = np.asarray(Image.fromarray((ORIENT[bajo](inf_mask) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(9))) > 0
+    vale = sil & ~((mx_c > 150) & (sat_c < 0.25))
 
     # 3) Rasterizar en la textura cada cara de los bajos y pintarla con la foto inferior.
     pintados = 0
@@ -103,9 +108,12 @@ def main():
         if not ok.any(): continue
         pos = l0[ok, None] * q[0] + l1[ok, None] * q[1] + l2[ok, None] * q[2]
         px = np.clip(pts[ok, 0].astype(int), 0, T - 1); py = np.clip(pts[ok, 1].astype(int), 0, T - 1)
+        si = muestrear(vale, U(pos), W(pos))
+        if not si.any(): continue
+        px, py, pos = px[si], py[si], pos[si]
         base[py, px] = muestrear(inf, U(pos), W(pos)).astype(np.uint8)
         mr[py, px, 1] = 215; mr[py, px, 2] = 0   # rugosidad alta, sin metal
-        pintados += ok.sum()
+        pintados += int(si.sum())
     print('texels pintados en los bajos:', pintados)
 
     # 4) Cristales: en la parte alta del coche (sin los extremos, donde están faros y pilotos), lo claro y sin color
