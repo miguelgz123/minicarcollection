@@ -89,3 +89,18 @@ python tools/3d/proyectar-bajos.py paso1.glb carpeta-fotos/cenital.jpg carpeta-f
 ```
 
 `tools/3d/proyectar-vistas.py` queda guardado pero no se usa en la cadena.
+
+# Prueba 5: generadores nuevos de fal (2026-12-06, OK de Miguel: «Sí, los dos»)
+
+Miguel, sobre la versión 4: «el bajo está mal hecho y los logos también, además los brillos no me acaban». Dos generadores que no habíamos probado, con las mismas vistas ya subidas (trabajos en `prueba1-trabajos.md`, prueba 5):
+
+| | Resultado | Peso |
+|---|---|---|
+| **Hunyuan 3D 3.6** (frontal + derecha, izquierda, cenital, **inferior** y tres cuartos; PBR, 4K) | **El mejor hasta ahora.** Carrocería limpia y brillante como un juguete de metal, alerón, tomas, pilotos, rejilla del motor, escudo y ruedas grises de cinco radios nítidos. Es el único que **modela el relieve del chasis** (ejes, largueros, mecánica). Fallos: pinta la base del color de la carrocería, faros con un dibujo raro y cristal claro. | 16 MB · 300 K caras |
+| Hi3D 3.0 calidad máxima (3 vistas; no admite cenital ni inferior) | Descartado: mancha blanca sobre el capó, llantas blancas, bajos lisos. | 16 MB |
+
+Ajuste local (gratis): `tools/3d/bajos-plastico.py` pasa a plástico negro mate la base (caras que miran abajo y son del color de la carrocería), sin tocar la forma ni el resto de la textura → `public/dev/3d-prueba1/hunyuan36-bajos.glb` (15,4 MB). **Recomendado como base.**
+
+Lo que sigue sin estar: los textos del chasis (ningún generador escribe letras pequeñas; la foto inferior es de Gemini), los faros y el cristal claro, el peso (< 3 MB para la portada).
+
+Coste: dos generaciones; fal no da el importe por trabajo (estimado 2–3 USD). **Gasto acumulado estimado: 5–9 USD de los 10 €**; el importe exacto está en el panel de fal.

@@ -16,3 +16,12 @@ Entradas: `trabajo/3d/f50-entrada/` (vistas de `data/3d/refs/f50/` recortadas a 
 |---|---|---|---|
 | 0 | tripo3d/h3.5/multiview-to-3d (4 vistas con escala común, `f50-entrada-v2/`, 300K caras) | f50-prueba2-tripo-mv-escala-k3p9 | 01a24bab-8e34-7911-a396-3d6fe0d02f9a |
 | 1 | tripo3d/h3.5/image-to-3d (solo la foto real de tres cuartos, 300K caras) | f50-prueba2-tripo-foto-real-m7x2 | 01a24bab-8e36-7230-914a-37449c4cb441 |
+
+# Prueba 5 (generadores nuevos, OK de Miguel 2026-12-06 «Sí, los dos»; estimado 2–3 USD)
+
+| # | Modelo | submission_key | request_id |
+|---|---|---|---|
+| 0 | hunyuan-3d/v3.6/image-to-3d (frontal + derecha, izquierda, cenital, inferior, tres cuartos; PBR, 4K, 300K caras) | f50-prueba5-hunyuan36-q8n4 | 01a24c8c-ea72-7362-91e5-3afcfcbf16f4 |
+| 1 | hitem3d/hi3d/v3.0/multi-view-to-3d (frontal, izquierda, derecha; 2048master, PBR, 500K caras) | f50-prueba5-hi3d30-w2c7 | 01a24c8c-eadb-7343-b4f0-13faa1dbd609 |
+
+Mismas vistas ya subidas en las pruebas 1 y 2 (no se subió nada nuevo).
