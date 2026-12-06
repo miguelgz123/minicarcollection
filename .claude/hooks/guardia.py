@@ -28,9 +28,23 @@ ESCRITURA = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 LECTURA = {"Read", "Grep", "Glob"}
 COMANDOS = {"Bash", "PowerShell"}
 
+# Principio de una orden: inicio del texto, tras ; & | ( { ` $( o salto de línea, o tras -exec,
+# con prefijos que lanzan otra orden (sudo, xargs, cmd /c, powershell -Command, bash -c…) y comilla opcional.
+# Así «del», «rd», «ri» y «erase» solo cuentan como comando ahí, y no en un texto como «la decisión del 5/12».
+INICIO = (
+    r"(?:^|[;&|({`\n]|\$\(|\s-exec\s)\s*@?"
+    r"(?:(?:sudo|xargs|nohup|env|call|exec|start(?:\s+/b)?|cmd(?:\.exe)?\s+/[ck]"
+    r"|(?:ba|z)?sh(?:\.exe)?\s+-c|(?:powershell|pwsh)(?:\.exe)?(?:\s+-\w+)*?\s+-c(?:ommand)?)\s+[\"']?)*"
+)
+
+
+def orden(verbo: str) -> str:
+    return INICIO + verbo + r"(?:\.exe)?(?:\s|$)"
+
+
 BORRADO = [
-    r"(^|[\s;&|(`])rm\s", r"(^|[\s;&|(`])rmdir\s", r"(^|[\s;&|(`])rd\s",
-    r"(^|[\s;&|(`])del\s", r"(^|[\s;&|(`])erase\s", r"remove-item", r"(^|[\s;&|(`])ri\s",
+    r"(^|[\s;&|(`])rm(\s|$)", r"(^|[\s;&|(`])rmdir(\s|$)", orden("rd"),
+    orden("del"), orden("erase"), r"remove-item", orden("ri"),
     r"git\s+clean", r"git\s+reset\s+--hard", r"git\s+checkout\s+--\s", r"git\s+branch\s+-d",
     r"\.unlink\(", r"rmtree", r"os\.remove\(", r"clear-content",
 ]
@@ -121,7 +135,8 @@ def comprobar_comando(cmd: str, cfg: dict) -> None:
 
 
 def main() -> None:
-    datos = json.loads(sys.stdin.read() or "{}")
+    # Claude Code manda UTF-8; en Windows sys.stdin leería en cp1252 y estropearía los acentos.
+    datos = json.loads(sys.stdin.buffer.read().decode("utf-8", errors="replace") or "{}")
     cfg_path = Path(__file__).resolve().parent / "guardia.json"
     cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {}
     proyecto = Path(os.environ.get("CLAUDE_PROJECT_DIR") or datos.get("cwd") or os.getcwd()).resolve()
