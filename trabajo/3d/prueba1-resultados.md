@@ -1,0 +1,39 @@
+# Prueba 1 del 3D: Ferrari F50 en cinco generadores (fal.ai, 2026-12-06)
+
+Mismas vistas para todos (`trabajo/3d/f50-entrada/`: cinco generadas con Gemini y la de tres cuartos delantera, que es la foto original). Cada modelo, una sola generación, sin repetir. Se comparan en el mismo visor que usa la web (`model-viewer`), con la misma luz.
+
+**Verlo:** con el servidor encendido, `http://localhost:3210/dev/3d-prueba1/` (botones para poner todos en el mismo ángulo). Los archivos están en `public/dev/3d-prueba1/` y `trabajo/_pruebas/3d-prueba1/` (ambos fuera de git).
+
+## Resultado
+
+Puntuación 0–5 con la ficha de `investigacion-servicios-3d.md` §4, mirando el modelo en pantalla grande desde tres cuartos delantera y trasera, lateral y bajos. Es mi valoración a ojo; la decisión de calidad es de Miguel (C4).
+
+| | Silueta | Detalle (faros, tomas, líneas) | Ruedas y cristales | Cara oculta | Pintura | Media | Peso bruto | Coste |
+|---|---|---|---|---|---|---|---|---|
+| **Tripo H3.5** (4 vistas) | 5 | 5 | 5 | 4 (bajos planos negros) | 4,5 (brillante; cristal algo blanquecino) | **4,7** | 146 MB · 4,9 M triángulos | por créditos (sin importe exacto) |
+| **Meshy 6** (4 vistas) | 5 | 4 | 3 (llantas blancas lisas) | 4 | 3,5 (semimate) | **3,9** | 10,8 MB · 100 K | 0,40 $ |
+| **Rodin 2.5** (5 vistas) | 5 | 4 | 4 | 4 | 2,5 (mate, como plástico: le quité los brillos con `texture_delight`) | **3,9** | 12,9 MB · 150 K | 0,40 $ |
+| **TRELLIS 2** (1 foto) | 4 | 4 | 4 | 3 | 4,5 (metalizado muy realista, con algún reflejo horneado) | **3,9** | 10,8 MB · 287 K | ~0,05–0,10 $ |
+| **Hunyuan 3D 3.1 Pro** (6 vistas) | 3 (trasera deformada, morro blando) | 2,5 (faros casi perdidos) | 5 (llantas cromadas muy buenas) | 3 | 4,5 | **3,6** | 49 MB · 300 K | por unidades (sin importe exacto) |
+| Actual (TripoSR local, 1 foto) | 2 | 1 | 1 | 1 | 1 | 1,2 | 2,4 MB | — |
+
+**Ganador: Tripo H3.5 multivista.** Es el único que pasa el umbral (media ≥ 4 y nada por debajo de 2). Parece el juguete: ruedas de Hot Wheels con su llanta, líneas de puertas, tomas laterales, pilotos, tapa del motor y escudo nítidos.
+
+**Segundo nivel, muy parejos:** Meshy y Rodin tienen la mejor geometría limpia; a Rodin le falta el brillo por el ajuste que elegí (se puede repetir sin `texture_delight`). TRELLIS 2 es sorprendente para una sola foto y casi gratis: buen candidato para el catálogo grande (C7) y para el coche del usuario (C6).
+
+## Coste de la prueba
+
+Rodin 0,40 $ + Meshy 0,40 $ + TRELLIS ~0,05–0,10 $ + Hunyuan y Tripo (fal no da el importe por trabajo; por la tarifa, del orden de 0,5–1,5 $ cada uno). **Total estimado: 2–4 USD.** El importe exacto está en el panel de facturación de fal.
+
+## Lo que falta para ponerlo en la portada
+
+1. **Peso.** El de Tripo pesa 146 MB (4,9 millones de triángulos y texturas 4K). Hay que reducirlo a unos 100 K triángulos y comprimir las texturas para que quede por debajo de 3 MB. Dos caminos:
+   - Instalar `@gltf-transform/cli` como herramienta de desarrollo (no tuve permiso para instalarla; lo decide Miguel).
+   - O repetir en Tripo con `face_limit` (p. ej. 100 000) y textura `standard`, que ya sale mucho más ligero (unos 0,5–1 $ más).
+2. **Fotos de entrada.** Cinco de las seis vistas son de Gemini. Con fotos reales del juguete (frontal, trasera, los dos laterales, cenital y tres cuartos, fondo liso) el resultado será más fiel, sobre todo en la cara oculta.
+3. **Bajos.** Tripo no recibe vista inferior: los deja negros y planos. En la portada casi no se ven.
+4. **Orientación.** Cada generador entrega el coche mirando a un lado distinto: al montarlo en el expositor hay que girarlo (se hace una vez por coche).
+
+## Siguiente paso propuesto
+
+Repetir con Tripo para los 11 coches de portada (≈ 11 × 0,5–1,5 $ ≈ 6–17 $, más algún reintento), con el peso ya limitado, y montarlos en el expositor. Antes conviene probar el F50 con fotos reales si Miguel puede hacerlas.

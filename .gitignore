@@ -12,3 +12,6 @@ data/outbox/
 # Capturas y salidas de revisión automática: se quedan en disco, fuera de git (el veredicto sí se versiona)
 **/revision-auto/
 trabajo/_pruebas/
+# Claves de servicios externos (p. ej. FAL_KEY): nunca en git
+.env
+.env*.local

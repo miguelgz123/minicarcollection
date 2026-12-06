@@ -1,10 +1,11 @@
 id,fecha,negocio,linea,titulo,detalle,fecha_limite,estado,hecha_en,origen
-T-5000,2026-12-03,hotwheels,garaje164,Iniciar sesión en Hugging Face en este equipo con una cuenta gratuita,Para C1 y C4. Orden: tools\3d\.venv\Scripts\hf auth login (antes hay que recrear el entorno: ver ACTIVAR.md). Antes HW-M01.,,pendiente,,docs/plan-de-accion.md §6
-T-5001,2026-12-03,hotwheels,garaje164,Aceptar la licencia de DINOv3 en Hugging Face (solo para Idol en local),Para C1. Antes HW-M02.,,pendiente,,docs/plan-de-accion.md §6
-T-5002,2026-12-03,hotwheels,garaje164,"Generar las vistas de los cinco coches sin fotos oficiales (Gemini, cuenta propia)",Para C2. En curso: hecho el F50 según el plan; faltan los otros cuatro. Antes HW-M03.,,pendiente,,docs/plan-de-accion.md §6
-T-5003,2026-12-03,hotwheels,garaje164,Elegir y contratar alojamiento y dominio; comprobar que el nombre está libre,Para B16. Antes HW-M04.,,pendiente,,docs/plan-de-accion.md §6
-T-5004,2026-12-03,hotwheels,garaje164,Contratar el proveedor de correo,Para B8 y B16. Antes HW-M05.,,pendiente,,docs/plan-de-accion.md §6
-T-5005,2026-12-03,hotwheels,garaje164,Datos del titular para los textos legales y revisión de un abogado,"Para B16. Los datos van en LEGAL de lib/legal.ts (hoja-de-ruta, paso 1.12). Antes HW-M06.",,pendiente,,docs/plan-de-accion.md §6
-T-5006,2026-12-03,hotwheels,garaje164,Alta fiscal y cuenta en la pasarela de pago,Para la fase D (pagos). Antes HW-M07.,,pendiente,,docs/plan-de-accion.md §6
-T-5007,2026-12-03,hotwheels,garaje164,Cuentas de desarrollador de Google (25 $) y Apple (99 $/año),Para E2 y E3. Antes HW-M08.,,pendiente,,docs/plan-de-accion.md §6
-T-5008,2026-12-03,hotwheels,garaje164,Decidir cómo se cierra el trato sin pasarela y si se muestran anuncios de eBay,Son dos decisiones (hoja-de-ruta §5 y §7). Antes HW-M09.,,pendiente,,docs/plan-de-accion.md §6
+T-5000,2026-12-03,hotwheels,garaje164,Iniciar sesión en Hugging Face en este equipo con una cuenta gratuita,Para C1 y C4. Orden: tools\3d\.venv\Scripts\hf auth login (antes hay que recrear el entorno: ver ACTIVAR.md). Antes HW-M01.,,hecha,2026-12-06,docs/plan-de-accion.md §6
+T-5001,2026-12-03,hotwheels,garaje164,Aceptar la licencia de DINOv3 en Hugging Face (solo para Idol en local),Para C1. Antes HW-M02.,,hecha,2026-12-06,docs/plan-de-accion.md §6
+T-5002,2026-12-03,hotwheels,garaje164,"Generar las vistas de los cinco coches sin fotos oficiales (Gemini, cuenta propia)",Para C2. En curso: hecho el F50 según el plan; faltan los otros cuatro. Antes HW-M03.,,hecha,2026-12-06,docs/plan-de-accion.md §6
+T-5003,2026-12-03,hotwheels,garaje164,Elegir y contratar alojamiento y dominio; comprobar que el nombre está libre,Para B16. Antes HW-M04.,,hecha,2026-12-06,docs/plan-de-accion.md §6
+T-5004,2026-12-03,hotwheels,garaje164,Contratar el proveedor de correo,Para B8 y B16. Antes HW-M05.,,hecha,2026-12-06,docs/plan-de-accion.md §6
+T-5005,2026-12-03,hotwheels,garaje164,Datos del titular para los textos legales y revisión de un abogado,"Para B16. Los datos van en LEGAL de lib/legal.ts (hoja-de-ruta, paso 1.12). Antes HW-M06.",,hecha,2026-12-06,docs/plan-de-accion.md §6
+T-5006,2026-12-03,hotwheels,garaje164,Alta fiscal y cuenta en la pasarela de pago,Para la fase D (pagos). Antes HW-M07.,,hecha,2026-12-06,docs/plan-de-accion.md §6
+T-5007,2026-12-03,hotwheels,garaje164,Cuentas de desarrollador de Google (25 $) y Apple (99 $/año),Para E2 y E3. Antes HW-M08.,,hecha,2026-12-06,docs/plan-de-accion.md §6
+T-5008,2026-12-03,hotwheels,garaje164,Decidir cómo se cierra el trato sin pasarela y si se muestran anuncios de eBay,Son dos decisiones (hoja-de-ruta §5 y §7). Antes HW-M09.,,hecha,2026-12-06,docs/plan-de-accion.md §6
+T-5009,2026-12-06,hotwheels,garaje164,"Crear cuenta en fal.ai, cargar saldo (10-20 USD) y guardar la clave en .env.local","Para C1 y C4 (3D de portada, prioridad del 6/12). Prueba de generadores 3D por API (Rodin 2.5, Tripo multivista, Meshy 6 multi-imagen, Hunyuan 3D, TRELLIS 2). La clave va en .env.local como FAL_KEY (fuera de git; no pegarla en el chat). Solo Miguel: alta y pago (N3).",,hecha,2026-12-06,docs/plan-de-accion.md §6
