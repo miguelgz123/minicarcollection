@@ -26,7 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
     appleWebApp: { capable: true, title: SITE.name, statusBarStyle: 'black' },
   };
 }
-export const viewport: Viewport = { themeColor: '#181818', viewportFit: 'cover' };
+// interactiveWidget: en Android el teclado encoge la página en vez de taparla (iOS lo ignora). La barra inferior se aparta con el teclado (TabBar.tsx).
+export const viewport: Viewport = { themeColor: '#181818', viewportFit: 'cover', interactiveWidget: 'resizes-content' };
 const ROOT: Record<string, string> = { ferrari: 'fe', 'aston-martin': 'am', mclaren: 'mc', bugatti: 'bu', pagani: 'pa' };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

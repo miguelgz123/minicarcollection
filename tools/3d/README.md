@@ -1,5 +1,7 @@
 # Generador de modelos 3D (piloto, aparcado)
 
+> **Splat de portada a `.spz` (6 dic 2026, A9):** `node tools/3d/ply-a-spz.mjs <entrada.ply> <salida.spz> [umbral_alfa=5]` comprime un splat `.ply` de Idol al formato SPZ que lee el expositor (F50: de 17,8 MB a 2,65 MB, mismas gaussianas visibles). Solo Node, no toca `.venv` ni sobrescribe nada.
+
 > **Estado (1 dic 2026): aparcado.** La calidad desde una sola foto no es suficiente y no existe una
 > biblioteca de modelos hechos (ver `docs/auditoria-diseno.md`, sección 5). El bloque 3D de la app está
 > oculto; para verlo, arranca con la variable de entorno `FEATURE_3D=1` y el generador en marcha.

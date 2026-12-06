@@ -1,5 +1,5 @@
 import { carsByIds, currentYear, marketCars, newReleases, stats, tierTiles, topBrands, topSeries, type Car } from '@/lib/queries';
-import { existsSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import path from 'node:path';
 import { HERO_CARS, SITE } from '@/lib/site';
 import { currentUser } from '@/lib/auth';
@@ -20,6 +20,21 @@ export const ESTILOS = [
 /** `model` es el modelo 3D del coche (public/hero3d/), si se ha generado. */
 export type Shot = { car: Car; img: string; model?: string };
 
+/** Tope de peso de lo que se descarga por defecto (plan, A9): lo que pase de aquí no se sirve y se queda la foto. */
+const MAX_MODEL_BYTES = 3_000_000;
+
+/**
+ * Modelo 3D de portada de un coche: el splat de Idol comprimido (.spz, ver tools/3d/ply-a-spz.mjs) antes que la
+ * malla del piloto (.glb). El .ply original del splat (17,8 MB en el F50) no se sirve nunca por defecto.
+ */
+function heroModel(id: string) {
+  for (const x of ['spz', 'glb']) {
+    const f = `/hero3d/${id}.${x}`;
+    try { if (statSync(path.join(process.cwd(), 'public', f)).size < MAX_MODEL_BYTES) return f; } catch { /* no existe */ }
+  }
+  return undefined;
+}
+
 /** Los mismos datos de la portada real, para que cada ejemplo enseñe contenido de verdad. */
 export async function demoData(first: string) {
   const user = await currentUser();
@@ -29,8 +44,7 @@ export async function demoData(first: string) {
   // Los coches de portada tienen su recorte hecho en public/hero/.
   let heroes: Shot[] = HERO_CARS.map((id) => cars.find((c) => c.id === id)).filter((c): c is Car => !!c).map((car) => ({
     car, img: `/hero/${car.id}.webp`,
-    // Se prefiere el splat de Idol (.ply) a la malla del piloto (.glb).
-    model: ['ply', 'glb'].map((x) => `/hero3d/${car.id}.${x}`).find((f) => existsSync(path.join(process.cwd(), 'public', f))),
+    model: heroModel(car.id),
   }));
   const at = heroes.findIndex((h) => h.car.id.startsWith(first));
   if (at > 0) heroes = [...heroes.slice(at), ...heroes.slice(0, at)];

@@ -357,7 +357,15 @@ html:not(.noche) .e-find-img img:not(.cut) { mix-blend-mode: multiply; }
   .tabbar a.on::before { content: ''; position: absolute; top: -1px; left: 26%; right: 26%; height: 2px; background: var(--brass); }
   .tabbar svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .tabbar b { position: absolute; top: 7px; left: calc(50% + 6px); min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--red, #da291c); color: #fff; font-size: 9.5px; font-weight: 600; line-height: 16px; letter-spacing: 0; text-align: center; }
-  body.con-tabbar { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
+  /* alto real de la barra: 58 px de botones + 1 px de borde + la zona segura del teléfono */
+  body.con-tabbar { --tabbar-h: calc(59px + env(safe-area-inset-bottom)); padding-bottom: var(--tabbar-h); }
+  /* al saltar a un campo (Tab, «siguiente» del teclado, anclas) el navegador lo deja por encima de la barra */
+  html:has(> body.con-tabbar) { scroll-padding-bottom: calc(59px + env(safe-area-inset-bottom)); }
+  /* lo pegado abajo (la caja de escribir del chat) se queda por encima de la barra */
+  body.con-tabbar .chat-form { bottom: calc(var(--tabbar-h) + 12px); }
+  /* teclado abierto (un campo de texto con el foco, ver TabBar.tsx): la barra se aparta y la caja baja a su sitio */
+  html[data-teclado] .tabbar { display: none; }
+  html[data-teclado] body.con-tabbar .chat-form { bottom: calc(env(safe-area-inset-bottom) + 12px); }
   /* instalada como app: la cabecera respeta la barra de estado del teléfono */
   @media (display-mode: standalone) { .fe-top { padding-top: env(safe-area-inset-top); } }
 }

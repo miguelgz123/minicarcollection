@@ -1,0 +1,169 @@
+Base: trabajo/_pruebas/app-antes-a10.db
+
+== Fechas ==
+ok   · users.created_at en el futuro: 0
+ok   · garage.created_at en el futuro: 0
+ok   · listings.created_at en el futuro: 0
+ok   · listings.sold_at en el futuro: 0
+ok   · deals.created_at en el futuro: 0
+ok   · deals.updated_at en el futuro: 0
+ok   · messages.created_at en el futuro: 0
+ok   · ratings.created_at en el futuro: 0
+ok   · lists.created_at en el futuro: 0
+ok   · wishlist.created_at en el futuro: 0
+ok   · anuncio vendido antes de publicarse: 0
+RARO · actividad anterior al alta del usuario (garaje): 303
+        {"id":1,"username":"demo","created_at":"2025-12-22 21:11:17","alta":"2026-12-01 13:11:46"}
+        {"id":3,"username":"sth_hunter","created_at":"2025-12-25 21:11:17","alta":"2026-12-01 13:11:46"}
+        {"id":4,"username":"garaje_lola","created_at":"2026-06-29 21:11:17","alta":"2026-12-01 13:11:46"}
+        {"id":5,"username":"jdm_iker","created_at":"2026-03-01 21:11:17","alta":"2026-12-01 13:11:46"}
+        {"id":6,"username":"vintage_paco","created_at":"2026-05-30 21:11:17","alta":"2026-12-01 13:11:46"}
+RARO · actividad anterior al alta del usuario (anuncios): 212
+        {"id":1,"username":"redline_rafa","created_at":"2026-11-12 21:11:17","alta":"2026-12-01 13:11:46"}
+        {"id":2,"username":"sth_hunter","created_at":"2026-11-25 21:11:17","alta":"2026-12-01 13:11:46"}
+        {"id":3,"username":"jdm_iker","created_at":"2026-11-24 21:11:17","alta":"2026-12-01 13:11:46"}
+        {"id":4,"username":"vintage_paco","created_at":"2026-11-29 21:11:17","alta":"2026-12-01 13:11:46"}
+        {"id":5,"username":"redline_rafa","created_at":"2026-11-13 21:11:17","alta":"2026-12-01 13:11:46"}
+RARO · compra anterior al alta del comprador: 78
+        {"id":7,"username":"redline_rafa","sold_at":"2026-10-21 21:11:17","alta":"2026-12-01 13:11:46"}
+        {"id":19,"username":"vintage_paco","sold_at":"2026-11-09 21:11:17","alta":"2026-12-01 13:11:46"}
+        {"id":23,"username":"sth_hunter","sold_at":"2026-10-13 21:11:17","alta":"2026-12-01 13:11:46"}
+        {"id":29,"username":"redline_rafa","sold_at":"2026-11-29 21:11:17","alta":"2026-12-01 13:11:46"}
+        {"id":34,"username":"redline_rafa","sold_at":"2026-10-17 21:11:17","alta":"2026-12-01 13:11:46"}
+ok   · trato anterior al anuncio: 0
+ok   · trato con updated_at anterior a created_at: 0
+ok   · mensajes anteriores al trato: 0
+ok   · mensajes desordenados (id y fecha no van a la par): 0
+ok   · mensajes de usuario tras cancelar o rechazar: 0
+RARO · pasos del trato en un tiempo imposible (todo el trato en menos de una hora): 1
+        {"id":1,"status":"received","desde":"2026-12-01 21:24:03","hasta":"2026-12-01 21:25:09"}
+ok   · valoración anterior a la recepción: 0
+
+== Tratos y anuncios ==
+ok   · vendedor que se vende a sí mismo (anuncios): 0
+ok   · vendedor que se vende a sí mismo (tratos): 0
+ok   · anuncio vendido sin comprador o sin fecha: 0
+ok   · anuncio activo con comprador o fecha de venta: 0
+ok   · tratos huérfanos (su anuncio no existe: no se ven, pero sus valoraciones cuentan): 0
+ok   · trato cuyo vendedor, coche o precio no coincide con el anuncio: 0
+ok   · trato reservado/pagado/enviado con el anuncio no reservado: 0
+ok   · trato recibido con el anuncio no vendido a ese comprador: 0
+ok   · trato «interesado» sobre un anuncio que ya no está activo: 0
+ok   · anuncio reservado sin trato en curso: 0
+RARO · venta sin trato cerrado (las estadísticas del perfil no la cuentan): 79
+        {"id":209,"seller_id":2,"buyer_id":4}
+        {"id":172,"seller_id":2,"buyer_id":4}
+        {"id":196,"seller_id":2,"buyer_id":4}
+ok   · trato atascado (en curso y sin movimiento en más de 21 días): 0
+ok   · estado del trato distinto del último paso del chat: 0
+
+== Valoraciones ==
+ok   · valoración sin trato: 0
+ok   · valoración de un trato no terminado: 0
+ok   · valoración entre personas que no son las del trato: 0
+ok   · valoración sin su aviso «ha dejado su valoración» en el chat: 0
+
+== Precios (frente al modelo de lib/pricing.mjs y al resto de anuncios del coche) ==
+ok   · anuncio a menos de la mitad o más del doble del precio del modelo: 0
+ok   · mismo coche: anuncio activo más caro que el doble del más barato: 0
+RARO · precio pedido con céntimos poco humanos (p. ej. 47,79 €): 134
+        {"id":1,"price":53.76}
+        {"id":2,"price":55.89}
+        {"id":3,"price":269.06}
+        {"id":4,"price":51.12}
+ok   · lo pagado en el garaje, absurdo frente al modelo (menos de un tercio o más del triple): 0
+
+== Imágenes ==
+ok   · anuncios de coches sin imagen: 0
+RARO · coches de garaje sin imagen: 1
+        {"id":265,"car_id":"lotus-esprit-s1-2023-hmk47-black"}
+RARO · anuncios, deseos o listas de juegos de pista o prototipos (el catálogo los marca como coche): 4
+        {"t":"anuncio","id":91,"name":"'68 Mustang"}
+        {"t":"anuncio","id":140,"name":"Mario"}
+        {"t":"anuncio","id":134,"name":"Prototype H-24"}
+        {"t":"anuncio","id":53,"name":"Single Deck Bus"}
+ok   · anuncios que no son coches (monster trucks y otros): 0
+
+== Garajes ==
+ok   · usuarios con el garaje vacío: 0
+RARO · anuncio activo sin su coche en el garaje del vendedor: 1
+        {"id":218}
+RARO · comprador sin el coche que compró en su garaje (y sin haberlo revendido): 31
+        {"id":192,"buyer_id":6,"car_id":"nissan-skyline-gt-r-bnr34-2023-hnt21-silver"}
+        {"id":179,"buyer_id":6,"car_id":"mclaren-720s-2023-hkc43-ventura-orange"}
+        {"id":216,"buyer_id":6,"car_id":"lamborghini-huracan-lp-610-4-2021-grj74-verde-ithaca"}
+RARO · vendedor que sigue teniendo el coche vendido sin haber comprado otro: 25
+        {"id":92,"seller_id":4,"car_id":"lotus-esprit-2009-n8536-light-green"}
+        {"id":132,"seller_id":3,"car_id":"corvette-c7-z06-convertible-2019-fyd97-zamac"}
+        {"id":104,"seller_id":5,"car_id":"captain-phasma-2015-clk35-polished-silver"}
+ok   · garajes casi repetidos (más del 30 % de coches en común entre dos usuarios): 0
+ok   · deseos que el usuario ya tiene en el garaje: 0
+ok   · listas vacías: 0
+
+== Textos y perfiles ==
+RARO · estado y formato contradictorios (en blíster pero «Con uso»): 36
+        {"id":3,"condition":"Buen estado","packaging":"Blíster"}
+        {"id":24,"condition":"Con uso","packaging":"Blíster"}
+        {"id":25,"condition":"Buen estado","packaging":"Blíster"}
+RARO · descripción que contradice el formato o el estado: 5
+        {"id":156,"packaging":"Blíster","condition":"Nuevo","description":"Suelto, siempre en vitrina. Sin marcas en la pintura."}
+        {"id":169,"packaging":"Blíster","condition":"Nuevo","description":"Suelto, siempre en vitrina. Sin marcas en la pintura."}
+        {"id":170,"packaging":"Blíster","condition":"Nuevo","description":"Pequeño roce en el alerón, se ve en la foto. Por eso el precio."}
+RARO · misma descripción repetida en más de 6 anuncios activos: 2
+        {"description":"En su blíster original, cartón en buen estado.","n":46}
+        {"description":"Suelto, guardado en vitrina.","n":70}
+RARO · anuncios activos sin descripción: 1
+        {"id":218}
+ok   · perfiles sin ciudad: 0
+RARO · perfiles sin «sobre mí»: 6
+        {"username":"demo"}
+        {"username":"redline_rafa"}
+        {"username":"sth_hunter"}
+        {"username":"garaje_lola"}
+        {"username":"jdm_iker"}
+
+== Estadísticas de perfil (dealStats frente a /ventas) ==
+RARO · ventas del perfil (tratos recibidos) distintas de «Vendidos» en /ventas: 5
+        {"username":"garaje_lola","perfil":0,"ventas":17}
+        {"username":"jdm_iker","perfil":0,"ventas":21}
+        {"username":"redline_rafa","perfil":1,"ventas":15}
+        {"username":"sth_hunter","perfil":0,"ventas":15}
+        {"username":"vintage_paco","perfil":0,"ventas":12}
+RARO · compras del perfil distintas de «Compras» en /ventas: 5
+        {"username":"garaje_lola","perfil":0,"compras":16}
+        {"username":"jdm_iker","perfil":0,"compras":14}
+        {"username":"redline_rafa","perfil":0,"compras":22}
+        {"username":"sth_hunter","perfil":0,"compras":13}
+        {"username":"vintage_paco","perfil":0,"compras":14}
+
+== Cobertura de la cuenta «demo» ==
+FALTA · compra en fase «interesado»: 0
+FALTA · compra en fase «reservado»: 0
+FALTA · compra en fase «pagado»: 0
+FALTA · compra en fase «enviado»: 0
+ok    · compra en fase «recibido»: 1
+ok    · compra recibida y valorada por demo: 1
+FALTA · tratos con mensajes escritos por personas: 1
+ok    · lista de deseos: 9
+FALTA · listas propias con coches: 0
+ok    · coches en el garaje: 68
+FALTA · anuncios activos: 1
+FALTA · anuncios con un interesado: 0
+FALTA · ventas completadas: 0
+FALTA · valoraciones recibidas como vendedor: 0
+
+== Recuentos ==
+  users: 6
+  garage: 304
+  listings: 218
+  deals: 1
+  messages: 8
+  ratings: 1
+  wishlist: 9
+  lists: 0
+  list_items: 0
+  follows: 0
+  anuncios por estado: active 138, sold 80
+  tratos por estado: received 1
+
+Comprobaciones con algo raro o que falta: 28

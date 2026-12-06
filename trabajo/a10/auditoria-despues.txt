@@ -1,0 +1,110 @@
+Base: C:\Users\Miguel\sistema\proyectos\hotwheels\data\app.db
+
+== Fechas ==
+ok   · users.created_at en el futuro: 0
+ok   · garage.created_at en el futuro: 0
+ok   · listings.created_at en el futuro: 0
+ok   · listings.sold_at en el futuro: 0
+ok   · deals.created_at en el futuro: 0
+ok   · deals.updated_at en el futuro: 0
+ok   · messages.created_at en el futuro: 0
+ok   · ratings.created_at en el futuro: 0
+ok   · lists.created_at en el futuro: 0
+ok   · wishlist.created_at en el futuro: 0
+ok   · anuncio vendido antes de publicarse: 0
+ok   · actividad anterior al alta del usuario (garaje): 0
+ok   · actividad anterior al alta del usuario (anuncios): 0
+ok   · compra anterior al alta del comprador: 0
+ok   · trato anterior al anuncio: 0
+ok   · trato con updated_at anterior a created_at: 0
+ok   · mensajes anteriores al trato: 0
+ok   · mensajes desordenados (id y fecha no van a la par): 0
+ok   · mensajes de usuario tras cancelar o rechazar: 0
+ok   · pasos del trato en un tiempo imposible (todo el trato en menos de una hora): 0
+ok   · valoración anterior a la recepción: 0
+
+== Tratos y anuncios ==
+ok   · vendedor que se vende a sí mismo (anuncios): 0
+ok   · vendedor que se vende a sí mismo (tratos): 0
+ok   · anuncio vendido sin comprador o sin fecha: 0
+ok   · anuncio activo con comprador o fecha de venta: 0
+ok   · tratos huérfanos (su anuncio no existe: no se ven, pero sus valoraciones cuentan): 0
+ok   · trato cuyo vendedor, coche o precio no coincide con el anuncio: 0
+ok   · trato reservado/pagado/enviado con el anuncio no reservado: 0
+ok   · trato recibido con el anuncio no vendido a ese comprador: 0
+ok   · trato «interesado» sobre un anuncio que ya no está activo: 0
+ok   · anuncio reservado sin trato en curso: 0
+ok   · venta sin trato cerrado (las estadísticas del perfil no la cuentan): 0
+ok   · trato atascado (en curso y sin movimiento en más de 21 días): 0
+ok   · estado del trato distinto del último paso del chat: 0
+
+== Valoraciones ==
+ok   · valoración sin trato: 0
+ok   · valoración de un trato no terminado: 0
+ok   · valoración entre personas que no son las del trato: 0
+ok   · valoración sin su aviso «ha dejado su valoración» en el chat: 0
+
+== Precios (frente al modelo de lib/pricing.mjs y al resto de anuncios del coche) ==
+ok   · anuncio a menos de la mitad o más del doble del precio del modelo: 0
+ok   · mismo coche: anuncio activo más caro que el doble del más barato: 0
+ok   · precio pedido con céntimos poco humanos (p. ej. 47,79 €): 0
+ok   · lo pagado en el garaje, absurdo frente al modelo (menos de un tercio o más del triple): 0
+
+== Imágenes ==
+ok   · anuncios de coches sin imagen: 0
+ok   · coches de garaje sin imagen: 0
+ok   · anuncios, deseos o listas de juegos de pista o prototipos (el catálogo los marca como coche): 0
+ok   · anuncios que no son coches (monster trucks y otros): 0
+
+== Garajes ==
+ok   · usuarios con el garaje vacío: 0
+ok   · anuncio activo sin su coche en el garaje del vendedor: 0
+ok   · comprador sin el coche que compró en su garaje (y sin haberlo revendido): 0
+ok   · vendedor que sigue teniendo el coche vendido sin haber comprado otro: 0
+ok   · garajes casi repetidos (más del 30 % de coches en común entre dos usuarios): 0
+ok   · deseos que el usuario ya tiene en el garaje: 0
+ok   · listas vacías: 0
+
+== Textos y perfiles ==
+ok   · estado y formato contradictorios (en blíster pero «Con uso»): 0
+ok   · descripción que contradice el formato o el estado: 0
+ok   · misma descripción repetida en más de 6 anuncios activos: 0
+ok   · anuncios activos sin descripción: 0
+ok   · perfiles sin ciudad: 0
+ok   · perfiles sin «sobre mí»: 0
+
+== Estadísticas de perfil (dealStats frente a /ventas) ==
+ok   · ventas del perfil (tratos recibidos) distintas de «Vendidos» en /ventas: 0
+ok   · compras del perfil distintas de «Compras» en /ventas: 0
+
+== Cobertura de la cuenta «demo» ==
+ok    · compra en fase «interesado»: 1
+ok    · compra en fase «reservado»: 1
+ok    · compra en fase «pagado»: 1
+ok    · compra en fase «enviado»: 1
+ok    · compra en fase «recibido»: 1
+ok    · compra recibida y valorada por demo: 1
+ok    · tratos con mensajes escritos por personas: 11
+ok    · lista de deseos: 8
+ok    · listas propias con coches: 2
+ok    · coches en el garaje: 61
+ok    · anuncios activos: 5
+ok    · anuncios con un interesado: 2
+ok    · ventas completadas: 2
+ok    · valoraciones recibidas como vendedor: 2
+
+== Recuentos ==
+  users: 6
+  garage: 305
+  listings: 226
+  deals: 96
+  messages: 779
+  ratings: 114
+  wishlist: 8
+  lists: 3
+  list_items: 21
+  follows: 10
+  anuncios por estado: active 134, reserved 4, sold 88
+  tratos por estado: accepted 1, declined 1, open 3, paid 2, received 88, shipped 1
+
+Comprobaciones con algo raro o que falta: 0

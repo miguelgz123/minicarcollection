@@ -1,14 +1,14 @@
 {
   "id": "hotwheels",
-  "fecha": "2026-12-05",
+  "fecha": "2026-12-06",
   "fase": 2,
   "estado": "preparado",
   "metricas": [
     {
       "nombre": "tareas de la fase A hechas (de 12)",
-      "valor": 7,
+      "valor": 10,
       "objetivo": null,
-      "fuente": "docs/plan-de-accion.md §7 (A1, A2 con salvedad, A3, A4, A5, A6 y A7 hechas)"
+      "fuente": "docs/plan-de-accion.md §7 (A1 a A10 hechas; A2 y A10 con salvedad)"
     },
     {
       "nombre": "tareas pendientes de Miguel",
@@ -20,13 +20,13 @@
       "nombre": "usuarios de la demo",
       "valor": 6,
       "objetivo": null,
-      "fuente": "data/app.db local, tabla users, consultada el 2026-12-05 (datos de ejemplo)"
+      "fuente": "data/app.db local, tabla users, consultada el 2026-12-06 (datos de ejemplo)"
     },
     {
       "nombre": "anuncios activos de la demo",
-      "valor": 138,
+      "valor": 134,
       "objetivo": null,
-      "fuente": "data/app.db local, tabla listings con status active, consultada el 2026-12-05 (datos de ejemplo)"
+      "fuente": "data/app.db local, tabla listings con status active, consultada el 2026-12-06 (datos de ejemplo)"
     }
   ],
   "finanzas_mes": {
@@ -55,7 +55,7 @@
   ],
   "aprendizajes_nuevos": [],
   "sistema": {
-    "tareas_hechas_7d": 1,
+    "tareas_hechas_7d": 4,
     "aprobadas_a_la_primera_7d": 0,
     "con_cambios_7d": 0,
     "rechazadas_7d": 0,
