@@ -210,3 +210,70 @@ body.t-ferrari .e-home .mk .mine section + section { margin-top: 48px; }
   .mk-sell { flex-direction: column; align-items: stretch; text-align: center; padding: 28px 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .p0 .bl { animation: none; transform: rotateY(-12deg); } .trio-it { transition: none; } .es-grid .sp, .m-foil::before { animation: none; } .mk-tick > div { overflow-x: auto; } .mk-tick > div > div { animation: none; } }
+
+/* ---------- Ficha del coche: página de compra (app/coche/[id]) ---------- */
+body main.wrap:has(.fc) { max-width: 1440px; padding-inline: 28px; box-sizing: border-box; }
+.fc-grid { display: grid; grid-template: "see buy" auto "rest buy" 1fr / minmax(0, 1fr) 404px; column-gap: 48px; align-items: start; }
+.fc-see { grid-area: see; min-width: 0; } .fc-rest { grid-area: rest; min-width: 0; }
+.fc .fc-stage { position: relative; width: 100%; box-sizing: border-box; aspect-ratio: auto; height: clamp(340px, 56vh, 560px); overflow: hidden; background: var(--stage); }
+.fc-stage img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 20px; box-sizing: border-box; object-fit: contain; }
+.fc-stage img.cut { inset: 8% 7%; width: 86%; height: 84%; padding: 0; filter: drop-shadow(0 26px 18px rgba(0, 0, 0, .34)); }
+.fc-stage svg.car-ph { position: absolute; inset: 18%; width: 64%; height: 64%; }
+.fc-stage .badge { position: absolute; top: 16px; left: 16px; }
+.fc-year { display: none; position: absolute; right: 2%; bottom: -.16em; font-size: clamp(7rem, 19vw, 18rem); font-weight: 600; line-height: 1; letter-spacing: -.06em; color: var(--text); opacity: .055; }
+.fc-stage:has(img.cut) .fc-year { display: block; }
+.fc-vers { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+.fc-vers a { flex: none; display: grid; grid-template-columns: 1fr auto; width: 112px; padding-bottom: 8px; border: 1px solid var(--line); color: var(--text); font-size: 13px; transition: border-color .2s; }
+.fc-vers a:hover { border-color: var(--text); } .fc-vers .mk-th { grid-column: 1 / -1; width: 100%; height: 72px; margin-bottom: 8px; }
+.fc-vers small { padding-left: 8px; font-size: 13px; color: var(--muted); } .fc-vers b { padding-right: 8px; font-weight: 600; }
+.fc-vers .fc-all { place-content: center; grid-template-columns: auto; padding: 0; font-weight: 500; }
+
+.fc-buy { grid-area: buy; position: sticky; top: calc(var(--head) + 20px); min-width: 0; }
+.fc-buy > p { margin: 0; } .fc-kind { font-size: 14px; color: var(--muted); } .fc-kind a { color: inherit; } .fc-kind a:hover { text-decoration: underline; }
+body.t-ferrari main .fc-buy h1 { margin: 6px 0; font-size: clamp(1.7rem, 2.3vw, 2.15rem); } .fc-sub { font-size: 15px; color: var(--muted); }
+.fc-fmt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 20px; }
+.fc-fmt > * { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line-2); color: var(--text); font-size: 13px; } .fc-fmt b { font-size: 15px; font-weight: 600; }
+.fc-fmt a:hover { border-color: var(--text); } .fc-fmt a[aria-current] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); } .fc-fmt .off { color: var(--muted); border-style: dashed; }
+.fc-buy > .fc-price { display: flex; flex-direction: column; margin: 22px 0 16px; } .fc-price span { font-size: 14px; color: var(--muted); }
+.fc-price strong { font-size: clamp(2.6rem, 3.6vw, 3.3rem); font-weight: 600; line-height: 1.05; letter-spacing: -.035em; font-variant-numeric: tabular-nums; } .fc-price strong.none { font-size: 1.8rem; letter-spacing: -.02em; }
+body.t-ferrari .fc .btn { font-size: 14px; letter-spacing: .01em; text-transform: none; } body.t-ferrari .fc .btn.sm { padding: 11px 18px; }
+body.t-ferrari .fc .fc-go { display: flex; justify-content: center; width: 100%; box-sizing: border-box; padding: 19px 20px; font-size: 16px; }
+.fc-buy > .fc-note { margin-top: 10px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.fc-acts { display: flex; gap: 8px; margin-top: 16px; } .fc-acts > * { flex: 1 1 auto; margin: 0; } .fc-acts form .btn { width: 100%; }
+body.t-ferrari .fc .fc-acts .btn { justify-content: center; padding: 13px 10px; white-space: nowrap; border-color: var(--line-2); } body.t-ferrari .fc .fc-acts .btn:hover { border-color: var(--text); }
+.fc-buy > .flash { margin-top: 14px; }
+.fc-figs { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; margin: 20px 0 0; padding: 14px 0; border-block: 1px solid var(--line); }
+.fc-figs dt { font-size: 13px; color: var(--muted); } .fc-figs dd { margin: 2px 0 0; font-size: 17px; font-weight: 600; }
+.fc .ficha-more { margin-top: 12px; }
+
+.fc .sec-head h2 { font-size: clamp(1.35rem, 1.9vw, 1.7rem); }
+.fc .offers { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+body.t-ferrari .fc .offer { grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1.5fr) auto; padding: 14px 0; background: none; border-top: 0; border-bottom: 1px solid var(--line); }
+.fc .offer-photo { width: 96px; border: 0; border-radius: 0; } .fc .offer-item strong { font-weight: 500; }
+.fc .offer-buy { display: grid; grid-template-columns: auto 108px; align-items: center; column-gap: 18px; row-gap: 0; text-align: right; } .fc .offer-buy .btn { grid-area: 1 / 2 / 3; justify-content: center; text-align: center; }
+body.t-ferrari .fc .offer-price { font-size: 21px; font-weight: 600; letter-spacing: -.02em; } body.t-ferrari .fc .offer-tag { font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.fc-hist { padding: 18px 10px 8px; background: var(--panel); }
+.fc-sold { list-style: none; margin: 12px 0 0; padding: 0; columns: 2; column-gap: 40px; } .fc-sold li { display: grid; grid-template-columns: 7.5em 1fr auto; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; break-inside: avoid; } .fc-sold span { color: var(--muted); } .fc-sold strong { font-weight: 600; }
+.fc-specs { columns: 2; column-gap: 40px; } .fc-specs > div { break-inside: avoid; }
+.fc-src { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
+.fc-bar { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .fc-stage img.cut { animation: fc-llega .7s cubic-bezier(.16, .8, .24, 1) both; } @keyframes fc-llega { from { transform: translateX(-22%); opacity: 0; } }
+}
+@media (max-width: 1100px) { .fc-grid { grid-template-columns: minmax(0, 1fr) 350px; column-gap: 30px; } body.t-ferrari .fc .offer { grid-template-columns: 96px minmax(0, 1fr) auto; } .fc .offer-item { grid-column: 2 / -1; order: 4; } .fc-sold, .fc-specs { columns: 1; } }
+@media (max-width: 860px) {
+  body main.wrap:has(.fc) { padding-inline: 16px; }
+  body.t main.wrap:has(.fc) { padding-top: calc(var(--head) + 14px); } .fc .crumbs { margin: 0 0 10px; }
+  .fc-grid { grid-template: none / minmax(0, 1fr); } .fc-see { display: contents; } .fc-buy, .fc-rest { grid-area: auto; } .fc-buy { position: static; margin-top: 16px; } .fc-vers { order: 1; margin-top: 20px; } .fc-rest { order: 2; }
+  .fc-fmt { margin-top: 14px; } .fc-buy > .fc-price { margin: 14px 0 12px; }
+  .fc .fc-stage { width: auto; height: auto; aspect-ratio: 3 / 2; margin-inline: -16px; } .fc-vers { margin-inline: -16px; padding-inline: 16px; } .fc-vers a { width: 92px; } .fc-vers .mk-th { height: 60px; }
+  .fc section { margin-top: 40px; }
+  body.t-ferrari .fc .offer { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 8px 12px; align-items: start; } .fc .offer-photo { width: 76px; } .fc .offer-seller { white-space: nowrap; }
+  .fc .offer-item { grid-column: 1 / 3; grid-row: 2; } .fc .offer-item p:last-child, .fc .offer-tag { display: none; } .fc .offer-buy { display: contents; } .fc .offer-price { grid-area: 1 / 3; text-align: right; } .fc .offer-buy .btn { grid-area: 2 / 3; align-self: end; }
+  .fc .chart text { font-size: 22px; }
+  .fc-bar { position: sticky; z-index: 40; bottom: var(--tabbar-h, 0px); display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 32px -16px 0; padding: 10px 16px; background: var(--bg); border-top: 1px solid var(--line-2); }
+  .fc-bar span { display: grid; } .fc-bar small { font-size: 12px; color: var(--muted); } .fc-bar strong { font-size: 21px; font-weight: 600; line-height: 1.1; } body.t-ferrari .fc .fc-bar .btn { flex: 0 1 190px; justify-content: center; padding: 14px 20px; }
+  html[data-teclado] .fc-bar { display: none; }
+  /* La barra aparece cuando el botón grande ya ha quedado arriba. */
+  @supports (animation-timeline: scroll()) { .fc-bar { animation: fc-bar linear both; animation-timeline: scroll(); animation-range: 620px 700px; } @keyframes fc-bar { from { transform: translateY(100%); visibility: hidden; } } }
+}

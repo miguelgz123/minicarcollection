@@ -141,7 +141,7 @@ export async function PriceChart({ points, height = 220 }: { points: { date: str
     const [yy, mm, dd] = d.split('-').map(Number);
     return new Date(Date.UTC(yy, mm - 1, dd || 1)).toLocaleDateString(tag, { day: dd ? 'numeric' : undefined, month: 'short', year: '2-digit', timeZone: 'UTC' });
   };
-  const ticks = [min + (max - min) * 0.1, (min + max) / 2, max - (max - min) * 0.1];
+  const ticks = [min + (max - min) * 0.1, (min + max) / 2, max - (max - min) * 0.1].map((v) => (max - min > 6 ? Math.round(v) : v));
   const xt = [0, Math.floor((points.length - 1) / 2), points.length - 1];
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('Evolución del precio')}>

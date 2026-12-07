@@ -413,7 +413,7 @@ model-viewer.viewer3d { height: auto; }
 
 /* =====================================================================
    FICHA DEL COCHE
-   Arriba, el coche y su mercado; debajo, la lista de quien lo vende,
+   Lista de quien lo vende (la página de compra está en estilos/mercado.css),
    una fila por vendedor con su foto, su estado y su precio.
    ===================================================================== */
 .ficha section { margin-top: 56px; }
@@ -421,21 +421,6 @@ model-viewer.viewer3d { height: auto; }
 .ficha .sec-head h2 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); margin: 0; }
 .ficha .sec-head .eyebrow { margin-bottom: 6px; }
 .h-count { font: 600 .9rem var(--sans); color: var(--muted); background: var(--surface-2); border-radius: 999px; padding: 2px 10px; margin-left: 6px; vertical-align: middle; }
-.ficha-top { margin-top: 10px !important; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 40px; align-items: center; }
-.ficha-stage { aspect-ratio: 4 / 3; border-radius: var(--radius); padding: 28px; border: 1px solid var(--line); }
-.ficha-stage .badge { position: absolute; top: 16px; left: 16px; }
-.ficha-info h1 { font-size: clamp(1.9rem, 3.4vw, 2.9rem); line-height: 1.08; margin: 0 0 10px; }
-.ficha-meta { margin: 0 0 6px; }
-.market { margin: 22px 0; padding: 18px 0; display: grid; grid-template-columns: 1.4fr .7fr 1.2fr; gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.market > div { padding: 0 18px; border-left: 1px solid var(--line); }
-.market > div:first-child { padding-left: 0; border-left: 0; }
-.market dt { color: var(--muted); font-size: .82rem; margin-bottom: 4px; }
-.market dd { margin: 0; color: var(--muted); font-size: .9rem; }
-.market strong { font: 500 1.5rem/1 var(--display); color: var(--text); }
-.market .main strong { font-size: 2.1rem; color: var(--accent); }
-.market .main strong.none { font-size: 1.5rem; color: var(--muted); }
-.ficha-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.ficha-actions form { margin: 0; }
 .ficha-more { margin-top: 16px; color: var(--muted); }
 .ficha-more summary { cursor: pointer; font-size: .9rem; }
 .ficha-more[open] { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); }
@@ -464,10 +449,6 @@ h3.sub { margin: 22px 0 6px; font-size: 1.05rem; }
 .photo-prev img { width: 160px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); }
 
 @media (max-width: 860px) {
-  .ficha-top { grid-template-columns: 1fr; gap: 22px; }
-  .market { grid-template-columns: 1fr 1fr; gap: 14px 0; }
-  .market .main { grid-column: 1 / -1; }
-  .market > div:nth-child(2) { padding-left: 0; border-left: 0; }
   .offer { grid-template-columns: 84px 1fr auto; gap: 12px; padding: 12px; }
   .offer-photo { width: 84px; }
   .offer-item { grid-column: 1 / -1; order: 4; }
@@ -645,7 +626,6 @@ a { transition: color .2s; }
 h1, h2 { font-weight: 400; letter-spacing: -.028em; }
 h3 { font-weight: 500; letter-spacing: -.012em; }
 h1 em, h2 em { font-style: normal; color: var(--muted); }
-.ficha-info h1 { letter-spacing: -.035em; }
 main p a:not(.btn):not(.link-arrow):not(.card-link) { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
 main p a:not(.btn):not(.link-arrow):hover { text-decoration-color: var(--text); }
 .big, .offer-price, .market strong, .trato-price strong, .stats strong, .card-foot strong {
@@ -733,11 +713,6 @@ dialog.confirm::backdrop { background: rgba(5, 4, 3, .8); }
 .card:hover .card-img img, .tile:hover .tile-img img { transform: scale(1.03); }
 
 /* ficha */
-.keyfigs { display: flex; flex-wrap: wrap; gap: 18px 40px; margin: 22px 0 0; }
-.keyfigs div { display: flex; flex-direction: column-reverse; gap: 6px; }
-.keyfigs dd { margin: 0; font-size: 1.5rem; line-height: 1; letter-spacing: -.02em; color: var(--text); }
-.market .main strong { color: var(--text); }
-.market strong { font-family: var(--sans); }
 .offers { border-color: var(--line); }
 .specs div { padding: 11px 0; align-items: baseline; }
 .group-h { padding-bottom: 10px; font-size: 1.15rem; }
@@ -767,8 +742,6 @@ input[type='radio'] { accent-color: var(--text); }
   .card-foot { padding: 6px 10px 10px; }
   .btn { padding: 12px 16px; letter-spacing: .08em; }
   .btn.sm { padding: 8px 9px; letter-spacing: .05em; }
-  .keyfigs { gap: 14px 28px; }
-  .keyfigs dd { font-size: 1.25rem; }
   .card-img img:not(.cut), .tile-img img:not(.cut) { inset: 10px 12px; width: calc(100% - 24px) !important; height: calc(100% - 20px) !important; }
 }
 @media (prefers-reduced-motion: reduce) { .card-img img, .tile-img img { transition: none; } .card:hover .card-img img, .tile:hover .tile-img img { transform: none; } }

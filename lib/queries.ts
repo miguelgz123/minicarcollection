@@ -282,9 +282,10 @@ export function offersOf(ids: string[]) {
 }
 
 /** Ventas cerradas de un coche dentro de la web: la única fuente de precios que se muestra. */
-export function salesOf(carId: string) {
+export function salesOf(carId: string, packaging?: string) {
   const rows = all<{ price: number; sold_at: string }>(
-    `SELECT price, sold_at FROM listings WHERE car_id = ? AND status = 'sold' AND sold_at IS NOT NULL ORDER BY sold_at`, carId,
+    `SELECT price, sold_at FROM listings WHERE car_id = ? AND status = 'sold' AND sold_at IS NOT NULL${packaging ? ' AND packaging = ?' : ''} ORDER BY sold_at`,
+    ...(packaging ? [carId, packaging] : [carId]),
   );
   const avg = rows.length ? rows.reduce((a, r) => a + r.price, 0) / rows.length : null;
   return { n: rows.length, avg, points: rows.map((r) => ({ date: r.sold_at.slice(0, 10), price: r.price })) };

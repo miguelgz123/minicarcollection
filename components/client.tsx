@@ -169,7 +169,7 @@ export function WishButton({ carId, name, on = false, label }: { carId: string; 
       aria-label={wished ? t('Quitar {name} de mi lista de deseos', { name }) : t('Guardar {name} en mi lista de deseos', { name })}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d={HEART} /></svg>
-      {label && <span>{wished ? t('En tu lista de deseos') : t('Lo quiero')}</span>}
+      {label && <span>{t('Deseos')}</span>}
     </button>
   );
 }

@@ -268,5 +268,10 @@ export const CATALOG: Record<string, string> = {
   ', licencia CC BY-SA.': ', CC BY-SA license.',
   'Mismo modelo': 'Same model',
   'Otras versiones de {casting}': 'Other versions of {casting}',
+  'Cualquiera': 'Any',
+  'Comprar por {price}': 'Buy for {price}',
+  'De @{seller}': 'From @{seller}',
+  'El pago y el envío los acordáis en el chat.': 'You arrange payment and shipping in the chat.',
+  'Historial de ventas': 'Sales history',
   'Ver todas': 'See all',
 };
