@@ -10,24 +10,76 @@ criterio de «hecho» que se puede comprobar. Lo que solo puede hacer el titular
 datos legales) está reunido en la sección 6: no bloquea el resto, se salta y se sigue con lo siguiente.
 El avance se anota en la sección 7.
 
-## 0. Sprint de publicación (desde el 6 de diciembre)
+## 0. Plan vigente hasta el lanzamiento (7 de diciembre)
 
-Va por delante de las demás fases. Objetivo de Miguel: tener la web lista para publicar la semana del 7 al 13 de diciembre. Primero el mínimo viable y la seguridad; después el diseño. El 3D queda parado.
+Encargo de Miguel del 7/12: cerrar el primer diseño ya, montar la infraestructura de web y app móvil, después las funciones (cobros, escaneo por foto…) y, con todo listo, el marketing. Va por delante de las fases A–E, que quedan como detalle de cada tarea. Sustituye al sprint del 6/12 (S1–S6 hechas; su objetivo de publicar esta semana pasa a ser una beta cerrada).
 
-- **Entra:** catálogo, garaje, deseos, perfiles, anuncios y tratos con chat, en español e inglés.
-- **Queda fuera:** 3D nuevo, reconocimiento por foto y tiendas de apps.
-- **Cuando esté lista para publicar, la prioridad son los pagos** (fase D). Shopify Payments no sirve: sus condiciones para España prohíben hacer de intermediario de pagos. Propuesta: Stripe Connect.
-
-| # | Tarea | Estado |
+| Fase | Fechas | Termina cuando |
 |---|---|---|
-| S1 | Configuración de producción y base limpia (B2, parte de B3) | Hecha |
-| S2 | Recuperar y cambiar la contraseña (B8) | Hecha |
-| S3 | Plazos automáticos en los tratos (B9) | Hecha |
-| S4 | Copias y restauración probada (B4) | Hecha en local; falta llevarlas fuera del servidor |
-| S5 | Pruebas automáticas de lo crítico (B12) | Hecha: `npm test` |
-| S6 | Revisión de seguridad independiente (B14) | Hecha, dos vueltas; corregidos todos los bloqueos. Los tres últimos, comprobados con pruebas automáticas, sin tercera vuelta |
-| S7 | Subir al servidor y publicar (B16): `docs/publicar.md` | Espera a T-5003, T-5004 y T-5005 |
-| S8 | Accesibilidad básica (A11) y retoques de diseño | Pendiente |
+| 1. Primer diseño | lun 7 dic | Miguel y Nacho dan el OK a las 8 pantallas, en móvil y escritorio |
+| 2. Infraestructura web y app | 8–13 dic | La web funciona en un servidor real y la app se abre en un Android y un iPhone |
+| 3. Funciones y beta cerrada | 14 dic – 10 ene | 20–30 coleccionistas la usan; cobros y escaneo funcionan |
+| 4. Marketing y tiendas | 11–17 ene | Apps aprobadas y campaña preparada |
+| **Lanzamiento** | **semana del 18 ene** | Objetivo, no promesa: depende de los trámites y de la revisión de Apple |
+
+### Fase 1. Diseño (lunes 7)
+
+Qué falla hoy, visto en pantalla:
+1. La portada no dice qué es la web: ni buscador ni explicación, solo un coche. El 3D del F50 sale borroso y con manchas.
+2. Es larguísima: unas 10 pantallas en escritorio y 12 en móvil, con bloques que repiten lo mismo (Catálogo, Mercado, Mi garaje).
+3. Parece la web de una marca de coches, no un sitio de coleccionistas: faltan el cartón, la serie, la rareza y la gente.
+4. Las fotos se ven desiguales: recuadros blancos dentro de recuadros negros hasta que se quita el fondo.
+5. Catálogo y mercado: letra pequeña, todo con el mismo peso; cuesta ver precio, estado y vendedor.
+
+| Cuándo | Qué | Quién |
+|---|---|---|
+| Al empezar | Qué no os gusta y 2–3 webs o apps que os gusten | Miguel y Nacho |
+| Mañana | Dos direcciones distintas de portada, ficha y garaje, en móvil y escritorio. Sin 3D: foto | gestor |
+| Mediodía | Elegir una | Miguel y Nacho |
+| Tarde | Aplicarla a las 8 pantallas: portada, catálogo, ficha, mercado, anuncio, garaje, perfil y chat | gestor |
+| Noche | Una ronda de cambios y cierre. Lo que no entre va a una lista para después | todos |
+
+Reglas: el 3D no bloquea (si llega el F40 de Nacho y pesa menos de 3 MB, se monta). Una sola sesión de Claude toca el diseño: hoy ha habido dos cambiando la portada a la vez.
+
+### Fase 2. Infraestructura (8–13 dic)
+
+Una sola base para todo: la app usa el mismo servidor, las mismas cuentas y las mismas pantallas que la web. La app es un proyecto Capacitor con cámara y avisos nativos; no se programa dos veces.
+
+| # | Tarea | Depende de |
+|---|---|---|
+| I1 | Servidor, dominio y https, con una copia de pruebas aparte (`docs/publicar.md`) | T-5003 |
+| I2 | Correo real (SPF, DKIM, DMARC) | T-5004 |
+| I3 | Copias fuera del servidor, vigilante y registro de errores (B4, B15) | I1 |
+| I4 | App Android: proyecto, icono, cámara, avisos, enlaces que abren la app | I1 |
+| I5 | App iPhone: lo mismo; se compila en la nube porque no hay Mac | I1, T-5007 |
+| I6 | Cuentas de Google (25 $) y Apple (99 $/año) | T-5007 |
+| I7 | Textos legales con el titular | T-5005 |
+
+La base sigue en SQLite con un servidor: sobra para la beta. Se pasa a PostgreSQL si hace falta más de un servidor.
+
+**Lo que marca el calendario:** una cuenta personal nueva de Google Play exige 12 personas probando la app 14 días seguidos antes de publicarla. Apple rechaza apps que son solo la web dentro de un marco: hay que enviarla con el escaneo y los avisos ya puestos, y aun así puede rechazarla.
+
+### Fase 3. Funciones (14 dic – 10 ene)
+
+| Orden | Función | Estimación | Nota |
+|---|---|---|---|
+| 1 | Avisos en el móvil (mensajes, deseos a la venta) | 2 días | Hace falta para Apple |
+| 2 | Escaneo: foto o número del cartón → coche → al garaje o a la venta | 1–2 semanas | Primero un prototipo con 200 fotos; si no acierta el 70 % entre los 5 primeros, se lee solo el número |
+| 3 | Cobros con Stripe Connect: pago, comisión, devoluciones, disputas | 2–3 semanas | En pruebas sin titular; cobrar de verdad exige titular y alta fiscal (T-5005, T-5006) |
+| 4 | Varias fotos por anuncio, avatar y país | 3 días | |
+| 5 | Varios coches al mismo vendedor en un envío | 3–4 días | Sin esto no salen las cuentas con coches baratos |
+| 6 | Cambios entre coleccionistas (te doy este por ese) | 4–5 días | |
+| Después | Historial de precios, etiquetas de envío, suscripción, subastas, otras marcas, 3D | — | Según lo que pida la beta |
+
+1 a 3 son imprescindibles para lanzar. 4 a 6 entran si hay tiempo.
+
+### Fase 4. Marketing (11–17 ene)
+
+Plan completo cuando el producto esté listo. Dos cosas no pueden esperar: reservar el nombre (dominio y redes) y conseguir los 12–30 coleccionistas de la beta, que son también los probadores de Google.
+
+### Reparto y dinero
+- **Miguel:** decisiones, cuentas y trámites. **Nacho:** modelo 3D del F40 y buscar a los probadores (propuesta). **Gestor:** diseño, código y pruebas.
+- Gasto previsto (estimado): tiendas 124 $, dominio 10–15 €/año, servidor 5–10 €/mes. Unos 140 € de los 200 €, sin contar abogado ni gestor.
 
 ## 1. Fase A — Cerrar las demos (web y app)
 
