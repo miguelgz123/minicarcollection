@@ -334,18 +334,15 @@ export function seriesProgress(userId: number) {
 export const seriesUrl = (s: { series: string; year: number | null }) =>
   `/catalogo?series=${encodeURIComponent(s.series)}${s.year ? `&year=${s.year}` : ''}`;
 
-/** Coches que le faltan al usuario en las series que tiene más avanzadas (y abarcables). */
-export function missingInSeries(userId: number, maxSeries = 3, perSeries = 6) {
-  const open = seriesProgress(userId).filter((s) => s.have < s.total && s.total <= 40 && s.have >= 2).slice(0, maxSeries);
-  return open.map((s) => ({
+/** La serie que el usuario tiene más avanzada sin completar, con todos sus coches: los que tiene y los que le faltan. */
+export function seriesAlbum(userId: number) {
+  const s = seriesProgress(userId).find((x) => x.have < x.total && x.total >= 4 && x.total <= 24 && x.have >= 2);
+  return s && {
     ...s,
-    cars: all<Car>(
-      `SELECT c.* FROM cars c WHERE c.series = ? AND c.year IS ?
-         AND c.id NOT IN (SELECT car_id FROM garage WHERE user_id = ?)
-       ORDER BY (c.image_url IS NULL), c.series_number, c.name LIMIT ${perSeries}`,
-      s.series, s.year, userId,
-    ),
-  }));
+    cars: all<Car & { owned: number }>(
+      `SELECT c.*, EXISTS (SELECT 1 FROM garage g WHERE g.user_id = ? AND g.car_id = c.id) owned FROM cars c
+       WHERE c.series = ? AND c.year IS ? ORDER BY owned DESC, (c.image_url IS NULL), c.series_number, c.name LIMIT 12`, userId, s.series, s.year),
+  };
 }
 
 /** Posición del usuario en la serie de un coche concreto (para la ficha). */

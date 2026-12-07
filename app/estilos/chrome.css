@@ -42,29 +42,7 @@ body.t-ferrari .e-menu-nav a:hover, body.t-ferrari .e-menu-nav a[aria-current] {
 body.t-ferrari .e-menu-side a, body.t-ferrari .e-menu-side button, body.t-ferrari .e-menu-x em { font-size: 11.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; }
 .fe-btn.solid { background: var(--red); border-color: var(--red); }
 .fe-btn.solid:hover { background: #fff; border-color: #fff; color: #181818; }
-.fe-range { padding: 104px 0 92px; text-align: center; }
-.fe-range > .fe-kicker { display: block; font-size: 12px; color: #8f8f8f; margin-bottom: 12px; }
-/* La gama: siempre cabe un número entero de coches, así ninguno queda cortado en reposo. */
-.ronda { --ver: 5; position: relative; margin: 52px 0 50px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.ronda-row { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; cursor: grab; }
-.ronda-row::-webkit-scrollbar { display: none; }
-.ronda-row.drag { scroll-snap-type: none; cursor: grabbing; user-select: none; }
-.ronda-row.drag a { pointer-events: none; }
-.ronda-set { display: contents; }
-.ronda > button { position: absolute; top: 50%; translate: 0 -50%; width: 48px; height: 48px; display: grid; place-items: center; padding: 0 0 4px; border: 1px solid var(--line-2); border-radius: 50%; background: var(--bg); color: var(--text); font-size: 26px; line-height: 1; cursor: pointer; transition: background .2s, color .2s; }
-.ronda > button:hover { background: var(--text); color: var(--bg); }
-.ronda-prev { left: 16px; } .ronda-next { right: 16px; }
-@media (max-width: 1500px) { .ronda { --ver: 4; } }
-@media (max-width: 1100px) { .ronda { --ver: 3; } }
-@media (max-width: 860px) { .ronda { --ver: 2; } }
-@media (max-width: 560px) { .ronda { --ver: 1; } .ronda .fe-range-car { padding-inline: 64px; } }
-.fe-range-car { box-sizing: border-box; flex: none; width: calc(100% / var(--ver)); padding: 30px 22px 28px; display: flex; flex-direction: column; align-items: center; gap: 6px; border-right: 1px solid var(--line); scroll-snap-align: start; transition: background .25s; }
-.fe-range-car:hover { background: var(--surface-2); }
-.fe-range-car img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; margin-bottom: 16px; filter: drop-shadow(0 12px 8px rgba(0, 0, 0, .28)); transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
-.fe-range-car:hover img { transform: scale(1.06); }
-.fe-range-car strong { font-size: 18px; font-family: var(--display); font-weight: 500; line-height: 1.12; }
-.fe-range-car span { font-size: 12px; color: #8f8f8f; }
-.fe-range .fe-all, .fe-market .fe-all { margin: 0; transform: none; }
+.fe-market .fe-all { margin: 0; transform: none; }
 .fe-market { max-width: 1400px; margin: 0 auto; padding: 104px 4% 96px; }
 .fe-market header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 46px; }
 .fe-market-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
@@ -95,7 +73,7 @@ body.t-ferrari .e-menu-side a, body.t-ferrari .e-menu-side button, body.t-ferrar
 .fe-prefs { display: flex; justify-content: center; padding-top: 44px; }
 @media (max-width: 860px) {
   .fe-top nav { display: none; } .fe-tools { gap: 18px; } .fe-tools .fe-search { display: inline; font-size: 10px; } .fe-burger { display: flex; }
-  .fe-range { padding: 64px 0; }
+  
   .fe-market { padding: 64px 5%; } .fe-market header { flex-direction: column; align-items: flex-start; } .fe-market-grid { grid-template-columns: 1fr 1fr; gap: 16px; }
   .fe-brands { padding: 64px 6%; } .fe-brands > div { grid-template-columns: 1fr; } .fe-brands a { grid-template-columns: 1fr 28px; } .fe-brands span { grid-column: 1; grid-row: 2; margin-top: -14px; }
   .fe-brands i { grid-row: 1 / span 2; grid-column: 2; }
@@ -330,7 +308,6 @@ html.noche .modo .modo-luna { display: block; }
 html.noche .fe-top { border-bottom: 1px solid #262626; }
 html.noche .fe :is(.fe-new-img, .fe-item-img) { background: radial-gradient(90% 75% at 50% 35%, #2b2b2b, #171717 72%); }
 html.noche .fe :is(.fe-new-img, .fe-item-img) img:not(.cut) { mix-blend-mode: normal; }
-html.noche .fe-range-car img { filter: drop-shadow(0 12px 10px rgba(0, 0, 0, .7)); }
 html.noche .fe-tile.grey { background: linear-gradient(180deg, #5a5a5a 0%, #3a3a3a 62%, #1c1c1c 100%); }
 html.noche .fe-brands, html.noche .fe-foot { background: #161616; }
 html.noche .fe-brands { border-top: 1px solid #262626; }

@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { CarCard } from '@/components/ui';
-import { marks, missingInSeries, seriesUrl, wishlistOf } from '@/lib/queries';
-import { recommend, starters } from '@/lib/recommend';
+import { CarImage } from '@/components/CarImage';
+import { marks, seriesAlbum, seriesUrl, wishlistOf } from '@/lib/queries';
+import { carUrl } from '@/lib/format';
+import { starters } from '@/lib/recommend';
 import { get } from '@/lib/db';
 import { currentUser } from '@/lib/auth';
 import { i18n } from '@/lib/i18n';
@@ -12,7 +14,7 @@ import { HOME } from '@/components/estilos/homes';
 // El bloque central de la portada cambia según quién mira:
 //   sin sesión       → cómo funciona, al final: lo primero son los coches en venta (components/estilos/Mercado.tsx)
 //   cuenta sin nada  → «¿Tienes alguno de estos?» para empezar el garaje con un toque, y los primeros pasos
-//   con algo guardado → deseos, series a medias y recomendaciones; cada una, solo si hay qué enseñar
+//   con algo guardado → sus deseos y la serie que tiene a medias, como un álbum. Las recomendaciones van en el escaparate
 
 async function Section({ eyebrow, title, more, children }: { eyebrow: string; title: string; more?: [string, string]; children: React.ReactNode }) {
   return (
@@ -98,42 +100,45 @@ async function Mine({ userId, username }: { userId: number; username: string }) 
     );
   }
 
-  const wishes = n.wishes ? wishlistOf(userId) : [];
-  const onSale = wishes.filter((w) => w.listing_id).slice(0, 10);
-  const missing = missingInSeries(userId, 1, 10);
-  const picks = recommend(userId, 10, missing.flatMap((x) => x.cars.map((c) => c.id)));
-  const m = marks(userId, [...picks, ...wishes.slice(0, 10), ...missing.flatMap((x) => x.cars)].map((c) => c.id));
+  // Primero los deseos que ya se venden.
+  const wishes = (n.wishes ? wishlistOf(userId) : []).sort((a, b) => Number(!!b.listing_id) - Number(!!a.listing_id));
+  const selling = wishes.filter((w) => w.listing_id).length;
+  const album = seriesAlbum(userId);
   return (
     <div className="wrap mine">
       {starting && <Starters userId={userId} />}
-      {onSale.length > 0 ? (
-        <Section eyebrow={t('Tu lista de deseos')} title={t('Ya hay quien los vende')} more={['/garaje?ver=deseos', t('Ver mi lista')]}>
-          <div className="rail">
-            {onSale.map((w) => (
-              <CarCard key={w.id} car={w} href={`/anuncio/${w.listing_id}`}>
-                <strong>{t('desde {price}', { price: money(w.min_price) })}</strong>
-              </CarCard>
-            ))}
-          </div>
-        </Section>
-      ) : wishes.length > 0 && (
-        <Section eyebrow={t('Tu lista de deseos')} title={t('Aún no los vende nadie')} more={['/garaje?ver=deseos', t('Ver mi lista')]}>
-          <p className="muted mine-help">{t('Los verás aquí en cuanto alguien los ponga a la venta. Con un correo confirmado, también te avisamos.')}</p>
-          <div className="rail">{wishes.slice(0, 10).map((w) => <CarCard key={w.id} car={w} marks={m} />)}</div>
-        </Section>
-      )}
-      {missing.map((ms) => (
-        <Section key={`${ms.series}-${ms.year}`} eyebrow={tn(ms.total - ms.have, 'Te falta {n} para completarla', 'Te faltan {n} para completarla')} title={[ms.series, ms.year].filter(Boolean).join(' ')}
-          more={[seriesUrl(ms), t('Tienes {have} de {total}', { have: ms.have, total: ms.total })]}>
-          <div className="rail">{ms.cars.map((c) => <CarCard key={c.id} car={c} marks={m} />)}</div>
-        </Section>
-      ))}
-      {picks.length > 0 && (
-        <Section eyebrow={t('Según lo que tienes y lo que buscas')} title={t('Te pueden gustar')}>
-          <div className="rail">
-            {picks.map((c) => <CarCard key={c.id} car={c} marks={m}><span className="muted small">{t(c.why.text, c.why.vars)}</span></CarCard>)}
-          </div>
-        </Section>
+      {(wishes.length > 0 || album) && (
+        <div className="mio">
+          {wishes.length > 0 && (
+            <section>
+              <header><div><h2>{t('Tu lista de deseos')}</h2><p>{selling ? tn(selling, '{n} ya se vende', '{n} ya se venden') : t('Aún no los vende nadie')}</p></div><Link href="/garaje?ver=deseos">{t('Ver mi lista')} →</Link></header>
+              <ul className="mio-list">
+                {wishes.slice(0, 5).map((w) => (
+                  <li key={w.id}>
+                    <Link href={w.listing_id ? `/anuncio/${w.listing_id}` : carUrl(w.id)}>
+                      <span className="mk-th"><CarImage src={w.image_url} alt="" color={w.color} width={160} /></span>
+                      <span className="mk-what"><strong>{w.name}</strong><small>{[w.year, w.series].filter(Boolean).join(' · ')}</small></span>
+                      {w.listing_id ? <b>{money(w.min_price)}</b> : <small>{t('Sin vendedores')}</small>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {album && (
+            <section>
+              <header><div><h2>{[album.series, album.year].filter(Boolean).join(' ')}</h2><p>{tn(album.total - album.have, 'Te falta {n} para completarla', 'Te faltan {n} para completarla')}</p></div><Link href={seriesUrl(album)}>{t('Tienes {have} de {total}', { have: album.have, total: album.total })} →</Link></header>
+              <div className="mio-bar" aria-hidden="true"><i style={{ width: `${(album.have / album.total) * 100}%` }} /></div>
+              <ul className="mio-album">
+                {album.cars.map((c) => (
+                  <li key={c.id} className={c.owned ? 'have' : ''}>
+                    <Link href={carUrl(c.id)} aria-label={`${c.name}: ${c.owned ? t('Lo tienes') : t('Te falta')}`}><CarImage src={c.image_url} alt="" color={c.color} width={240} /><span>{c.name}</span></Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
       )}
     </div>
   );

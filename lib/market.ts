@@ -26,6 +26,16 @@ export const shop = memo(function (rail: keyof typeof RAILS, limit: number) {
   );
 }, 60);
 
+/** Los mismos coches, con su precio y vendedores si alguien los vende. */
+export function shopOf(cars: Car[]): Shop[] {
+  if (!cars.length) return [];
+  const rows = new Map(all<{ car_id: string; low: number | null; sellers: number; last: number | null }>(
+    `SELECT car_id, MIN(CASE WHEN status = 'active' THEN price END) low, SUM(status = 'active') sellers,
+       (SELECT s.price FROM listings s WHERE s.car_id = l.car_id AND s.status = 'sold' ORDER BY s.sold_at DESC LIMIT 1) last
+     FROM listings l WHERE car_id IN (${cars.map(() => '?').join(',')}) GROUP BY car_id`, ...cars.map((c) => c.id)).map((r) => [r.car_id, r]));
+  return cars.map((c) => ({ ...c, low: rows.get(c.id)?.low ?? null, sellers: rows.get(c.id)?.sellers ?? 0, last: rows.get(c.id)?.last ?? null }));
+}
+
 export type Sale = { car_id: string; name: string; year: number | null; series: string | null; image_url: string | null; color: string | null; condition: string; packaging: string; price: number; sold_at: string };
 
 /** Ventas cerradas, sin decir entre quiénes: las últimas o las más altas. */
@@ -35,10 +45,4 @@ export const sales = memo(function (by: 'fecha' | 'precio', limit: number) {
      FROM listings l JOIN cars c ON c.id = l.car_id WHERE l.status = 'sold' AND l.sold_at IS NOT NULL
      ORDER BY ${by === 'fecha' ? 'l.sold_at' : 'l.price'} DESC LIMIT ${Number(limit)}`,
   );
-}, 60);
-
-/** Cuántos anuncios hay ahora de cada tipo, para los accesos rápidos. */
-export const tierCounts = memo(function () {
-  return Object.fromEntries(all<{ tier: string; n: number }>(
-    `SELECT c.tier, COUNT(*) n FROM listings l JOIN cars c ON c.id = l.car_id WHERE l.status = 'active' GROUP BY c.tier`).map((r) => [r.tier, r.n]));
 }, 60);

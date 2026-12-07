@@ -1,97 +1,158 @@
 import Link from 'next/link';
+import type { CSSProperties } from 'react';
 import { WishButton } from '@/components/client';
 import { TierBadge } from '@/components/ui';
-import { TIER_LABEL, carUrl } from '@/lib/format';
-import { sales, shop, tierCounts, type Sale, type Shop } from '@/lib/market';
-import { carsByIds, marks, offersOf, releasesByTier } from '@/lib/queries';
-import { TRIO } from '@/lib/site';
+import { carUrl } from '@/lib/format';
+import { sales, shop, shopOf, type Shop } from '@/lib/market';
+import { carsByIds, listings, marks, offersOf, releasesByTier, salesOf } from '@/lib/queries';
+import { recommend } from '@/lib/recommend';
+import { HERO_CARS, TRIO } from '@/lib/site';
 import type { Demo } from './data';
+import { Escaparate } from './Escaparate';
 import { Pic } from './parts';
-import { Ronda } from './Ronda';
 import { Slider } from './Slider';
 import { Trio } from './Trio';
 
-// Portada de mercado: lo primero son los coches en venta con su precio. Orden: blísteres, accesos por tipo, lo último
-// a la venta, lo del usuario, piezas codiciadas, ventas cerradas, baratos, novedades, la gama y el resto del mercado.
+// Portada de mercado. Cada bloque tiene su propio formato para que no sea una fila de coches detrás de otra:
+// blísteres · cinta de ventas · escaparate con pestañas · mosaico · lo del usuario · pieza del día · podio · novedades.
 
 type Wished = Record<string, boolean>;
+const small = (id: string) => `/hero/s/${id}.webp`;
 
-/** Ficha de producto: foto, nombre y, sobre todo, el precio. */
-function Card({ c, d, wished }: { c: Shop; d: Demo; wished: Wished }) {
+/** Ficha de producto: foto, nombre y, sobre todo, el precio. La primera de cada selección va en grande. */
+function Card({ c, d, wished, why, i }: { c: Shop; d: Demo; wished: Wished; why?: string; i: number }) {
   const { t, tn, money } = d;
   return (
-    <article className="sp">
+    <article className={`sp${i === 0 ? ' big' : ''}`} style={{ '--i': i } as CSSProperties}>
       <Link href={carUrl(c.id)}>
-        <span className="sp-img"><Pic car={c} w={420} /><TierBadge tier={c.tier} /></span>
+        <span className="sp-img"><Pic car={c} w={i === 0 ? 900 : 420} /><TierBadge tier={c.tier} /></span>
         <strong>{c.name}</strong>
         <span className="sp-sub">{[c.year, c.series].filter(Boolean).join(' · ')}</span>
         {c.low != null ? (
           <span className="sp-price"><small>{t('Desde')}</small><b>{money(c.low)}</b></span>
         ) : <span className="sp-price none"><small>{t('Sin vendedores')}</small><b>{t('Sé el primero')}</b></span>}
-        <span className="sp-foot">{[c.sellers > 0 && tn(c.sellers, '{n} vendedor', '{n} vendedores'), c.last != null && t('Última venta {price}', { price: money(c.last) })].filter(Boolean).join(' · ') || ' '}</span>
+        <span className="sp-foot">{why ?? ([c.sellers > 0 && tn(c.sellers, '{n} vendedor', '{n} vendedores'), c.last != null && t('Última venta {price}', { price: money(c.last) })].filter(Boolean).join(' · ') || ' ')}</span>
       </Link>
       <WishButton carId={c.id} name={c.name} on={!!wished[c.id]} />
     </article>
   );
 }
 
-function Rail({ title, sub, href, more, cars, d, wished, grid }: { title: string; sub?: string; href: string; more: string; cars: Shop[]; d: Demo; wished: Wished; grid?: boolean }) {
-  if (!cars.length) return null;
+/** Cinta con las últimas ventas, como la de la bolsa. Se para al pasar por encima. */
+function Ticker({ d }: { d: Demo }) {
+  const { t, money } = d;
+  const rows = sales('fecha', 14);
+  if (rows.length < 6) return null;
+  const list = (copy: boolean) => (
+    <ul aria-hidden={copy || undefined}>
+      {rows.map((s) => <li key={`${s.car_id}-${s.sold_at}`}><Link href={carUrl(s.car_id)} tabIndex={copy ? -1 : undefined} prefetch={false}>{s.name} <b>{money(s.price)}</b></Link></li>)}
+    </ul>
+  );
+  return <section className="mk-tick" aria-label={t('Últimas ventas')}><strong>{t('Últimas ventas')}</strong><div><div>{list(false)}{list(true)}</div></div></section>;
+}
+
+/** Mosaico para entrar por lo que te gusta. Los coches son de la colección de cada hueco. */
+function Mosaic({ d }: { d: Demo }) {
+  const { t } = d;
+  const any = d.s.active > 0;
   return (
-    <section className="mk-sec">
-      <header><div><h2>{title}</h2>{sub && <p>{sub}</p>}</div><Link href={href}>{more} →</Link></header>
-      <div className={grid ? 'mk-grid' : 'mk-rail'}>{cars.map((c) => <Card key={c.id} c={c} d={d} wished={wished} />)}</div>
+    <section className="mk-mos" aria-label={t('Colecciones')}>
+      <Link href={any ? '/mercado?tier=sth' : '/catalogo?tier=sth&vista=versiones'} className="m-foil"><span><b>Super Treasure Hunt</b>{t('La caza más difícil')}</span></Link>
+      <Link href="/catalogo?tier=rlc&vista=versiones" className="m-rlc"><img src={small('21-pagani-huayra-r-2024-hwf21-spectraflame-indigo-blue')} alt="" loading="lazy" /><span><b>Red Line Club</b>{t('Tiradas limitadas')}</span></Link>
+      <Link href="/catalogo?marca=Nissan" className="m-jdm"><img src={small('nissan-skyline-gt-r-bnr34-2023-hnt21-silver')} alt="" loading="lazy" /><span><b>Nissan</b>{t('Skyline, Silvia, Fairlady…')}</span></Link>
+      <Link href={any ? '/mercado?max=5&orden=barato' : '/catalogo'} className="m-five"><em>{t('5 €')}</em><span><b>{t('Por 5 € o menos')}</b>{t('Para empezar')}</span></Link>
+      <Link href="/catalogo?marca=Porsche" className="m-por"><img src={small('porsche-carrera-gt-2025-jbk91-fayence-yellow')} alt="" loading="lazy" /><span><b>Porsche</b>{t('911, 917, Carrera GT…')}</span></Link>
     </section>
   );
 }
 
-function Table({ title, rows, d, rank }: { title: string; rows: Sale[]; d: Demo; rank?: boolean }) {
-  const { t, money, date } = d;
+/** Un coche al día, entre los de portada que más se mueven: gráfica de ventas reales y quién lo vende ahora. */
+function Spotlight({ d }: { d: Demo }) {
+  const { t, tn, money } = d;
+  const offers = offersOf(HERO_CARS);
+  const live = HERO_CARS.filter((id) => offers[id] && !TRIO.some((x) => x.id === id)).map((id) => ({ id, s: salesOf(id) })).filter((x) => x.s.n >= 3);
+  if (!live.length) return null;
+  const { id, s } = live[Math.floor(Date.now() / 864e5) % live.length];
+  const car = carsByIds([id])[0];
+  const who = listings({ where: `l.status = 'active' AND l.car_id = ?`, params: [id], order: 'l.price ASC', limit: 4 });
+  const p = s.points.map((x) => x.price);
+  const lo = Math.min(...p), hi = Math.max(...p), span = hi - lo || 1;
+  const xy = p.map((v, i) => [(i * 600) / (p.length - 1), 130 - ((v - lo) / span) * 110] as const);
+  const line = xy.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
   return (
-    <div>
-      <h2>{title}</h2>
+    <section className="mk-day">
+      <div className="mk-day-car">
+        <span className="mk-day-bg" aria-hidden="true">{car.brand}</span>
+        <img src={`/hero/${id}.webp`} alt={car.name} loading="lazy" decoding="async" />
+      </div>
+      <div className="mk-day-data">
+        <p>{t('La pieza del día')}</p>
+        <h2>{car.name}</h2>
+        <dl>
+          <div><dt>{t('Desde')}</dt><dd>{money(offers[id].from)}</dd></div>
+          <div><dt>{t('Última venta')}</dt><dd>{money(p[p.length - 1])}</dd></div>
+          <div><dt>{t('Venta media')}</dt><dd>{money(s.avg)}</dd></div>
+        </dl>
+        <figure>
+          <svg viewBox="-6 0 612 140" preserveAspectRatio="none" role="img" aria-label={t('Precio de las últimas {n} ventas: de {lo} a {hi}', { n: p.length, lo: money(lo), hi: money(hi) })}>
+            <polygon points={`0,140 ${line} 600,140`} /><polyline points={line} pathLength={1} />
+          </svg>
+          <figcaption><span>{d.date(s.points[0].date + ' 00:00:00')}</span><span>{tn(s.n, '{n} venta', '{n} ventas')}</span><span>{d.date(s.points[s.n - 1].date + ' 00:00:00')}</span></figcaption>
+        </figure>
+        <ul>
+          {who.map((l) => <li key={l.id}><Link href={`/anuncio/${l.id}`}><span>@{l.seller}</span><span>{t(l.condition)} · {t(l.packaging)}</span><b>{money(l.price)}</b></Link></li>)}
+        </ul>
+        <Link href={carUrl(id)} className="fe-btn solid">{tn(offers[id].n, 'Ver {n} oferta', 'Ver las {n} ofertas')}</Link>
+      </div>
+    </section>
+  );
+}
+
+/** Las tres ventas más altas, en un podio. */
+function Podium({ d }: { d: Demo }) {
+  const { t, money, date } = d;
+  const top = sales('precio', 3);
+  if (top.length < 3) return null;
+  return (
+    <section className="mk-pod">
+      <header><h2>{t('Las ventas más altas')}</h2><p>{t('Lo máximo que se ha pagado aquí por un coche')}</p></header>
       <ol>
-        {rows.map((s, i) => (
-          <li key={`${s.car_id}-${s.sold_at}`}>
+        {top.map((s, i) => (
+          <li key={s.car_id} className={`pod${i + 1}`}>
             <Link href={carUrl(s.car_id)}>
-              {rank && <em>{i + 1}</em>}
-              <span className="mk-th"><Pic car={s} w={160} /></span>
-              <span className="mk-what"><strong>{s.name}</strong><small>{[s.year, t(s.condition), t(s.packaging)].filter(Boolean).join(' · ')}</small></span>
-              <span className="mk-sum"><b>{money(s.price)}</b><small>{date(s.sold_at)}</small></span>
+              <span className="pod-img"><Pic car={s} w={520} /></span>
+              <span className="pod-step"><em>{i + 1}</em><b>{money(s.price)}</b><strong>{s.name}</strong><small>{[s.year, date(s.sold_at)].filter(Boolean).join(' · ')}</small></span>
             </Link>
           </li>
         ))}
       </ol>
-    </div>
+    </section>
   );
 }
 
 export function HomeMercado({ d, children }: { d: Demo; children?: React.ReactNode }) {
-  const { t, tn, num, money, heroes: H, year } = d;
+  const { t, tn, num, money, year } = d;
   const cars = carsByIds(TRIO.map((x) => x.id));
   const offers = offersOf(TRIO.map((x) => x.id));
   const trio = TRIO.flatMap((x) => {
     const c = cars.find((y) => y.id === x.id);
     const o = offers[x.id];
     return c ? [{
-      id: c.id, href: carUrl(c.id), img: `/hero/s/${c.id}.webp`, name: c.name, sub: [c.year, c.brand].filter(Boolean).join(' · '), num: c.toy_number ?? '', tone: x.tone,
+      id: c.id, href: carUrl(c.id), img: small(c.id), name: c.name, sub: [c.year, c.brand].filter(Boolean).join(' · '), num: c.toy_number ?? '', tone: x.tone,
       price: o ? t('Desde {price}', { price: money(o.from) }) : null, note: o ? tn(o.n, '{n} vendedor', '{n} vendedores') : t('Nadie lo vende aún. ¿Lo tienes?'),
     }] : [];
   });
 
-  const all = shop('nuevo', 34);
-  const fresh = all.slice(0, 10);
-  const rare = shop('raro', 10);
-  const cheap = shop('barato', 10);
-  // Sin repetir lo que ya ha salido arriba.
-  const seen = new Set([...fresh, ...rare, ...cheap].map((c) => c.id));
-  const rest = all.filter((c) => !seen.has(c.id)).slice(0, 18);
-  // Mercado aún vacío: se enseñan los coches más codiciados del año, sin precio inventado.
-  const hunts: Shop[] = fresh.length ? [] : releasesByTier(year, 'sth', 20).cars.filter((c) => c.image_url).slice(0, 10).map((c) => ({ ...c, low: null, sellers: 0, last: null }));
-  const wished = marks(d.user?.id, [...all, ...rare, ...cheap, ...hunts].map((c) => c.id)).wished;
-  const counts = tierCounts();
-  const last = sales('fecha', 6);
-  const high = sales('precio', 6);
+  // Escaparate: una selección por pestaña. Sin anuncios todavía, los coches más codiciados del año, sin precio inventado.
+  const N = 7;
+  const picks = d.user ? recommend(d.user.id, N) : [];
+  const why = new Map(picks.map((c) => [c.id, t(c.why.text, c.why.vars)]));
+  const hunts = d.s.active ? [] : releasesByTier(year, 'sth', 20).cars.filter((c) => c.image_url).slice(0, N).map((c): Shop => ({ ...c, low: null, sellers: 0, last: null }));
+  const tabs = ([
+    ['nuevo', t('Recién puestos'), shop('nuevo', N)], ['buscados', t('Los más buscados'), hunts], ['parati', t('Te pueden gustar'), shopOf(picks)],
+    ['raro', t('Piezas codiciadas'), shop('raro', N)], ['barato', t('Por 5 € o menos'), shop('barato', N)],
+  ] as [string, string, Shop[]][]).filter(([, , list]) => list.length >= 3);
+  const wished = marks(d.user?.id, tabs.flatMap(([, , list]) => list.map((c) => c.id))).wished;
 
   return (
     <div className="fe mk">
@@ -111,30 +172,21 @@ export function HomeMercado({ d, children }: { d: Demo; children?: React.ReactNo
         {trio.length === 3 && <Trio items={trio} label={t('Piezas destacadas')} />}
       </section>
 
-      <nav className="mk-cats" aria-label={t('Tipos de coche')}>
-        {['sth', 'th', 'rlc', 'redline', 'premium', 'vintage', 'mainline'].map((k) => (
-          <Link key={k} href={counts[k] ? `/mercado?tier=${k}` : `/catalogo?tier=${k}&vista=versiones`}>
-            <strong>{t(TIER_LABEL[k])}</strong>
-            <span>{counts[k] ? tn(counts[k], '{n} a la venta', '{n} a la venta') : t('Ver catálogo')}</span>
-          </Link>
-        ))}
-      </nav>
+      <Ticker d={d} />
 
-      <Rail title={t('Recién puestos a la venta')} href="/mercado" more={t('Ver todos')} cars={fresh} d={d} wished={wished} />
-      <Rail title={t('Los más buscados')} sub={t('Todavía no hay anuncios. Si tienes uno de estos, sé el primero en venderlo.')} href="/vender" more={t('Vender un coche')} cars={hunts} d={d} wished={wished} />
-
-      {d.user && children}
-
-      <Rail title={t('Piezas codiciadas')} sub={t('Super Treasure Hunt, Red Line Club, Redline y exclusivos')} href="/mercado?orden=caro" more={t('Ver todos')} cars={rare} d={d} wished={wished} />
-
-      {last.length >= 3 && (
-        <section className="mk-tables">
-          <Table title={t('Últimas ventas')} rows={last} d={d} />
-          <Table title={t('Las ventas más altas')} rows={high} d={d} rank />
+      {tabs.length > 0 && (
+        <section className="mk-sec mk-show">
+          <header><h2>{t('Escaparate')}</h2><Link href={d.s.active ? '/mercado' : '/catalogo'}>{d.s.active ? tn(d.s.active, 'Ver {n} a la venta', 'Ver los {n} a la venta') : t('Explorar el catálogo')} →</Link></header>
+          <Escaparate label={t('Escaparate')} tabs={tabs.map(([id, name, list]) => ({
+            id, name, panel: <div className="es-grid">{list.map((c, i) => <Card key={c.id} c={c} d={d} wished={wished} i={i} why={id === 'parati' ? why.get(c.id) : undefined} />)}</div>,
+          }))} />
         </section>
       )}
 
-      <Rail title={t('Por 5 € o menos')} sub={t('Para empezar o completar una serie')} href="/mercado?max=5&orden=barato" more={t('Ver todos')} cars={cheap} d={d} wished={wished} />
+      {d.user && children}
+      <Mosaic d={d} />
+      <Spotlight d={d} />
+      <Podium d={d} />
 
       <section className="fe-news">
         <Slider className="fe-news-sl" prev="‹" next="›" label={t('Novedades {year}', { year })}>
@@ -146,16 +198,6 @@ export function HomeMercado({ d, children }: { d: Demo; children?: React.ReactNo
           ))}
         </Slider>
         <Link href="/novedades" className="fe-all">{t('Todas las novedades')}</Link>
-      </section>
-
-      <Rail grid title={t('Más coches a la venta')} href="/mercado" more={tn(d.s.active, 'Ver {n}', 'Ver los {n}')} cars={rest} d={d} wished={wished} />
-
-      <section className="fe-range">
-        <h2>{t('La gama')}</h2>
-        <Ronda label={t('La gama')} items={H.slice(0, 10).map((h) => ({
-          id: h.car.id, href: carUrl(h.car.id), img: h.img.replace('/hero/', '/hero/s/'), name: h.car.casting ?? h.car.name, sub: [h.car.year, h.car.brand].filter(Boolean).join(' · '),
-        }))} />
-        <Link href="/catalogo" className="fe-all">{t('Explorar el catálogo')}</Link>
       </section>
 
       {!d.user && children}
