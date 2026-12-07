@@ -46,3 +46,41 @@ export const sales = memo(function (by: 'fecha' | 'precio', limit: number) {
      ORDER BY ${by === 'fecha' ? 'l.sold_at' : 'l.price'} DESC LIMIT ${Number(limit)}`,
   );
 }, 60);
+
+// ---------- /mercado: coches en venta con filtros ----------
+export type Browse = { q?: string; tier?: string; marca?: string; pack?: string; estado?: string; max?: number };
+export type Facet = 'tier' | 'marca' | 'pack' | 'estado';
+const FACET: Record<Facet, string> = { tier: 'c.tier', marca: 'c.brand', pack: 'l.packaging', estado: 'l.condition' };
+const ORDER = { nuevo: 'latest DESC', barato: 'low ASC, latest DESC', caro: 'low DESC, latest DESC' };
+
+function cond(f: Browse, skip?: Facet | 'max') {
+  const where = [`l.status = 'active'`];
+  const params: (string | number)[] = [];
+  if (f.q) { where.push('(c.name LIKE ? OR c.series LIKE ? OR c.color LIKE ?)'); params.push(...Array(3).fill(`%${f.q}%`)); }
+  for (const k of Object.keys(FACET) as Facet[]) if (f[k] && k !== skip) { where.push(`${FACET[k]} = ?`); params.push(f[k]!); }
+  if (f.max && skip !== 'max') { where.push('l.price <= ?'); params.push(f.max); }
+  return { sql: `FROM listings l JOIN cars c ON c.id = l.car_id WHERE ${where.join(' AND ')}`, params };
+}
+
+/** Un coche por fila, con el anuncio más barato de los que cumplen los filtros. */
+export function browse(f: Browse, order: keyof typeof ORDER, page: number, size: number) {
+  const c = cond(f);
+  const { cars, ads } = all<{ cars: number; ads: number }>(`SELECT COUNT(DISTINCT l.car_id) cars, COUNT(*) ads ${c.sql}`, ...c.params)[0];
+  const pages = Math.max(1, Math.ceil(cars / size));
+  const at = Math.min(Math.max(1, page), pages);
+  const items = all<Shop>(
+    `SELECT c.*, MIN(l.price) low, COUNT(*) sellers, MAX(l.created_at) latest,
+       (SELECT s.price FROM listings s WHERE s.car_id = c.id AND s.status = 'sold' ORDER BY s.sold_at DESC LIMIT 1) last
+     ${c.sql} GROUP BY c.id ORDER BY ${ORDER[order]}, c.id LIMIT ${Number(size)} OFFSET ${(at - 1) * size}`, ...c.params);
+  return { items, cars, ads, page: at, pages };
+}
+
+/** Cuántos coches hay en cada opción de un filtro, contando con los demás filtros puestos. */
+export function facet(f: Browse, key: Facet) {
+  const c = cond(f, key);
+  return all<{ v: string; n: number }>(`SELECT ${FACET[key]} v, COUNT(DISTINCT l.car_id) n ${c.sql} AND ${FACET[key]} IS NOT NULL GROUP BY 1 ORDER BY n DESC, v`, ...c.params);
+}
+export function upTo(f: Browse, limits: number[]) {
+  const c = cond(f, 'max');
+  return limits.map((v) => ({ v, n: all<{ n: number }>(`SELECT COUNT(DISTINCT l.car_id) n ${c.sql} AND l.price <= ?`, ...c.params, v)[0].n }));
+}

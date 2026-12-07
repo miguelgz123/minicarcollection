@@ -1,7 +1,5 @@
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
-import { WishButton } from '@/components/client';
-import { TierBadge } from '@/components/ui';
+import { ShopCard } from '@/components/ShopCard';
 import { carUrl } from '@/lib/format';
 import { sales, shop, shopOf, type Shop } from '@/lib/market';
 import { carsByIds, listings, marks, offersOf, releasesByTier, salesOf } from '@/lib/queries';
@@ -16,27 +14,7 @@ import { Trio } from './Trio';
 // Portada de mercado. Cada bloque tiene su propio formato para que no sea una fila de coches detrás de otra:
 // blísteres · cinta de ventas · escaparate con pestañas · mosaico · lo del usuario · pieza del día · podio · novedades.
 
-type Wished = Record<string, boolean>;
 const small = (id: string) => `/hero/s/${id}.webp`;
-
-/** Ficha de producto: foto, nombre y, sobre todo, el precio. La primera de cada selección va en grande. */
-function Card({ c, d, wished, why, i }: { c: Shop; d: Demo; wished: Wished; why?: string; i: number }) {
-  const { t, tn, money } = d;
-  return (
-    <article className={`sp${i === 0 ? ' big' : ''}`} style={{ '--i': i } as CSSProperties}>
-      <Link href={carUrl(c.id)}>
-        <span className="sp-img"><Pic car={c} w={i === 0 ? 900 : 420} /><TierBadge tier={c.tier} /></span>
-        <strong>{c.name}</strong>
-        <span className="sp-sub">{[c.year, c.series].filter(Boolean).join(' · ')}</span>
-        {c.low != null ? (
-          <span className="sp-price"><small>{t('Desde')}</small><b>{money(c.low)}</b></span>
-        ) : <span className="sp-price none"><small>{t('Sin vendedores')}</small><b>{t('Sé el primero')}</b></span>}
-        <span className="sp-foot">{why ?? ([c.sellers > 0 && tn(c.sellers, '{n} vendedor', '{n} vendedores'), c.last != null && t('Última venta {price}', { price: money(c.last) })].filter(Boolean).join(' · ') || ' ')}</span>
-      </Link>
-      <WishButton carId={c.id} name={c.name} on={!!wished[c.id]} />
-    </article>
-  );
-}
 
 /** Cinta con las últimas ventas, como la de la bolsa. Se para al pasar por encima. */
 function Ticker({ d }: { d: Demo }) {
@@ -178,7 +156,7 @@ export function HomeMercado({ d, children }: { d: Demo; children?: React.ReactNo
         <section className="mk-sec mk-show">
           <header><h2>{t('Escaparate')}</h2><Link href={d.s.active ? '/mercado' : '/catalogo'}>{d.s.active ? tn(d.s.active, 'Ver {n} a la venta', 'Ver los {n} a la venta') : t('Explorar el catálogo')} →</Link></header>
           <Escaparate label={t('Escaparate')} tabs={tabs.map(([id, name, list]) => ({
-            id, name, panel: <div className="es-grid">{list.map((c, i) => <Card key={c.id} c={c} d={d} wished={wished} i={i} why={id === 'parati' ? why.get(c.id) : undefined} />)}</div>,
+            id, name, panel: <div className="es-grid">{list.map((c, i) => <ShopCard key={c.id} c={c} wished={!!wished[c.id]} i={i} big={i === 0} foot={id === 'parati' ? why.get(c.id) : undefined} />)}</div>,
           }))} />
         </section>
       )}

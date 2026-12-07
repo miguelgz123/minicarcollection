@@ -302,7 +302,7 @@ test('desestimar una denuncia devuelve al trato el tiempo en pausa', async () =>
 
 test('parámetros raros no rompen la web ni cuelan mensajes', async () => {
   const v = new Visitor();
-  for (const p of ['/catalogo?color=constructor&sort=toString&tier=constructor&pais=valueOf&clase=constructor', '/catalogo?vista=versiones&clase=todo&page=100000', '/mercado?orden=constructor', '/registro?error=a&error=b', '/novedades?anio=1&anio=2', '/usuarios?q=a&q=b', `/coche/${encodeURIComponent(car)}?ok=constructor&ok=a`]) assert.equal((await v.html(p)).status, 200, p);
+  for (const p of ['/catalogo?color=constructor&sort=toString&tier=constructor&pais=valueOf&clase=constructor', '/catalogo?vista=versiones&clase=todo&page=100000', '/mercado?orden=constructor&tier=constructor&pack=x&estado=toString&marca=%25&max=1e999&pag=-4', '/mercado?q=a&q=b&max=5&pag=999', '/registro?error=a&error=b', '/novedades?anio=1&anio=2', '/usuarios?q=a&q=b', `/coche/${encodeURIComponent(car)}?ok=constructor&ok=a`]) assert.equal((await v.html(p)).status, 200, p);
   for (const p of ['/garaje?orden=constructor&q=a&q=b&pag=9999', '/vender?coche=a&coche=b', '/u/bea_prueba?tipo=constructor&pag=-3', '/cuenta?correo=constructor']) assert.equal((await ana.html(p)).status, 200, p);
   assert.doesNotMatch((await v.html('/login?error=Llama%20al%20900')).text, /class="flash err"[^>]*>Llama/);
   assert.equal(await new Visitor('7.7.7.7').send('/login?next=/.//malo.example', 'name="password"', { username: 'bea_prueba', password: 'clave-larga-1' }), '/garaje');

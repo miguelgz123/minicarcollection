@@ -1,91 +1,129 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CarCard } from '@/components/ui';
-import { Desplegable, FilterForm } from '@/components/client';
-import { listings } from '@/lib/queries';
-import { PACKAGINGS, TIER_LABEL } from '@/lib/format';
+import { Filtros } from '@/components/Filtros';
+import { FilterForm } from '@/components/client';
+import { ShopCard } from '@/components/ShopCard';
+import { MorePages } from '@/components/ui';
+import { currentUser } from '@/lib/auth';
+import { CONDITIONS, PACKAGINGS, TIER_LABEL, carUrl } from '@/lib/format';
 import { i18n } from '@/lib/i18n';
+import { browse, facet, upTo, type Browse } from '@/lib/market';
 import { own } from '@/lib/own';
+import { marks } from '@/lib/queries';
 import { flat } from '@/lib/safe';
 
 type SP = Promise<Record<string, string | undefined>>;
+type Query = Partial<Record<'q' | 'tier' | 'marca' | 'pack' | 'estado' | 'max' | 'orden' | 'pag', string>>;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await i18n();
   return { title: t('Mercado') };
 }
 
+const href = (q: Query) => {
+  const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v)).toString();
+  return qs ? `/mercado?${qs}` : '/mercado';
+};
+/** Lo que ya está elegido, para que un formulario no lo pierda. */
+const Keep = ({ q, but }: { q: Query; but: (keyof Query)[] }) =>
+  (Object.keys(q) as (keyof Query)[]).filter((k) => q[k] && !but.includes(k)).map((k) => <input key={k} type="hidden" name={k} value={q[k]} />);
+
+// Un coche por tarjeta, con su precio más bajo, como en StockX o Cardmarket. Los anuncios de cada vendedor están en la ficha.
 export default async function Mercado({ searchParams }: { searchParams: SP }) {
   const sp = flat(await searchParams);
   const { t, tn, money } = await i18n();
-  const where = [`l.status = 'active'`];
-  const params: (string | number)[] = [];
-  if (sp.q?.trim()) {
-    where.push(`(c.name LIKE ? OR c.series LIKE ? OR c.color LIKE ?)`);
-    const like = `%${sp.q.trim()}%`;
-    params.push(like, like, like);
-  }
-  if (sp.tier) { where.push('c.tier = ?'); params.push(sp.tier); }
-  if (sp.pack && PACKAGINGS.includes(sp.pack)) { where.push('l.packaging = ?'); params.push(sp.pack); }
+  const user = await currentUser();
   const max = Number((sp.max ?? '').replace(',', '.'));
-  if (max > 0) { where.push('l.price <= ?'); params.push(max); }
-  const order = own<string>({ barato: 'l.price ASC', caro: 'l.price DESC' }, sp.orden);
-  const filtered = !!(sp.q?.trim() || sp.tier || sp.pack || max > 0);
-  const nFilters = [sp.tier, sp.pack, max > 0].filter(Boolean).length;
-  const items = listings({ where: where.join(' AND '), params, order, limit: 120 });
+  const f: Browse = {
+    q: sp.q?.trim().slice(0, 80) || undefined, tier: own(TIER_LABEL, sp.tier) ? sp.tier : undefined, marca: sp.marca?.slice(0, 60) || undefined,
+    pack: PACKAGINGS.find((p) => p === sp.pack), estado: CONDITIONS.find((c) => c === sp.estado), max: max > 0 && Number.isFinite(max) ? max : undefined,
+  };
+  const orden = own({ barato: 'barato', caro: 'caro' } as const, sp.orden);
+  const q: Query = { ...f, max: f.max ? String(f.max) : undefined, orden };
+  const r = browse(f, orden ?? 'nuevo', Math.trunc(Number(sp.pag)) || 1, 48);
+  const m = marks(user?.id, r.items.map((c) => c.id));
+  const euros = (n: number) => money(n).replace(/[.,]00(?!\d)/, '');
+
+  const brands = facet(f, 'marca');
+  const group = (key: 'tier' | 'marca' | 'pack' | 'estado', rows: { v: string; n: number }[], label = (v: string) => v) => rows.map((x) => ({
+    key: x.v, label: label(x.v), n: x.n, on: f[key] === x.v, to: href({ ...q, [key]: f[key] === x.v ? undefined : x.v }),
+  }));
+  const sorted = (rows: { v: string; n: number }[], as: string[]) => rows.filter((x) => as.includes(x.v)).sort((a, b) => as.indexOf(a.v) - as.indexOf(b.v));
+  const groups = [
+    { name: t('Tipo'), rows: group('tier', sorted(facet(f, 'tier'), Object.keys(TIER_LABEL)), (v) => t(TIER_LABEL[v])) },
+    { name: t('Formato'), rows: group('pack', sorted(facet(f, 'pack'), PACKAGINGS), (v) => t(v)) },
+    { name: t('Precio'), price: true, rows: upTo(f, [5, 15, 50]).map((x) => ({ key: String(x.v), label: t('Hasta {price}', { price: euros(x.v) }), n: x.n, on: f.max === x.v, to: href({ ...q, max: f.max === x.v ? undefined : String(x.v) }) })) },
+    { name: t('Estado'), rows: group('estado', sorted(facet(f, 'estado'), CONDITIONS), (v) => t(v)) },
+    { name: t('Marca'), rows: group('marca', brands.filter((b, i) => i < 10 || b.v === f.marca)) },
+  ];
+  const active = [
+    f.q && { label: `«${f.q}»`, to: href({ ...q, q: undefined }) },
+    f.tier && { label: t(TIER_LABEL[f.tier]), to: href({ ...q, tier: undefined }) },
+    f.pack && { label: t(f.pack), to: href({ ...q, pack: undefined }) },
+    f.max && { label: t('Hasta {price}', { price: euros(f.max) }), to: href({ ...q, max: undefined }) },
+    f.estado && { label: t(f.estado), to: href({ ...q, estado: undefined }) },
+    f.marca && { label: f.marca, to: href({ ...q, marca: undefined }) },
+  ].filter((x) => !!x);
+  const nFilters = active.length - (f.q ? 1 : 0);
+
   return (
-    <>
-      <div className="sec-head">
+    <div className="ma">
+      <header className="ma-head">
         <h1>{t('Mercado')}</h1>
-        <Link href="/vender" className="btn">{t('Vender un coche')}</Link>
+        <p role="status">{tn(r.cars, '{n} coche', '{n} coches')} · {tn(r.ads, '{n} anuncio', '{n} anuncios')}</p>
+      </header>
+
+      <div className="ma-grid">
+        <div className="ma-bar">
+          <FilterForm action="/mercado" className="ma-form">
+            <Keep q={q} but={['q', 'orden']} />
+            <input key={f.q} name="q" type="search" defaultValue={f.q} placeholder={t('Buscar entre los anuncios…')} aria-label={t('Buscar entre los anuncios')} />
+            <select key={orden} name="orden" defaultValue={orden ?? ''} aria-label={t('Orden')}>
+              <option value="">{t('Más recientes')}</option>
+              <option value="barato">{t('Más baratos')}</option>
+              <option value="caro">{t('Más caros')}</option>
+            </select>
+          </FilterForm>
+          {active.length > 0 && (
+            <p className="ma-on">
+              {active.map((a) => <Link key={a.to + a.label} href={a.to} scroll={false} aria-label={t('Quitar el filtro {name}', { name: a.label })}>{a.label} <span aria-hidden="true">×</span></Link>)}
+              {active.length > 1 && <Link href={href({ orden })} scroll={false} className="all">{t('quitar filtros')}</Link>}
+            </p>
+          )}
+        </div>
+
+        <Filtros n={nFilters} close={tn(r.cars, 'Ver {n} coche', 'Ver {n} coches')}>
+          {groups.filter((g) => g.rows.length > 0).map((g) => (
+            <section key={g.name}>
+              <h2>{g.name}</h2>
+              <ul>
+                {g.rows.map((x) => (
+                  <li key={x.key}>
+                    {x.n > 0 || x.on
+                      ? <Link href={x.to} scroll={false} prefetch={false} aria-current={x.on ? 'true' : undefined}>{x.label} <small>{x.n}</small></Link>
+                      : <span>{x.label} <small>0</small></span>}
+                  </li>
+                ))}
+              </ul>
+              {g.price && (
+                <FilterForm action="/mercado" className="ma-max">
+                  <Keep q={q} but={['max']} />
+                  <input key={f.max} name="max" inputMode="decimal" maxLength={8} defaultValue={f.max} placeholder={t('Precio máx. €')} aria-label={t('Precio máximo en euros')} />
+                  <button className="btn ghost">{t('Aplicar')}</button>
+                </FilterForm>
+              )}
+            </section>
+          ))}
+        </Filtros>
+
+        <div className="ma-list">
+          {r.items.length > 0
+            ? <div className="ma-cards">{r.items.map((c, i) => <ShopCard key={c.id} c={c} wished={!!m.wished[c.id]} eager={i < 8} href={`${carUrl(c.id)}${f.pack ? `?formato=${encodeURIComponent(f.pack)}` : ''}`} />)}</div>
+            : <p className="empty">{t('No hay anuncios con esos filtros.')} <Link href="/mercado">{t('Ver todos los anuncios')}</Link>.</p>}
+          <MorePages page={r.page} pages={r.pages} href={(n) => href({ ...q, pag: n > 1 ? String(n) : undefined })} />
+          <p className="ma-sell"><span>{t('¿Tienes alguno repetido?')}</span> <Link href="/vender" className="btn">{t('Vender un coche')}</Link></p>
+        </div>
       </div>
-      <FilterForm action="/mercado" className="filters fbar">
-        <input name="q" type="search" defaultValue={sp.q} placeholder={t('Buscar entre los anuncios…')} aria-label={t('Buscar entre los anuncios')} />
-        <Desplegable label={<>{t('Filtros')}{nFilters > 0 && <b>{nFilters}</b>}</>}>
-          <div className="drop-grid">
-            <label>{t('Tipo')}
-              <select name="tier" defaultValue={sp.tier ?? ''}>
-                <option value="">{t('Todos los tipos')}</option>
-                {Object.entries(TIER_LABEL).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
-              </select>
-            </label>
-            <label>{t('Formato')}
-              <select name="pack" defaultValue={sp.pack ?? ''}>
-                <option value="">{t('Suelto o en blíster')}</option>
-                {PACKAGINGS.map((p) => <option key={p} value={p}>{t(p)}</option>)}
-              </select>
-            </label>
-            <label>{t('Precio máximo en euros')}
-              <input name="max" inputMode="decimal" defaultValue={sp.max} placeholder={t('Precio máx. €')} />
-            </label>
-          </div>
-        </Desplegable>
-        <select name="orden" defaultValue={sp.orden ?? ''} aria-label={t('Orden')}>
-          <option value="">{t('Más recientes')}</option>
-          <option value="barato">{t('Más baratos')}</option>
-          <option value="caro">{t('Más caros')}</option>
-        </select>
-        <button className="btn">{t('Buscar')}</button>
-      </FilterForm>
-      <p className="muted" role="status">
-        {tn(items.length, '{n} anuncio', '{n} anuncios')}{items.length === 120 ? ` ${t('(se muestran los 120 primeros; afina con los filtros)')}` : ''}
-        {filtered && <> · <Link href="/mercado">{t('quitar filtros')}</Link></>}
-      </p>
-      <div className="grid">
-        {items.map((l, i) => {
-          return (
-            <CarCard key={l.id} car={{ ...l, id: l.car_id }} href={`/anuncio/${l.id}`} eager={i < 8}>
-              <div>
-                <strong>{money(l.price)}</strong>
-                <p className="muted small">{t(l.packaging)} · {t(l.condition)} · @{l.seller}</p>
-              </div>
-            </CarCard>
-          );
-        })}
-      </div>
-      {items.length === 0 && (
-        <p className="empty">{t('No hay anuncios con esos filtros.')} <Link href="/mercado">{t('Ver todos los anuncios')}</Link>.</p>
-      )}
-    </>
+    </div>
   );
 }
