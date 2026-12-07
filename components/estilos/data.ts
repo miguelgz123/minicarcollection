@@ -38,7 +38,7 @@ function heroModel(id: string) {
 /** Los mismos datos de la portada real, para que cada ejemplo enseñe contenido de verdad. */
 export async function demoData(first: string) {
   const user = await currentUser();
-  const { t, tn, num, money } = await i18n();
+  const { t, tn, num, money, date } = await i18n();
   const year = currentYear();
   const cars = carsByIds(HERO_CARS);
   // Los coches de portada tienen su recorte hecho en public/hero/.
@@ -49,7 +49,7 @@ export async function demoData(first: string) {
   const at = heroes.findIndex((h) => h.car.id.startsWith(first));
   if (at > 0) heroes = [...heroes.slice(at), ...heroes.slice(0, at)];
   return {
-    t, tn, num, money, user, year, heroes,
+    t, tn, num, money, date, user, year, heroes,
     s: stats(),
     fresh: newReleases(year, 10),
     brands: topBrands(8),

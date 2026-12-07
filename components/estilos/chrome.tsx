@@ -22,7 +22,7 @@ const brandUrl = (b: string) => `/catalogo?marca=${encodeURIComponent(b)}`;
 const tierUrl = (x: string) => `/catalogo?tier=${x}&vista=versiones`;
 
 const mainNav = (c: Chrome): [string, string][] => {
-  const n: [string, string][] = [['/catalogo', 'Explorar'], ['/novedades', 'Novedades'], ['/mercado', 'Mercado'], ['/garaje', 'Mi garaje']];
+  const n: [string, string][] = [['/mercado', 'Mercado'], ['/catalogo', 'Explorar'], ['/novedades', 'Novedades'], ['/garaje', 'Mi garaje']];
   if (c.user) n.push(['/tratos', 'Chat']);
   return n;
 };
@@ -80,14 +80,15 @@ export function ThemeHeader({ slug, c }: { slug: Tema; c: Chrome }) {
     case 'ferrari':
       return (
         <header className="fe-top">
-          <Link href="/" className="fe-logo" aria-label={c.site}><Mark /></Link>
+          <Link href="/" className="fe-logo" aria-label={c.site}><Mark /><span className="fe-word">{c.site}</span></Link>
           <nav aria-label={t('Principal')}>
             {mainNav(c).map(([h, l]) => <NavA key={h} href={h}>{t(l)}{h === '/tratos' && c.unread > 0 && <b aria-label={t('{n} sin leer', { n: c.unread })}>{c.unread > 9 ? '9+' : c.unread}</b>}</NavA>)}
           </nav>
           <span className="fe-tools">
-            <Buscador className="fe-search fe-find"><Search /><span>{t('Buscar')}</span></Buscador>
+            <Buscador className="fe-field"><Search /><span>{t('Busca un coche, una serie o un número')}</span><kbd>/</kbd></Buscador>
+            <Link href="/vender" className="fe-sell">{t('Vender')}</Link>
             <ModoSwitch label={t('Cambiar entre modo día y modo noche')} />
-            <Link href={acct(c)} className="fe-search">{c.user ? `@${c.user.username}` : t('Entrar')}</Link>
+            <Link href={acct(c)} className="fe-acct">{c.user ? `@${c.user.username}` : t('Entrar')}</Link>
             {menu('fe-burger', <Burger />)}
           </span>
         </header>

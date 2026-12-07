@@ -322,7 +322,7 @@ test('portada: una versión para visitantes, otra para cuentas vacías y otra co
   text = (await v.html('/')).text;
   assert.match(text, /Te pueden gustar/);
   assert.match(text, /Porque te gustan los/);
-  assert.doesNotMatch(text.slice(text.indexOf('Te pueden gustar'), text.indexOf('Piezas destacadas', text.indexOf('Te pueden gustar'))), new RegExp(`href="/coche/${owned.id}"`));
+  assert.doesNotMatch(text.slice(text.indexOf('Te pueden gustar')).split('</section>')[0], new RegExp(`href="/coche/${owned.id}"`));
 });
 
 test('copia de seguridad con la web en marcha, y restauración', () => {

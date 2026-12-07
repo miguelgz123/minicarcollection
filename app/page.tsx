@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { CarCard } from '@/components/ui';
-import { currentYear, marks, missingInSeries, releasesByTier, seriesUrl, wishlistOf, type Car } from '@/lib/queries';
+import { marks, missingInSeries, seriesUrl, wishlistOf } from '@/lib/queries';
 import { recommend, starters } from '@/lib/recommend';
 import { get } from '@/lib/db';
 import { currentUser } from '@/lib/auth';
@@ -10,7 +10,7 @@ import { ESTILOS, demoData } from '@/components/estilos/data';
 import { HOME } from '@/components/estilos/homes';
 
 // El bloque central de la portada cambia según quién mira:
-//   sin sesión       → qué es esto y cómo funciona, y los coches más codiciados del año
+//   sin sesión       → cómo funciona, al final: lo primero son los coches en venta (components/estilos/Mercado.tsx)
 //   cuenta sin nada  → «¿Tienes alguno de estos?» para empezar el garaje con un toque, y los primeros pasos
 //   con algo guardado → deseos, series a medias y recomendaciones; cada una, solo si hay qué enseñar
 
@@ -43,18 +43,8 @@ function Steps({ items }: { items: { href: string; title: string; text: string; 
   );
 }
 
-/** Los Super Treasure Hunts con foto del año, o del anterior si aún hay pocos. */
-function hunts(): { year: number; cars: Car[] } {
-  const y = currentYear();
-  const of = (year: number) => ({ year, cars: releasesByTier(year, 'sth', 20).cars.filter((c) => c.image_url).slice(0, 10) });
-  const now = of(y);
-  return now.cars.length >= 5 ? now : of(y - 1);
-}
-
 async function Visitor() {
   const { t } = await i18n();
-  const h = hunts();
-  const m = marks(undefined, h.cars.map((c) => c.id));
   return (
     <div className="wrap mine">
       <Section eyebrow={t('Gratis para coleccionistas')} title={t('Así funciona')}>
@@ -64,11 +54,6 @@ async function Visitor() {
           { href: '/mercado', title: t('Compra y vende'), text: t('Trata directamente con otros coleccionistas, con chat y valoraciones.'), go: t('Ir al mercado') },
         ]} />
       </Section>
-      {h.cars.length > 0 && (
-        <Section eyebrow={t('Los más buscados')} title={t('Super Treasure Hunts {year}', { year: h.year })} more={[`/catalogo?tier=sth&year=${h.year}&vista=versiones`, t('Ver todos')]}>
-          <div className="rail">{h.cars.map((c) => <CarCard key={c.id} car={c} marks={m} />)}</div>
-        </Section>
-      )}
     </div>
   );
 }

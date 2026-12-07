@@ -4,7 +4,7 @@ import { seriesUrl } from '@/lib/queries';
 import type { Tema } from '@/lib/estilo';
 import type { Demo } from './data';
 import { Arrow, Hero, Pic } from './parts';
-import { Ronda } from './Ronda';
+import { HomeMercado } from './Mercado';
 import { Slider } from './Slider';
 
 // Portadas de los estilos desarrollados. La cabecera y el pie los pone el marco del sitio (chrome.tsx),
@@ -20,124 +20,6 @@ function figs(d: Demo) {
     // Sin anuncios todavía, en su lugar va cuántos coches tienen foto: un cero no invita a nada.
     [`${d.s.miny}–${d.year}`, t('años cubiertos')], d.s.active ? [num(d.s.active), t('a la venta ahora')] : [num(d.s.photos), t('con foto')],
   ];
-}
-
-/* ------------------------------------------------------------------ FERRARI */
-function Ferrari({ d, children }: { d: Demo; children?: React.ReactNode }) {
-  const { t, tn, num, heroes: H } = d;
-  const tiles = [
-    { k: t('Catálogo'), h: t('{n} coches', { n: num(d.s.cars) }), href: '/catalogo', shot: H[4], tone: 'red' },
-    { k: t('Mercado'), h: d.s.active ? t('{n} a la venta', { n: num(d.s.active) }) : t('Compra y vende'), href: '/mercado', shot: H[5], tone: 'grey' },
-    { k: t('Mi garaje'), h: t('Tu colección'), href: d.garage, shot: H[6], tone: 'black' },
-    { k: t('Los más buscados'), h: t('Treasure Hunts'), href: tierUrl('th'), shot: H[7], tone: 'yellow' },
-  ];
-  return (
-    <div className="fe">
-      <section className="fe-hero">
-        <div className="fe-stage"><Hero h={H[0]} eager spin /></div>
-        <div className="fe-hero-txt">
-          <h1>{t('Cada coche tiene su sitio')}</h1>
-          <div className="fe-btns">
-            <Link href={carUrl(H[0].car.id)} className="fe-btn">{H[0].car.name}</Link>
-            <Link href="/catalogo" className="fe-btn">{t('Explorar el catálogo')}</Link>
-          </div>
-        </div>
-      </section>
-
-      <Slider className="fe-slides" label={t('Piezas destacadas')}>
-        {H.slice(1, 4).map((h) => (
-          <article key={h.car.id} className="fe-slide">
-            <div className="fe-stage night"><Hero h={h} spin /></div>
-            <div className="fe-slide-txt">
-              <span className="fe-kicker">{h.car.series ?? t('Pieza del día')}</span>
-              <h2>{h.car.name}</h2>
-              <Link href={carUrl(h.car.id)} className="fe-btn">{t('Descubrir')}</Link>
-            </div>
-          </article>
-        ))}
-      </Slider>
-
-      {children}
-
-      <section className="fe-range">
-        <span className="fe-kicker">{t('Piezas destacadas')}</span>
-        <h2>{t('La gama')}</h2>
-        <Ronda label={t('La gama')} items={H.slice(0, 10).map((h) => ({
-          id: h.car.id, href: carUrl(h.car.id), img: h.img, name: h.car.casting ?? h.car.name, sub: [h.car.year, h.car.brand].filter(Boolean).join(' · '),
-        }))} />
-        <Link href="/catalogo" className="fe-all">{t('Explorar el catálogo')}</Link>
-      </section>
-
-      <section className="fe-news">
-        <Slider className="fe-news-sl" prev="‹" next="›" label={t('Novedades {year}', { year: d.year })}>
-          {d.fresh.slice(0, 6).map((c) => (
-            <Link key={c.id} href={carUrl(c.id)} className="fe-new">
-              <div className="fe-new-txt">
-                <span>{t('Novedades {year}', { year: d.year })}</span>
-                <h3>{c.name}</h3>
-                <em>{c.series}</em>
-              </div>
-              <div className="fe-new-img"><Pic car={c} w={640} /></div>
-            </Link>
-          ))}
-        </Slider>
-        <Link href="/novedades" className="fe-all">{t('Todas las novedades')}</Link>
-      </section>
-
-      <section className="fe-tiles">
-        {tiles.map((x) => (
-          <Link key={x.k} href={x.href} className={`fe-tile ${x.tone}`}>
-            <Hero h={x.shot} />
-            <span className="fe-kicker">{x.k}</span>
-            <h3>{x.h}</h3>
-            <span className="fe-more">{t('Descubrir')}<i>›</i></span>
-          </Link>
-        ))}
-      </section>
-
-      {d.market.length > 0 && (
-        <section className="fe-market">
-          <header><h2>{t('Mercado')}</h2><Link href="/mercado" className="fe-all">{t('Ir al mercado')}</Link></header>
-          <div className="fe-market-grid">
-            {d.market.slice(0, 4).map((c) => (
-              <Link key={c.id} href={carUrl(c.id)} className="fe-item">
-                <span className="fe-item-img"><Pic car={c} /></span>
-                <strong>{c.name}</strong>
-                <span>{sub(c)}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="fe-brands">
-        <h2>{t('Por marca')}</h2>
-        <div>
-          {d.brands.map((b) => (
-            <Link key={b.brand} href={brandUrl(b.brand)}>
-              <strong>{b.brand}</strong>
-              <span>{tn(b.models, '{n} modelo', '{n} modelos')} · {tn(b.n, '{n} versión', '{n} versiones')}</span>
-              <i>›</i>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="fe-figs">{figs(d).map(([n, l]) => <div key={l}><strong>{n}</strong><span>{l}</span></div>)}</section>
-
-      <section className="fe-cta">
-        <div className="fe-stage night"><Hero h={H[10] ?? H[8]} /></div>
-        <div className="fe-slide-txt">
-          <span className="fe-kicker">{t('Mi garaje')}</span>
-          <h2>{t('Tu colección, expuesta como se merece')}</h2>
-          <div className="fe-btns">
-            <Link href={d.garage} className="fe-btn solid">{d.user ? t('Ir a mi garaje') : t('Crear mi garaje gratis')}</Link>
-            <Link href="/vender" className="fe-btn">{t('Vender un coche')}</Link>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
 }
 
 /* ------------------------------------------------------------- ASTON MARTIN */
@@ -555,5 +437,5 @@ function Pagani({ d }: { d: Demo }) {
 }
 
 export const HOME: Record<Tema, (p: { d: Demo; children?: React.ReactNode }) => React.ReactNode> = {
-  ferrari: Ferrari, 'aston-martin': AstonMartin, mclaren: McLaren, bugatti: Bugatti, pagani: Pagani,
+  ferrari: HomeMercado, 'aston-martin': AstonMartin, mclaren: McLaren, bugatti: Bugatti, pagani: Pagani,
 };

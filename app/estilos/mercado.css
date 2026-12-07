@@ -1,0 +1,152 @@
+/* Diseño de mercado (7 de diciembre): cabecera más grande con el buscador a la vista, blísteres y portada de compra. */
+
+/* ---------- cabecera ---------- */
+body.t-ferrari { --head: 72px; }
+body.t-ferrari .fe-top { height: var(--head); box-sizing: border-box; padding: 0 28px; gap: 30px; display: flex; align-items: center; }
+body.t-ferrari .fe-logo { display: inline-flex; align-items: center; gap: 11px; font-size: 20px; }
+.fe-logo span.fe-word { font-size: 17px; font-weight: 600; letter-spacing: .1em; }
+body.t-ferrari .fe-top nav { gap: 26px; margin: 0; }
+body.t-ferrari .fe-top nav a { font-size: 14px; letter-spacing: .01em; text-transform: none; white-space: nowrap; }
+body.t-ferrari .fe-top nav a[aria-current] { padding: 25px 0; }
+body.t-ferrari .fe-tools { flex: 1; min-width: 0; margin: 0; gap: 18px; justify-content: flex-end; }
+.fe-top .fe-field { flex: 1; max-width: 560px; min-width: 46px; height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 14px; margin-right: auto; box-sizing: border-box; background: #fff; color: #181818; border: 0; font: 400 15px var(--sans); text-align: left; cursor: text; overflow: hidden; }
+.fe-top .fe-field:hover { box-shadow: 0 0 0 2px #da291c; }
+.fe-top .fe-field svg { flex: none; width: 20px; height: 20px; }
+.fe-top .fe-field span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #6b6b6b; }
+.fe-top .fe-field kbd { border: 1px solid #cfcfcf; padding: 1px 7px; font: 500 12px var(--sans); color: #6b6b6b; }
+.fe-top .fe-sell { flex: none; height: 46px; display: inline-flex; align-items: center; padding: 0 20px; background: #da291c; color: #fff; font-size: 14px; font-weight: 500; transition: background .2s, color .2s; }
+.fe-top .fe-sell:hover { background: #fff; color: #181818; }
+.fe-top .fe-acct { font-size: 14px; white-space: nowrap; max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1240px) { body.t-ferrari .fe-top { gap: 22px; padding: 0 20px; } body.t-ferrari .fe-top nav { gap: 18px; } .fe-logo span.fe-word { display: none; } }
+@media (max-width: 1000px) { .fe-top .fe-field kbd, .fe-top .fe-acct { display: none; } }
+@media (max-width: 860px) {
+  body.t-ferrari { --head: 64px; }
+  body.t-ferrari .fe-top { gap: 14px; padding: 0 14px; }
+  body.t-ferrari .fe-tools { gap: 14px; }
+  .fe-top .fe-sell, .fe-top .fe-tools > .modo { display: none; }
+  .fe-top .fe-field { height: 44px; max-width: none; }
+  .fe-top .fe-burger { font-size: 26px; }
+}
+
+/* ---------- portada ---------- */
+.mk { --pad: max(28px, calc((100vw - 1440px) / 2)); padding-bottom: 72px; }
+body.t-ferrari .e-home .mk h2 { font-size: clamp(1.35rem, 2vw, 1.75rem); }
+.mk-hero { margin-top: var(--head); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: 20px; min-height: 600px; padding: 0 var(--pad); color: #fff; background: radial-gradient(60% 90% at 72% 42%, #4a4a48 0%, #262625 52%, #131313 100%); overflow: hidden; }
+body.t-ferrari .e-home .mk-hero h1 { font-size: clamp(2.1rem, 4.3vw, 4rem); line-height: 1.03; margin: 0 0 18px; max-width: 11em; text-wrap: balance; }
+.mk-hero-txt > p { margin: 0; max-width: 31em; font-size: 17px; line-height: 1.5; color: #d0d0d0; }
+.mk-btns { display: flex; gap: 12px; margin: 28px 0 30px; }
+.mk-btns .fe-btn { min-width: 0; padding: 17px 34px; font-size: 14px; letter-spacing: .01em; text-transform: none; }
+.mk-hero .mk-hot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 14px; }
+.mk-hot span { color: #9c9c9c; } .mk-hot a { color: #fff; border-bottom: 1px solid #777; } .mk-hot a:hover { border-color: #fff; }
+
+/* blísteres */
+.trio { --px: 0; --py: 0; position: relative; display: flex; flex-direction: column; align-items: center; }
+.trio-stage { --w: 292px; position: relative; width: 100%; height: 516px; perspective: 1300px; perspective-origin: 50% 42%; transform-style: preserve-3d; touch-action: pan-y; }
+.trio-it { position: absolute; left: 50%; top: 40px; width: var(--w); height: calc(var(--w) * 1.5); margin: 0 0 0 calc(var(--w) / -2); padding: 0; border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; transform-style: preserve-3d; transition: transform .95s cubic-bezier(.55, .05, .2, 1); -webkit-user-drag: none; }
+.trio-it::after { content: ''; position: absolute; left: 4%; right: 4%; bottom: -30px; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .75), transparent); }
+.trio-it.p0 { transform: translate3d(0, 0, 60px); }
+.trio-it.p1 { transform: translate3d(94%, -22px, -330px) rotateY(-16deg); }
+.trio-it.p2 { transform: translate3d(-94%, -22px, -330px) rotateY(16deg); }
+/* los de detrás, más oscuros; se aplica a las piezas y no al conjunto porque un filtro en el conjunto aplana el 3D */
+.bl-card { transition: filter .95s; } .bl-bub i { transition: opacity .95s; }
+.trio-it:is(.p1, .p2) .bl-card { filter: brightness(.6); } .trio-it:is(.p1, .p2) img { filter: brightness(.66) drop-shadow(0 14px 9px rgba(0, 0, 0, .55)); } .trio-it:is(.p1, .p2) :is(.bl-front, .bl-side) { opacity: .5; }
+.trio-it:is(.p1, .p2):hover .bl-card { filter: brightness(.85); transition-duration: .2s; }
+.trio-it:focus-visible { outline: 2px solid #fff; outline-offset: 8px; }
+.bl { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .35s ease-out; }
+.p0 .bl { animation: vaiven 7s ease-in-out infinite; }
+.trio.lean .p0 .bl { animation: none; transform: rotateY(calc(var(--px) * 20deg)) rotateX(calc(var(--py) * -11deg)); }
+@keyframes vaiven { 0%, 100% { transform: rotateY(-15deg) rotateX(2deg); } 50% { transform: rotateY(15deg) rotateX(-2deg); } }
+/* cartón */
+.bl-card { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: 12px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22), 0 26px 50px rgba(0, 0, 0, .45);
+  background: linear-gradient(112deg, transparent 46%, rgba(255, 255, 255, .13) 46% 51%, transparent 51% 55%, rgba(255, 255, 255, .13) 55% 60%, transparent 60% 64%, rgba(255, 255, 255, .13) 64% 69%, transparent 69%), linear-gradient(168deg, var(--c1) 10%, var(--c2) 78%); }
+.bl-hole { position: absolute; left: 50%; top: 12px; width: 44px; height: 13px; margin-left: -22px; border-radius: 9px; background: #1c1c1b; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .25); }
+.bl-brand { position: absolute; left: 20px; top: 44px; display: flex; align-items: center; gap: 4px; font-size: 25px; font-weight: 700; letter-spacing: .02em; line-height: 1; }
+.bl-brand em { width: 5px; height: 22px; background: #fff; transform: skewX(-18deg); } .bl-brand em:nth-child(2) { opacity: .7; } .bl-brand em:nth-child(3) { opacity: .4; margin-right: 8px; }
+.bl-scale { position: absolute; right: 18px; top: 84px; font-size: 13px; font-weight: 600; opacity: .85; }
+.bl-name { position: absolute; left: 20px; right: 62px; top: 82px; font-size: 18px; font-weight: 500; line-height: 1.12; }
+.bl-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 10px; padding: 11px 20px 12px; background: rgba(0, 0, 0, .34); font-size: 12px; }
+/* burbuja: cuatro lados y la cara de delante; el coche flota entre el cartón y el plástico */
+.bl-bub { --d: 62px; position: absolute; left: 12px; right: 12px; top: 34%; height: 48%; transform-style: preserve-3d; }
+.bl-bub > * { position: absolute; }
+.bl-floor { inset: 0; border-radius: 20px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 26px rgba(0, 0, 0, .5); transform: translateZ(1px); }
+.bl-bub img { left: 1%; top: 5%; width: 98%; height: 90%; object-fit: contain; transform: translateZ(30px); filter: brightness(1) drop-shadow(0 14px 9px rgba(0, 0, 0, .55)); transition: filter .95s; }
+.bl-front { inset: 0; border-radius: 20px; transform: translateZ(var(--d)); border: 1px solid rgba(255, 255, 255, .42); box-sizing: border-box; box-shadow: inset 0 0 22px rgba(255, 255, 255, .16);
+  background: linear-gradient(115deg, rgba(255, 255, 255, .34) 0 9%, transparent 9.5% 13%, rgba(255, 255, 255, .16) 13.5% 17%, transparent 17.5%), linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 26% 84%, rgba(255, 255, 255, .1)); }
+.bl-side { background: linear-gradient(90deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .34)); }
+.bl-side.l, .bl-side.r { top: 18px; bottom: 18px; width: var(--d); }
+.bl-side.l { left: 0; transform-origin: 0 50%; transform: rotateY(-90deg); } .bl-side.r { right: 0; transform-origin: 100% 50%; transform: rotateY(90deg); background: linear-gradient(270deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .3)); }
+.bl-side.t, .bl-side.b { left: 18px; right: 18px; height: var(--d); background: rgba(255, 255, 255, .16); }
+.bl-side.t { top: 0; transform-origin: 50% 0; transform: rotateX(90deg); } .bl-side.b { bottom: 0; transform-origin: 50% 100%; transform: rotateX(-90deg); }
+.trio-info { display: flex; align-items: center; gap: 20px; margin-top: 6px; padding-bottom: 26px; }
+.trio-info a { min-width: 250px; display: flex; flex-direction: column; gap: 3px; text-align: center; color: #fff; }
+.trio-info strong { font-size: 18px; font-weight: 500; } .trio-info a span { font-size: 14px; color: #c4c4c4; } .trio-info b { color: #fff; font-weight: 600; margin-right: 8px; }
+.trio-info button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0 0 4px; border: 1px solid #8a8a8a; border-radius: 50%; background: none; color: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
+.trio-info button:hover { background: #fff; color: #181818; }
+
+/* accesos por tipo */
+.mk-cats { display: flex; overflow-x: auto; scrollbar-width: none; padding: 0 var(--pad); border-bottom: 1px solid var(--line); }
+.mk-cats a { flex: 1 0 auto; display: flex; flex-direction: column; gap: 4px; padding: 20px 20px 20px 0; white-space: nowrap; }
+.mk-cats a + a { padding-left: 20px; border-left: 1px solid var(--line); }
+.mk-cats strong { font-size: 15px; font-weight: 500; } .mk-cats span { font-size: 13px; color: var(--muted); }
+.mk-cats a:hover strong { color: var(--red); }
+
+/* filas de coches en venta */
+.mk-sec { padding: 52px var(--pad) 0; }
+.mk-sec > header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+.mk-sec > header h2 { margin: 0; } .mk-sec > header p { margin: 5px 0 0; font-size: 14px; color: var(--muted); } .mk-sec > header > a { flex: none; font-size: 14px; padding: 6px 0; }
+.mk-sec > header > a:hover { color: var(--red); }
+.mk-rail { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 4 * 16px) / 5); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; padding-bottom: 14px; }
+.mk-rail > * { scroll-snap-align: start; }
+.mk-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+.sp { position: relative; min-width: 0; border: 1px solid var(--line); background: var(--bg); transition: border-color .2s; }
+.sp:hover { border-color: var(--line-2); }
+.sp > a { display: flex; flex-direction: column; padding-bottom: 14px; color: var(--text); }
+.sp-img { position: relative; display: block; aspect-ratio: 4 / 3; margin-bottom: 14px; overflow: hidden; background: var(--stage); }
+/* mientras no se le quita el fondo, la foto llena el hueco: nada de recuadros dentro de recuadros */
+.sp-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sp-img img.cut { inset: 9%; width: 82%; height: 82%; object-fit: contain; filter: drop-shadow(0 10px 7px rgba(0, 0, 0, .3)); }
+.sp-img svg.car-ph { position: absolute; inset: 14%; width: 72%; height: 72%; }
+.sp-img .badge { max-width: calc(100% - 66px); }
+.sp > a > :not(.sp-img) { margin-inline: 14px; }
+.sp strong { font-size: 15px; font-weight: 500; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-sub, .sp-foot { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-price { display: flex; align-items: baseline; gap: 7px; margin-top: 14px; } .sp-price small { font-size: 13px; color: var(--muted); } .sp-price b { font-size: 21px; font-weight: 600; letter-spacing: -.02em; }
+.sp-price.none { flex-direction: column; gap: 1px; } .sp-price.none b { font-size: 16px; letter-spacing: 0; }
+.sp > .wish { position: absolute; top: 8px; right: 8px; width: 38px; height: 38px; }
+html.noche body.t-ferrari .sp > .wish { background: #0f0f0f; border: 1px solid var(--line-2); color: #fff; }
+
+/* ventas cerradas */
+.mk-tables { margin-top: 60px; padding: 44px var(--pad) 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 56px; background: var(--panel); }
+.mk-tables h2 { margin: 0 0 12px; } .mk-tables ol { list-style: none; margin: 0; padding: 0; }
+.mk-tables li + li { border-top: 1px solid var(--line); }
+.mk-tables a { display: flex; align-items: center; gap: 16px; padding: 10px 0; color: var(--text); }
+.mk-tables a:hover strong { color: var(--red); }
+.mk-tables em { width: 18px; font-style: normal; font-size: 15px; color: var(--muted); }
+.mk-th { position: relative; flex: none; width: 76px; height: 54px; overflow: hidden; background: var(--stage); }
+.mk-th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .mk-th img.cut { inset: 6%; width: 88%; height: 88%; object-fit: contain; }
+.mk-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; } .mk-what > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-what strong { font-size: 15px; font-weight: 500; } .mk-tables small { font-size: 13px; color: var(--muted); }
+.mk-sum { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; } .mk-sum b { font-size: 17px; font-weight: 600; }
+
+.mk .fe-news { margin-top: 64px; } .mk .fe-range { padding: 72px 0 24px; } .mk .ronda { margin: 30px 0 36px; }
+body.t-ferrari .e-home .mk .mine { max-width: none; padding: 52px var(--pad) 0; }
+body.t-ferrari .e-home .mk .mine section + section { margin-top: 48px; }
+.mk-sell { margin: 64px var(--pad) 0; padding: 34px 36px; display: flex; align-items: center; justify-content: space-between; gap: 30px; background: var(--panel); }
+.mk-sell h2 { margin: 0 0 6px; } .mk-sell p { margin: 0; color: var(--muted); } .mk-sell .fe-btn { flex: none; font-size: 14px; letter-spacing: .01em; text-transform: none; }
+
+@media (max-width: 1240px) { .mk-rail { grid-auto-columns: calc((100% - 3 * 16px) / 4); } .mk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .trio-stage { --w: 248px; height: 470px; } }
+@media (max-width: 860px) {
+  .mk { --pad: 16px; }
+  .mk-hero { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; padding-top: 28px; text-align: center; }
+  body.t-ferrari .e-home .mk-hero h1 { margin-inline: auto; margin-bottom: 10px; } .mk-hero-txt > p { margin-inline: auto; font-size: 15px; }
+  .mk-btns { justify-content: center; margin: 18px 0 0; } .mk-btns .fe-btn { flex: 1; max-width: 170px; padding: 15px 10px; } .mk-hero .mk-hot { display: none; }
+  .trio { margin: 0 -16px; overflow: hidden; } .trio-stage { --w: 206px; height: 384px; perspective: 1000px; } .trio-it { top: 40px; } .trio-it.p1 { transform: translate3d(58%, -18px, -300px) rotateY(-14deg); } .trio-it.p2 { transform: translate3d(-58%, -18px, -300px) rotateY(14deg); }
+  .bl-brand { font-size: 19px; left: 15px; top: 36px; } .bl-brand em { height: 17px; } .bl-name { font-size: 15px; left: 15px; top: 64px; right: 50px; } .bl-scale { right: 14px; top: 65px; font-size: 12px; } .bl-foot { padding: 8px 15px 9px; } .bl-bub { --d: 46px; left: 9px; right: 9px; } .bl-bub img { transform: translateZ(22px); }
+  .trio-info a { min-width: 200px; }
+  .mk-cats a { padding-block: 16px; }
+  .mk-sec { padding-top: 38px; } .mk-rail { grid-auto-columns: 44%; gap: 10px; } .mk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .sp > a > :not(.sp-img) { margin-inline: 10px; } .sp-price b { font-size: 19px; }
+  .mk-tables { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-block: 34px; margin-top: 42px; }
+  .mk-sell { flex-direction: column; align-items: stretch; text-align: center; padding: 28px 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .p0 .bl { animation: none; transform: rotateY(-12deg); } .trio-it { transition: none; } }
