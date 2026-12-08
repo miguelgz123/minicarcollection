@@ -67,7 +67,7 @@ export default async function Mercado({ searchParams }: { searchParams: SP }) {
   const nFilters = active.length - (f.q ? 1 : 0);
 
   return (
-    <div className="ma">
+    <div className="mq">
       <header className="ma-head">
         <h1>{t('Mercado')}</h1>
         <p role="status">{tn(r.cars, '{n} coche', '{n} coches')} · {tn(r.ads, '{n} anuncio', '{n} anuncios')}</p>

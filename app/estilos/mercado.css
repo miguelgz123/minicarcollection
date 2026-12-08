@@ -279,14 +279,14 @@ body.t-ferrari .fc .offer-price { font-size: 21px; font-weight: 600; letter-spac
 }
 
 /* ---------- Mercado (app/mercado): filtros a la izquierda, coches a la derecha ---------- */
-body main.wrap:has(.ma) { max-width: 1440px; padding-inline: 28px; box-sizing: border-box; }
+body main.wrap:has(.mq) { max-width: 1440px; padding-inline: 28px; box-sizing: border-box; }
 .ma-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 18px; } .ma-head h1, .ma-head p { margin: 0; } .ma-head p { font-size: 14px; color: var(--muted); }
 .ma-grid { display: grid; grid-template: "side bar" auto "side list" 1fr / 224px minmax(0, 1fr); column-gap: 40px; align-items: start; }
 .ma-bar { grid-area: bar; } .ma-list { grid-area: list; min-width: 0; } .ma-open, .ma-close { display: none; }
 .ma-form { display: flex; gap: 10px; margin-bottom: 14px; } .ma-form input[type='search'] { flex: 1; min-width: 0; height: 48px; box-sizing: border-box; } .ma-form select { width: 190px; height: 48px; }
 .ma-on { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; font-size: 14px; } .ma-on a { padding: 8px 12px; border: 0; text-decoration: none; background: var(--text); color: var(--bg); } body.t-ferrari main .ma-on a:hover { background: #da291c; color: #fff; } .ma-on a.all { background: none; color: var(--text); text-decoration: underline; }
 .ma-side { grid-area: side; outline: 0; } .ma-side section { padding-bottom: 18px; margin: 0 0 18px; border-bottom: 1px solid var(--line); } .ma-side section:last-of-type { border: 0; }
-body.t-ferrari main .ma :is(h1, h2) { text-transform: none; }
+body.t-ferrari main .mq :is(h1, h2) { text-transform: none; }
 body.t-ferrari main .ma-side h2 { margin: 0 0 8px; font-size: 15px; font-weight: 600; letter-spacing: 0; } .ma-side ul { list-style: none; margin: 0; padding: 0; }
 .ma-side li > * { display: flex; align-items: center; gap: 9px; padding: 6px 0; font-size: 14px; color: var(--text); } .ma-side li > span { color: var(--muted); } .ma-side li small { margin-left: auto; font-size: 13px; color: var(--muted); }
 .ma-side li > *::before { content: ''; flex: none; width: 14px; height: 14px; border: 1px solid var(--line-2); } .ma-side li a:hover::before { border-color: var(--text); } .ma-side li a[aria-current] { font-weight: 600; } .ma-side li a[aria-current]::before { border-color: #da291c; background: #da291c; box-shadow: inset 0 0 0 3px var(--bg); }
@@ -295,7 +295,7 @@ body.t-ferrari main .ma-side h2 { margin: 0 0 8px; font-size: 15px; font-weight:
 .ma-sell { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 32px 0 0; padding: 22px 24px; background: var(--panel); font-size: 18px; font-weight: 500; } body.t-ferrari .ma-sell .btn { font-size: 14px; letter-spacing: .01em; text-transform: none; }
 @media (max-width: 1180px) { .ma-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 860px) {
-  body.t main.wrap:has(.ma) { padding: calc(var(--head) + 20px) 16px 40px; } .ma-head { margin-bottom: 12px; }
+  body.t main.wrap:has(.mq) { padding: calc(var(--head) + 20px) 16px 40px; } .ma-head { margin-bottom: 12px; }
   .ma-grid { grid-template: "q q" auto "open orden" auto "on on" auto "list list" auto / 1fr 1fr; column-gap: 10px; } .ma-bar, .ma-form { display: contents; }
   .ma-form input[type='search'] { grid-area: q; width: 100%; margin-bottom: 10px; } .ma-form select { grid-area: orden; width: 100%; margin: 0 0 14px; } .ma-on { grid-area: on; }
   .ma-open { grid-area: open; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; margin: 0 0 14px; border: 1px solid var(--text); background: none; color: var(--text); font: 500 15px var(--sans); } .ma-open b { min-width: 20px; background: #da291c; color: #fff; font-size: 12px; line-height: 20px; text-align: center; }

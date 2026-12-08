@@ -6,6 +6,7 @@ import './estilos/b.css';
 import './estilos/chrome.css';
 import './estilos/skin.css';
 import './estilos/mercado.css';
+import './estilos/paginas.css';
 import { currentUser } from '@/lib/auth';
 import { SITE } from '@/lib/site';
 import { unreadCount } from '@/lib/deals';

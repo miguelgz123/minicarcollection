@@ -5,7 +5,8 @@ import { garageOf, marks, seriesProgress, seriesUrl, wishCount, wishlistOf, type
 import { TIER_LABEL, carUrl } from '@/lib/format';
 import { requireUser } from '@/lib/auth';
 import { MODEL3D_ENABLED, modelState } from '@/lib/model3d';
-import { ConfirmButton, CopyLink } from '@/components/client';
+import { ConfirmButton, CopyLink, FilterForm } from '@/components/client';
+import { TIER_ORDER, Vitrina, best } from '@/components/Vitrina';
 import { setGaragePublic } from '@/app/actions';
 import { i18n } from '@/lib/i18n';
 import { flat } from '@/lib/safe';
@@ -16,7 +17,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 type SP = Promise<Record<string, string | undefined>>;
-const TIER_ORDER = ['sth', 'rlc', 'convention', 'redline', 'th', 'premium', 'vintage', 'mainline'];
 
 async function SeriesList({ list }: { list: SeriesProgress[] }) {
   const { t, num } = await i18n();
@@ -111,14 +111,22 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
 
   return (
     <>
-      <div className="sec-head">
-        <h1>{t('El garaje de {name}', { name: user.username })}</h1>
-        <span className="row">
-          {items.length > 0 && <a href="/garaje/exportar" className="btn ghost" download>{t('Exportar (CSV)')}</a>}
-          <Link href="/catalogo" className="btn">{t('+ Añadir coches')}</Link>
-        </span>
-      </div>
       <Flash ok={sp.ok} />
+      <Vitrina label={t('Tus piezas más codiciadas')} cars={best(items).map((i) => ({ ...i, href: `/garaje/${i.gid}` }))}>
+        <h1>{t('El garaje de {name}', { name: user.username })}</h1>
+        {items.length > 0 && (
+          <dl className="va-figs">
+            <div className="main"><dt>{t('Coches')}</dt><dd>{num(units)}</dd></div>
+            <div><dt>{t('Modelos distintos')}</dt><dd>{num(models)}</dd></div>
+            <div><dt>{t('A la venta')}</dt><dd>{num(selling)}</dd></div>
+            <div><dt>{t('Has pagado (lo que anotaste)')}</dt><dd>{paidItems.length ? money(paid) : '—'}</dd></div>
+          </dl>
+        )}
+        <p className="va-btns">
+          <Link href="/catalogo" className="btn">{t('+ Añadir coches')}</Link>
+          <Link href="/vender" className="btn ghost">{t('Vender')}</Link>
+        </p>
+      </Vitrina>
       <form action={setGaragePublic} className="share">
         {user.public ? (
           <>
@@ -139,19 +147,6 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
           </>
         )}
       </form>
-
-      {items.length > 0 && (
-        <section className="g-head">
-          <dl className="g-stats">
-            <div><dt>{t('Coches')}</dt><dd><strong className="big">{num(units)}</strong></dd></div>
-            <div><dt>{t('Modelos distintos')}</dt><dd><strong className="big">{num(models)}</strong></dd></div>
-            <div><dt>{t('Series que sigues')}</dt><dd><strong className="big">{num(following.length)}</strong></dd></div>
-            <div><dt>{t('A la venta')}</dt><dd><strong className="big">{num(selling)}</strong></dd></div>
-            <div><dt>{t('Has pagado (lo que anotaste)')}</dt><dd><strong className="big">{paidItems.length ? money(paid) : '—'}</strong></dd></div>
-          </dl>
-          <p className="muted small g-note">{t('El valor de la colección se mostrará cuando haya ventas reales suficientes dentro de la web; no usamos precios estimados.')}</p>
-        </section>
-      )}
 
       <nav className="tabs" aria-label={t('Secciones del garaje')}>
         <Link href={url({ ver: '' })} className={tab === 'coleccion' ? 'on' : ''} aria-current={tab === 'coleccion' ? 'page' : undefined}>
@@ -174,39 +169,24 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
         </div>
       ) : (
         <>
-          <div className="toolbar">
-            <form action="/garaje" className="toolbar-search" role="search">
+          <div className="ga-bar">
+            <FilterForm action="/garaje" className="ga-form">
               <input name="q" type="search" defaultValue={sp.q} placeholder={t('Buscar en mi garaje…')} aria-label={t('Buscar en mi garaje')} />
-              {['vista', 'grupo', 'tipo', 'orden'].map((k) => sp[k] && <input key={k} type="hidden" name={k} value={sp[k]} />)}
-            </form>
+              <select key={`t${sp.tipo}`} name="tipo" defaultValue={sp.tipo ?? ''} aria-label={t('Filtrar por tipo')}>
+                <option value="">{t('Todos los tipos')}</option>
+                {tiers.map(([k, n]) => <option key={k} value={k}>{t(TIER_LABEL[k])} ({n})</option>)}
+              </select>
+              <select key={`g${groupBy}`} name="grupo" defaultValue={groupBy} aria-label={t('Agrupar')}>
+                {[['', t('Sin agrupar')], ['serie', t('Agrupar: {by}', { by: t('Serie').toLowerCase() })], ['anio', t('Agrupar: {by}', { by: t('Año').toLowerCase() })], ['tipo', t('Agrupar: {by}', { by: t('Tipo').toLowerCase() })]].map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+              </select>
+              <select key={`o${sp.orden}`} name="orden" defaultValue={sp.orden ?? 'recientes'} aria-label={t('Orden')}>
+                {sorts.map(([k, label]) => <option key={k} value={k}>{t('Orden: {by}', { by: label.toLowerCase() })}</option>)}
+              </select>
+              {sp.vista && <input type="hidden" name="vista" value={sp.vista} />}
+            </FilterForm>
             <p className="seg" role="group" aria-label={t('Vista')}>
               <Link href={url({ vista: '' })} className={wall ? 'on' : ''} aria-current={wall ? 'true' : undefined}>{t('Vitrina')}</Link>
               <Link href={url({ vista: 'detalle' })} className={wall ? '' : 'on'} aria-current={wall ? undefined : 'true'}>{t('Detalle')}</Link>
-            </p>
-          </div>
-          {tiers.length > 1 && (
-            <p className="sortbar" role="group" aria-label={t('Filtrar por tipo')}>
-              <Link href={url({ tipo: '' })} className={!sp.tipo ? 'on' : ''}>{t('Todos')}</Link>
-              {tiers.map(([k, n]) => (
-                <Link key={k} href={url({ tipo: k })} className={sp.tipo === k ? 'on' : ''} aria-current={sp.tipo === k ? 'true' : undefined}>
-                  {t(TIER_LABEL[k])} <span className="count">{n}</span>
-                </Link>
-              ))}
-            </p>
-          )}
-          <div className="toolbar tight">
-            <p className="sortbar plain">
-              <span>{t('Agrupar:')}</span>
-              {[['', t('No')], ['serie', t('Serie')], ['anio', t('Año')], ['tipo', t('Tipo')]].map(([k, label]) => (
-                <Link key={k} href={url({ grupo: k })} className={groupBy === k ? 'on' : ''} aria-current={groupBy === k ? 'true' : undefined}>{label}</Link>
-              ))}
-            </p>
-            <p className="sortbar plain">
-              <span>{t('Ordenar:')}</span>
-              {sorts.map(([k, label]) => (
-                <Link key={k} href={url({ orden: k === 'recientes' ? '' : k })} className={(sp.orden ?? 'recientes') === k ? 'on' : ''}
-                  aria-current={(sp.orden ?? 'recientes') === k ? 'true' : undefined}>{label}</Link>
-              ))}
             </p>
           </div>
           {filtered && (
@@ -252,6 +232,7 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
             </section>
           ))}
           <MorePages page={page} pages={pages} href={(n) => url({ pag: String(n) })} />
+          <p className="ga-foot"><span className="muted small">{t('El valor de la colección se mostrará cuando haya ventas reales suficientes dentro de la web; no usamos precios estimados.')}</span> <a href="/garaje/exportar" download>{t('Exportar (CSV)')}</a></p>
           {shown.length === 0 && <p className="empty">{t('Ningún coche de tu garaje coincide.')} <Link href={url({ q: '', tipo: '' })}>{t('Ver todos')}</Link>.</p>}
         </>
       ))}

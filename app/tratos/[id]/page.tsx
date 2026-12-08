@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CarImage } from '@/components/CarImage';
+import { ChatList } from '@/components/ChatList';
 import { AutoRefresh, ConfirmButton, StarsInput, SubmitButton } from '@/components/client';
 import { Stars } from '@/components/ui';
 import { get, run } from '@/lib/db';
@@ -63,120 +64,123 @@ export default async function Trato({ params }: { params: Promise<{ id: string }
   const canCancel = ['open', 'accepted'].includes(d.status) || (d.status === 'paid' && selling);
 
   return (
-    <div className="trato">
+    <div className="ch">
       <AutoRefresh seconds={closed ? 0 : 12} />
-      <p className="crumbs"><Link href="/tratos">{t('Chat')}</Link> › {d.name}</p>
+      <div className="ch-side">
+        <header className="ch-head"><h2>{t('Chat')}</h2><Link href="/ventas">{t('Mis anuncios')}</Link></header>
+        <ChatList userId={user.id} closed={closed} current={d.id} />
+      </div>
 
-      <header className="trato-head">
-        <Link href={`/anuncio/${d.listing_id}`} className="trato-img tile-img">
-          {d.photo ? <img src={listingPhoto(d.listing_id, d.photo)} alt={t('Foto del vendedor: {name}', { name: d.name })} className="real" /> : <CarImage src={d.image_url} alt={d.name} color={d.color} width={420} eager />}
-        </Link>
-        <div>
-          <p className="eyebrow">{selling ? t('Vendes') : t('Compras')}</p>
-          <h1><Link href={carUrl(d.car_id)}>{d.name}</Link></h1>
-          <p className="muted">{[d.year, d.series, d.color].filter(Boolean).join(' · ')}</p>
-          <p><span className="pill">{t(d.condition)}</span> <span className="pill">{t(d.packaging)}</span></p>
-        </div>
-        <div className="trato-price">
-          <strong>{money(d.price)}</strong>
-          <span className="muted small">
-            {selling ? t('Comprador') : t('Vendedor')}: <Link href={`/u/${encodeURIComponent(other)}`}>@{other}</Link>
-          </span>
-          <Stars score={score} />
-        </div>
-      </header>
-
-      {d.status === 'cancelled' || d.status === 'declined' ? (
-        <p className="flash err" role="status">{t('Trato {status}.', { status: t(STEP_LABEL[d.status]).toLowerCase() })}</p>
-      ) : (
-        <ol className="steps" aria-label={t('Pasos del trato')}>
-          {STEPS.map((s, i) => (
-            <li key={s} className={i < at ? 'done' : i === at ? 'now' : ''} aria-current={i === at ? 'step' : undefined}>
-              <span>{i + 1}</span>{t(STEP_LABEL[s])}
-            </li>
-          ))}
-        </ol>
-      )}
-
-      {!closed && (
-        <section className="panel trato-next">
-          {next ? (
-            <form action={dealStep} className="row">
-              <input type="hidden" name="deal" value={d.id} />
-              <input type="hidden" name="step" value={next.step} />
-              <ConfirmButton title={t('¿Marcar «{label}»?', { label: next.label })} confirmLabel={next.label} body={<p>{next.help} {t('Este paso queda registrado y la otra persona lo verá.')}</p>}>
-                {next.label}
-              </ConfirmButton>
-              <span className="muted small">{next.help}</span>
-            </form>
-          ) : (
-            <p className="muted" style={{ margin: 0 }}>{waiting}</p>
-          )}
-          <div className="row trato-alt">
-            {d.status === 'open' && selling && (
-              <form action={dealStep}>
-                <input type="hidden" name="deal" value={d.id} /><input type="hidden" name="step" value="decline" />
-                <button className="link">{t('Rechazar')}</button>
+      <aside className="ch-deal" aria-label={t('Trato')}>
+        <p className="ch-back"><Link href="/tratos">← {t('Chat')}</Link></p>
+        <header className="ch-car">
+          <Link href={`/anuncio/${d.listing_id}`} className="ch-photo">
+            {d.photo ? <img src={listingPhoto(d.listing_id, d.photo)} alt={t('Foto del vendedor: {name}', { name: d.name })} /> : <CarImage src={d.image_url} alt={d.name} color={d.color} width={520} eager />}
+          </Link>
+          <div>
+            <h1><Link href={carUrl(d.car_id)}>{d.name}</Link></h1>
+            <p className="muted small">{[d.year, t(d.condition), t(d.packaging)].filter(Boolean).join(' · ')}</p>
+            <strong className="ch-price">{money(d.price)}</strong>
+          </div>
+        </header>
+        {d.status === 'cancelled' || d.status === 'declined' ? (
+          <p className="flash err" role="status">{t('Trato {status}.', { status: t(STEP_LABEL[d.status]).toLowerCase() })}</p>
+        ) : (
+          <ol className="steps" aria-label={t('Pasos del trato')}>
+            {STEPS.map((s, i) => (
+              <li key={s} className={i < at ? 'done' : i === at ? 'now' : ''} aria-current={i === at ? 'step' : undefined}>
+                <span>{i + 1}</span>{t(STEP_LABEL[s])}
+              </li>
+            ))}
+          </ol>
+        )}
+        {!closed && (
+          <section className="ch-next">
+            {next ? (
+              <form action={dealStep} className="ch-do">
+                <input type="hidden" name="deal" value={d.id} />
+                <input type="hidden" name="step" value={next.step} />
+                <ConfirmButton title={t('¿Marcar «{label}»?', { label: next.label })} confirmLabel={next.label} body={<p>{next.help} {t('Este paso queda registrado y la otra persona lo verá.')}</p>}>
+                  {next.label}
+                </ConfirmButton>
+                <span className="muted small">{next.help}</span>
               </form>
+            ) : (
+              <p className="muted" style={{ margin: 0 }}>{waiting}</p>
             )}
-            {canCancel && !(d.status === 'open' && selling) && (
+            <p className="small">{deadline}</p>
+            <p className="muted small">
+              {t('El pago y el envío los acordáis entre vosotros: la web no cobra ni custodia el dinero y no puede garantizar la operación.')}
+            </p>
+            <div className="trato-alt">
+              {d.status === 'open' && selling && (
+                <form action={dealStep}>
+                  <input type="hidden" name="deal" value={d.id} /><input type="hidden" name="step" value="decline" />
+                  <button className="link">{t('Rechazar')}</button>
+                </form>
+              )}
+              {canCancel && !(d.status === 'open' && selling) && (
+                <form action={dealStep}>
+                  <input type="hidden" name="deal" value={d.id} /><input type="hidden" name="step" value="cancel" />
+                  <ConfirmButton className="link" danger title={t('¿Cancelar este trato?')} confirmLabel={t('Sí, cancelar')}
+                    body={<p>{d.status === 'open' ? t('Se cerrará la conversación.') : d.status === 'paid' ? t('Devuelve antes el dinero. El anuncio se retira y un moderador comprobará la devolución.') : t('El coche volverá a estar a la venta. Si ya hubo un pago, acordad antes la devolución.')}</p>}>
+                    {t('Cancelar el trato')}
+                  </ConfirmButton>
+                </form>
+              )}
+            </div>
+            {d.status === 'paid' && !selling && past(NOSHIP_DAYS) && (
               <form action={dealStep}>
-                <input type="hidden" name="deal" value={d.id} /><input type="hidden" name="step" value="cancel" />
-                <ConfirmButton className="link" danger title={t('¿Cancelar este trato?')} confirmLabel={t('Sí, cancelar')}
-                  body={<p>{d.status === 'open' ? t('Se cerrará la conversación.') : d.status === 'paid' ? t('Devuelve antes el dinero. El anuncio se retira y un moderador comprobará la devolución.') : t('El coche volverá a estar a la venta. Si ya hubo un pago, acordad antes la devolución.')}</p>}>
-                  {t('Cancelar el trato')}
+                <input type="hidden" name="deal" value={d.id} /><input type="hidden" name="step" value="noship" />
+                <ConfirmButton className="link" danger title={t('¿Cerrar el trato porque no lo envía?')} confirmLabel={t('Sí, cerrar y avisar')}
+                  body={<p>{t('El anuncio se retira y un moderador revisará lo ocurrido. La web no puede devolverte el dinero: reclámalo también por el medio con el que pagaste.')}</p>}>
+                  {t('No me lo ha enviado')}
                 </ConfirmButton>
               </form>
             )}
-          </div>
-          {d.status === 'paid' && !selling && past(NOSHIP_DAYS) && (
-            <form action={dealStep}>
-              <input type="hidden" name="deal" value={d.id} /><input type="hidden" name="step" value="noship" />
-              <ConfirmButton className="link" danger title={t('¿Cerrar el trato porque no lo envía?')} confirmLabel={t('Sí, cerrar y avisar')}
-                body={<p>{t('El anuncio se retira y un moderador revisará lo ocurrido. La web no puede devolverte el dinero: reclámalo también por el medio con el que pagaste.')}</p>}>
-                {t('No me lo ha enviado')}
-              </ConfirmButton>
-            </form>
-          )}
-          <p className="small" style={{ margin: 0 }}>{deadline}</p>
-          <p className="muted small" style={{ margin: 0 }}>
-            {t('El pago y el envío los acordáis entre vosotros: la web no cobra ni custodia el dinero y no puede garantizar la operación.')}
-          </p>
-        </section>
-      )}
-      <p style={{ textAlign: 'right' }}><Link href={`/denunciar?tipo=deal&id=${d.id}`} className="report-link">{t('¿Algo va mal? Denunciar este trato')}</Link></p>
+          </section>
+        )}
+        {d.status === 'received' && (
+          <section className="ch-rate">
+            {rated ? (
+              <p style={{ margin: 0 }}>{t('Tu valoración a @{who}:', { who: other })} <Stars score={{ avg: rated.stars, n: 1 }} bare /> {rated.comment && <span className="muted">«{rated.comment}»</span>}</p>
+            ) : past(RATE_DAYS) ? (
+              <p className="muted" style={{ margin: 0 }}>{t('El plazo para valorar este trato ya ha terminado.')}</p>
+            ) : (
+              <form action={rateDeal} className="form-col">
+                <input type="hidden" name="deal" value={d.id} />
+                <h2>{t('Valora a @{who}', { who: other })}</h2>
+                <StarsInput name="stars" />
+                <label>{t('Comentario (opcional)')}<input name="comment" maxLength={500} placeholder={t('Trato rápido, bien embalado…')} /></label>
+                <div><SubmitButton pendingText={t('Enviando…')}>{t('Enviar valoración')}</SubmitButton></div>
+              </form>
+            )}
+          </section>
+        )}
+        <p className="ch-help"><Link href={`/denunciar?tipo=deal&id=${d.id}`} className="report-link">{t('¿Algo va mal? Denunciar este trato')}</Link></p>
+      </aside>
 
-      {d.status === 'received' && (
-        <section className="panel">
-          {rated ? (
-            <p style={{ margin: 0 }}>{t('Tu valoración a @{who}:', { who: other })} <Stars score={{ avg: rated.stars, n: 1 }} bare /> {rated.comment && <span className="muted">«{rated.comment}»</span>}</p>
-          ) : past(RATE_DAYS) ? (
-            <p className="muted" style={{ margin: 0 }}>{t('El plazo para valorar este trato ya ha terminado.')}</p>
-          ) : (
-            <form action={rateDeal} className="form-col">
-              <input type="hidden" name="deal" value={d.id} />
-              <h2>{t('Valora a @{who}', { who: other })}</h2>
-              <StarsInput name="stars" />
-              <label>{t('Comentario (opcional)')}<input name="comment" maxLength={500} placeholder={t('Trato rápido, bien embalado…')} /></label>
-              <div><SubmitButton pendingText={t('Enviando…')}>{t('Enviar valoración')}</SubmitButton></div>
-            </form>
-          )}
-        </section>
-      )}
-
-      <section className="chat" aria-label={t('Conversación')}>
-        <ol className="chat-list">
-          {msgs.map((m) => (
-            m.sender_id == null
-              ? <li key={m.id} className="sys"><span>{sysText(t, m.body)}</span><time>{dateTime(m.created_at)}</time></li>
-              : (
-                <li key={m.id} className={m.sender_id === user.id ? 'me' : 'them'}>
-                  <p>{m.body}</p>
-                  <time>{m.sender_id === user.id ? t('Tú') : `@${m.sender}`} · {dateTime(m.created_at)}</time>
-                </li>
-              )
-          ))}
-        </ol>
+      <section className="ch-talk" aria-label={t('Conversación')}>
+        <header className="ch-who">
+          <span className="avatar" aria-hidden="true">{other[0]?.toUpperCase()}</span>
+          <div><strong><Link href={`/u/${encodeURIComponent(other)}`}>@{other}</Link></strong><span className="muted small">{selling ? t('Comprador') : t('Vendedor')}</span></div>
+          <Stars score={score} />
+        </header>
+        {/* Al revés en CSS para que se abra por el último mensaje. */}
+        <div className="ch-scroll" tabIndex={0} role="log" aria-label={t('Mensajes')}>
+          <ol className="chat-list">
+            {msgs.map((m) => (
+              m.sender_id == null
+                ? <li key={m.id} className="sys"><span>{sysText(t, m.body)}</span><time>{dateTime(m.created_at)}</time></li>
+                : (
+                  <li key={m.id} className={m.sender_id === user.id ? 'me' : 'them'}>
+                    <p>{m.body}</p>
+                    <time>{m.sender_id === user.id ? t('Tú') : `@${m.sender}`} · {dateTime(m.created_at)}</time>
+                  </li>
+                )
+            ))}
+          </ol>
+        </div>
         {!chatOpen(d) ? null : (
           <form action={sendMessage} className="chat-form">
             <input type="hidden" name="deal" value={d.id} />
