@@ -42,7 +42,7 @@ Encargo de Miguel: diseñar la app móvil, meter en ella el reconocimiento por f
 3. Si duda, repasa un modelo mejor. Si no lo encuentra, se busca a mano.
 4. Más adelante, buscador propio con las fotos confirmadas por usuarios que den permiso.
 
-**Coste:** unos 0,40 $ por cada 1.000 fotos; con repaso, unos 2 $. Con 1.000 usuarios activos, de 8 a 39 $ al mes. Saldo de prepago sin recarga automática y tope diario por usuario. Detalle: `trabajo/investigacion/reconocer-por-foto-2026-12-08.md`.
+**Coste:** unos 0,40 $ por cada 1.000 fotos; con repaso, unos 2 $. Con 1.000 usuarios activos, de 8 a 39 $ al mes. Tope de Miguel: 5 céntimos; se cumple por foto y por usuario al mes. Primero se prueba gratis un modelo chino abierto (Qwen) en su PC; por API costaría 0,09–0,36 $ por cada 1.000 fotos. Saldo de prepago sin recarga automática y tope diario por usuario. Detalle: `trabajo/investigacion/reconocer-por-foto-2026-12-08.md`.
 
 **Riesgo con Apple:** puede rechazar una app que parezca la web. Por eso el escáner va dentro de la propia app y es lo principal, no un añadido.
 
@@ -208,7 +208,7 @@ Nada de esto me detiene; cuando una tarea depende de un punto de esta lista, la 
 | — | Decidir cómo se cierra el trato sin pasarela y si se muestran anuncios de eBay | Pendiente |
 | C1, C4 | Cuenta en fal.ai con saldo (10–20 USD) y la clave en `.env.local` como `FAL_KEY` (T-5009; prioridad del 6/12: mejorar el 3D) | Hecho el 6/12: fal conectado como plugin |
 | C9–C11 | 100–200 fotos de coches propios (sueltos y en blíster) en `trabajo/foto/muestra/` (T-5010) | Pendiente |
-| C9–C11 | Cuenta en la API de Claude con 5 $ y la clave en `.env.local` como `ANTHROPIC_API_KEY` (T-5011) | Pendiente |
+| C9–C11 | Cuenta en la API de Claude con 5 $ y la clave en `.env.local` como `ANTHROPIC_API_KEY` (T-5011) | Solo si Qwen en local no llega al listón |
 
 ## 7. Avance
 

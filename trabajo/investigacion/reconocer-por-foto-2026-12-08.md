@@ -53,3 +53,22 @@ Meter una colección entera de 300 coches: 0,12 $ con Haiku; 0,59 $ con el repas
 ## Sin verificar
 - Lectura del código a través del plástico y con reflejos.
 - Condiciones de privacidad de cada proveedor para fotos de usuarios (antes de la beta).
+
+## Añadido: modelos chinos abiertos y tope de 5 céntimos (pregunta de Miguel, 8 dic)
+Mismo supuesto por foto (1.400 fichas de entrada y 500 de salida).
+
+| Opción | Entrada / salida por millón | 1.000 fotos |
+|---|---|---|
+| Qwen3.5-9B en Prime Intellect | 0,0425 / 0,0625 $ | 0,09 $ |
+| Qwen3.5-9B en DeepInfra | 0,08 / 0,12 $ | 0,17 $ |
+| Qwen3.5-9B en Together | 0,17 / 0,25 $ | 0,36 $ |
+| Qwen3-VL-8B en Parasail | 0,25 / 0,75 $ | 0,73 $ |
+| Qwen en el PC de Miguel (RTX 3060, 12 GB) | solo luz | 0 $ de API |
+
+- Licencia Apache 2.0 en los dos: permite uso comercial. Fuentes: https://huggingface.co/Qwen/Qwen3.5-9B y https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct (confianza alta). Precios: https://openrouter.ai/qwen/qwen3.5-9b y https://openrouter.ai/qwen/qwen3-vl-8b-instruct (media; varían por proveedor).
+- Que Qwen3.5-9B lee imágenes sale del resumen de búsqueda de OpenRouter; falta comprobar que cada proveedor acepte fotos.
+- OpenRouter no ofrece para ellos proceso dentro de la UE: revisar privacidad antes de usarlos con fotos de usuarios.
+- Memoria: la versión comprimida de Qwen3-VL-8B ocupa 6,1 GB (registro de Ollama); cabe en la RTX 3060. Segundos por foto: sin medir.
+- Tope de 5 céntimos: por foto se cumple de sobra (Haiku, 0,04 céntimos; la dudosa con repaso de Sonnet, 0,82). Por usuario al mes (20 fotos) también: 0,8 céntimos, o 3,9 con repaso.
+- Servir la app desde el PC de casa no compensa: hay que tenerlo siempre encendido, y la luz de un PC en reposo (unos 60–100 W, estimado) ya cuesta más que la API con pocos usuarios.
+- Orden de prueba: Qwen en local (gratis) → si no llega al listón, Qwen o Haiku por API.
