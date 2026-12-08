@@ -22,6 +22,32 @@ Encargo de Miguel del 7/12: cerrar el primer diseño ya, montar la infraestructu
 | 4. Marketing y tiendas | 11–17 ene | Apps aprobadas y campaña preparada |
 | **Lanzamiento** | **semana del 18 ene** | Objetivo, no promesa: depende de los trámites y de la revisión de Apple |
 
+### Cambio del 8 de diciembre: primero la app móvil con la cámara
+
+Encargo de Miguel: diseñar la app móvil, meter en ella el reconocimiento por foto (en la web no hace falta) y después montar la arquitectura de todo. Va por delante de las fases 2 y 3; las fechas de la tabla de arriba se corren una semana.
+
+| Paso | Fechas | Qué | Termina cuando |
+|---|---|---|---|
+| 1. Diseño de la app | 8–10 dic | Prototipo que se toca en el móvil: inicio, escáner, «¿es este?», escaneo seguido de una colección, ficha, mercado, vender desde la foto, garaje, chat y bienvenida. Abajo, cinco botones con **Escanear** en el centro | Miguel y Nacho lo prueban en su teléfono y dan el OK |
+| 2. Prueba de la foto | 10–12 dic | 100–200 fotos reales de sus coches contra tres modelos de IA y la lectura del código | Sale entre las 5 opciones en más del 70 % de los coches sueltos y en más del 90 % de los que van en blíster |
+| 3. Arquitectura | 12–14 dic | `docs/arquitectura.md`: web, app, servidor, base de datos, fotos, IA, avisos, correo, pagos y copias; qué cuesta cada pieza y qué pasa si falla | Miguel y Nacho la aprueban |
+| 4. Montaje | 15–21 dic | Servidor, correo, app en Android y iPhone con el escáner dentro | La app se abre y escanea en un Android y un iPhone |
+| 5. Funciones y beta | 22 dic – 17 ene | Avisos, pagos en pruebas y 20–30 coleccionistas | Lo mismo que la fase 3 |
+| 6. Marketing y tiendas | 18–24 ene | Lo mismo que la fase 4 | Apps aprobadas |
+| **Lanzamiento** | **semana del 25 ene** | Objetivo, no promesa | |
+
+**Cómo reconoce el coche**
+1. Si va en blíster, el móvil lee el código del cartón: gratis y sin enviar la foto.
+2. Si va suelto, la foto va a nuestro servidor, la IA dice modelo, color, ruedas y decoración, y se busca en el catálogo. Salen 5 opciones y la persona elige.
+3. Si duda, repasa un modelo mejor. Si no lo encuentra, se busca a mano.
+4. Más adelante, buscador propio con las fotos confirmadas por usuarios que den permiso.
+
+**Coste:** unos 0,40 $ por cada 1.000 fotos; con repaso, unos 2 $. Con 1.000 usuarios activos, de 8 a 39 $ al mes. Saldo de prepago sin recarga automática y tope diario por usuario. Detalle: `trabajo/investigacion/reconocer-por-foto-2026-12-08.md`.
+
+**Riesgo con Apple:** puede rechazar una app que parezca la web. Por eso el escáner va dentro de la propia app y es lo principal, no un añadido.
+
+**Límite:** a la IA solo se le manda la foto del usuario, sin datos de localización. Las fotos de la wiki no se envían ni se descargan hasta que lo vea el abogado (T-5005).
+
 ### Fase 1. Diseño (lunes 7)
 
 Qué falla hoy, visto en pantalla:
@@ -181,6 +207,8 @@ Nada de esto me detiene; cuando una tarea depende de un punto de esta lista, la 
 | E2, E3 | Cuentas de desarrollador de Google (25 $) y Apple (99 $/año) | Pendiente |
 | — | Decidir cómo se cierra el trato sin pasarela y si se muestran anuncios de eBay | Pendiente |
 | C1, C4 | Cuenta en fal.ai con saldo (10–20 USD) y la clave en `.env.local` como `FAL_KEY` (T-5009; prioridad del 6/12: mejorar el 3D) | Hecho el 6/12: fal conectado como plugin |
+| C9–C11 | 100–200 fotos de coches propios (sueltos y en blíster) en `trabajo/foto/muestra/` (T-5010) | Pendiente |
+| C9–C11 | Cuenta en la API de Claude con 5 $ y la clave en `.env.local` como `ANTHROPIC_API_KEY` (T-5011) | Pendiente |
 
 ## 7. Avance
 
@@ -194,3 +222,4 @@ Nada de esto me detiene; cuando una tarea depende de un punto de esta lista, la 
 | 2026-12-06 | **Prioridad de Miguel: mejorar el 3D de la portada, con servicios de pago si hace falta.** Investigación de servicios en `trabajo/3d/investigacion-servicios-3d.md`. Con fal conectado (T-5009), **prueba 1 de C1** con el F50 y las mismas vistas en cinco generadores: gana **Tripo H3.5 multivista** (4,7 sobre 5, el único que pasa el umbral); Meshy 6, Rodin 2.5 y TRELLIS 2 empatan en 3,9; Hunyuan 3.1 da 3,6. Resultados y comparación en `trabajo/3d/prueba1-resultados.md` y `http://localhost:3210/dev/3d-prueba1/`. Coste estimado 2–4 USD. Falta bajar el peso a < 3 MB (herramienta sin instalar o repetir con `face_limit`) y, si puede ser, fotos reales del juguete. **A12 hecha** (`docs/guion-demo.md`). A11 sin empezar en el código. |
 | 2026-12-06 | **C1: Miguel elige Tripo.** Prueba 2 del F50: con las vistas a escala común y tope de 300 K caras sale igual de bien y pesa 16 MB (antes 146 MB); con solo la foto real sale peor (descartado). El color de la carrocería se ajusta a la foto real con `tools/3d/color-carroceria.py`, sin coste: 10,9 MB. Detalle en `trabajo/3d/prueba1-resultados.md`. Gasto acumulado en fal estimado 3–6 USD de 10 €. Pendiente: bajar a < 3 MB y montarlo en la portada. |
 | 2026-12-08 | **Fase 1 (primer diseño): las 8 pantallas hechas**, con el mismo aire de mercado: portada, mercado, catálogo, ficha, anuncio, garaje, perfil y chat. Vistas en escritorio y móvil, con muestras del modo noche; 28 pruebas. La portada está aprobada por Miguel; falta el OK de Miguel y Nacho a las otras siete. Sin repasar: accesibilidad (A11). |
+| 2026-12-08 | **Plan de la app con cámara** escrito en el §0, con la investigación de costes del reconocimiento por foto. Nada programado todavía. |

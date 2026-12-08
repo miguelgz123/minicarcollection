@@ -1,0 +1,55 @@
+# ¿Cuál es la forma más barata y fiable de saber qué coche es por una foto?
+fecha: 2026-12-08 · para: escáner de la app móvil (plan §0, C9–C11)
+
+## Respuesta corta
+- Con IA por API, una foto cuesta unos 0,04 céntimos de dólar con el modelo más barato: 1.000 fotos, 0,39 $. El precio no decide; decide si acierta.
+- En blíster sale gratis: el móvil lee el código del cartón. En nuestro catálogo, el código deja 5 coches o menos en el 82 % de los casos y uno solo en el 51 %.
+- El buscador propio por parecido no cuesta por foto, pero hay que procesar 48.168 fotos de la wiki (hoy solo se enlazan) y los estudios dicen que confunde piezas casi iguales.
+- Propuesta: código en el móvil → IA por API para coches sueltos → buscador propio más adelante, con fotos de usuarios que den permiso.
+
+## Coste por 1.000 fotos (cálculo propio, sin IVA)
+Supuesto: foto de 1000×750 (972 fichas en Claude) + instrucciones = 1.400 de entrada y 500 de salida. Los otros proveedores cuentan las imágenes de otra forma: su cifra es orientativa. Se medirá en la prueba.
+
+| Opción | Entrada / salida por millón | 1.000 fotos |
+|---|---|---|
+| Leer el código del cartón en el móvil | — | 0 $ |
+| Gemini 2.5 Flash-Lite | 0,10 / 0,40 $ | 0,34 $ |
+| **Claude Haiku 5.5** | 0,10 / 0,50 $ | **0,39 $** |
+| GPT-5.4 nano (no confirmado que admita fotos) | 0,20 / 1,25 $ | 0,91 $ |
+| Gemini 3.5 Flash-Lite | 0,30 / 2,50 $ | 1,67 $ |
+| Claude Sonnet 5.5 | 2 / 10 $ | 7,80 $ |
+| Claude Opus 5.5 | 4 / 20 $ | 15,60 $ |
+| Buscador por parecido con Gemini Embedding 2 | 0,00012 $ por foto | 0,12 $ + 5,80 $ una vez por el catálogo |
+| Buscador por parecido propio (DINOv2) | — | 0 $ por foto; corre en nuestro servidor |
+
+## Al mes, con 20 fotos por usuario y sin contar las que resuelva el código
+| Usuarios activos | Fotos | Solo Haiku | Haiku y, en 1 de cada 5, Sonnet |
+|---|---|---|---|
+| 100 | 2.000 | 0,80 $ | 4 $ |
+| 1.000 | 20.000 | 8 $ | 39 $ |
+| 10.000 | 200.000 | 78 $ | 390 $ |
+
+Meter una colección entera de 300 coches: 0,12 $ con Haiku; 0,59 $ con el repaso de Sonnet.
+
+## Hallazgos
+| Dato | Valor | Fuente (URL) | Consultado | Confianza |
+|---|---|---|---|---|
+| Precios de Claude; compra mínima 5 $, sin prueba gratis | tabla de arriba | https://platform.claude.com/docs/en/about-claude/pricing | 2026-12-08 | alta |
+| Coste de una imagen en Claude | (ancho/28) × (alto/28), redondeando hacia arriba | https://platform.claude.com/docs/en/build-with-claude/vision | 2026-12-08 | alta |
+| Precios de Gemini y de Gemini Embedding 2 | tabla de arriba | https://aistudio.google.com/docs/pricing | 2026-12-08 | alta |
+| Gemini en apps para usuarios de la UE | solo con el servicio de pago, no con el gratuito | https://aistudio.google.com/docs/terms | 2026-12-08 | alta |
+| GPT-5.4 nano | 0,20 / 1,25 $ | resumen de búsqueda de https://developers.openai.com/api/docs/pricing | 2026-12-08 | media |
+| Buscar por parecido entre productos casi iguales | el mejor sistema del estudio, especializado, acierta el 58 % a la primera y el 74 % entre 5 | https://arxiv.org/abs/2603.17186 (autor ligado a una de las empresas evaluadas) | 2026-12-08 | media |
+| DINOv2 | licencia Apache 2.0, código y pesos | https://github.com/facebookresearch/dinov2 | 2026-12-08 | alta |
+| Leer texto y códigos de barras en el móvil con Capacitor | complementos de código abierto sobre ML Kit | https://capawesome.io/plugins/mlkit | 2026-12-08 | media |
+| Apple rechaza apps que parecen una web, incluso con avisos y ubicación | casos contados por desarrolladores | https://developer.apple.com/forums/thread/806726 y otros | 2026-12-08 | media |
+| Apps que ya lo hacen (HotScan, Diecast ID, Hot Wheels Value) | muy pocas valoraciones; su acierto no está comprobado | fichas de App Store | 2026-12-08 | baja |
+| Códigos en nuestro catálogo | 46.404 coches con código válido: 51 % únicos, 82 % con 5 coches o menos. De 2010 en adelante lo tiene el 92 % | data/app.db | 2026-12-08 | alta |
+
+## Contradicciones y huecos
+- Nadie publica cuánto acierta la IA con coches 1:64. Lo difícil es la versión exacta (año, color, ruedas), no el modelo.
+- No se ha encontrado si el código de barras distingue cada coche: se usa el código de 5 letras y números.
+
+## Sin verificar
+- Lectura del código a través del plástico y con reflejos.
+- Condiciones de privacidad de cada proveedor para fotos de usuarios (antes de la beta).
