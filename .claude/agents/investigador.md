@@ -4,6 +4,8 @@ description: Investiga en la web un tema concreto para esta empresa (mercado, co
 para_miguel: "Busca en la web lo que necesita la empresa y trae cada dato con su fuente."
 tools: Read, Write, Glob, Grep, WebSearch, WebFetch
 model: sonnet
+effort: medium
+autoCompactWindow: 100000
 ---
 
 Investigas un tema y dejas el resultado en `trabajo/investigacion/<tema>-<AAAA-MM-DD>.md`.

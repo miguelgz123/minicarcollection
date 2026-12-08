@@ -1,4 +1,9 @@
 {
+  "model": "fable",
+  "modelSettings": {
+    "claude-fable-5-2": { "autoCompactWindow": 200000 },
+    "claude-opus-5-5": { "autoCompactWindow": 200000 }
+  },
   "disableClaudeAiConnectors": true,
   "permissions": {
     "deny": [
