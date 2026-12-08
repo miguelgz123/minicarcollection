@@ -15,3 +15,7 @@ trabajo/_pruebas/
 # Claves de servicios externos (p. ej. FAL_KEY): nunca en git
 .env
 .env*.local
+# Modelos de IA en local y fotos de prueba del reconocimiento: pesan mucho y son personales
+data/ia/
+trabajo/foto/muestra/
+__pycache__/

@@ -72,3 +72,21 @@ Mismo supuesto por foto (1.400 fichas de entrada y 500 de salida).
 - Tope de 5 céntimos: por foto se cumple de sobra (Haiku, 0,04 céntimos; la dudosa con repaso de Sonnet, 0,82). Por usuario al mes (20 fotos) también: 0,8 céntimos, o 3,9 con repaso.
 - Servir la app desde el PC de casa no compensa: hay que tenerlo siempre encendido, y la luz de un PC en reposo (unos 60–100 W, estimado) ya cuesta más que la API con pocos usuarios.
 - Orden de prueba: Qwen en local (gratis) → si no llega al listón, Qwen o Haiku por API.
+
+## Primer ensayo con Qwen en local (8 dic)
+Qwen3.5-9B comprimido (Q4_K_M, conversión de Unsloth) con llama.cpp b13071 en la RTX 3060. Guion: `tools/foto/probar.py`. Los archivos están en `data/ia/` (6,6 GB, fuera de git). Ninguna foto ha salido del PC.
+
+- **11 coches de portada** (fotos limpias, casi todos deportivos muy conocidos: lo más fácil). Modelo a la primera, 6; entre 5 modelos, 10. Versión exacta entre 5 coches, 8.
+- **5 fotos más sin respuesta segura** (su número ya es de otro coche del garaje de ejemplo). A ojo: acierta la furgoneta VW; llama Ford a un Willys de los 40 y no reconoce un Pontiac GTO clásico. En las otras dos no se sabe. Con clásicos cambia de respuesta de una pasada a otra.
+- Más detalle de imagen (1.024 fichas como mínimo, lo que recomienda el programa) no mejora: 10 de 11 y 7 de 11.
+- Tiempo: 10 s de media, entre 3 y 13; la primera tarda 45. Fichas por foto: 399 de entrada y 82 de salida, menos de lo supuesto.
+- El fallo del Countach es del buscador, no del modelo: hay ocho Countach en el catálogo y el bueno queda fuera de los cinco.
+- **No sirve para decidir**: son pocas fotos, fáciles y sin blísteres. Falta la muestra real (T-5010).
+
+## Los 100 $ de API al mes que incluye Claude Max
+Fuentes, consultadas el 2026-12-08: https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers y https://www.anthropic.com/legal/credit-terms (confianza alta).
+
+- Se activan en claude.ai, Ajustes > Facturación > «API credits», eligiendo una organización de la Console; luego no se puede cambiar sin soporte.
+- Caducan cada mes y no se acumulan. Al gastarse, la API se para hasta el mes siguiente; no se cobra nada al plan.
+- Sirven para «build and run your own applications». No dicen nada expreso de apps comerciales con usuarios. Solo los puede usar el titular de la cuenta y no se pueden transferir.
+- Dan para unas 256.000 fotos al mes con Haiku, o 51.000 repasando una de cada cinco con Sonnet (0,39 y 1,95 $ por cada 1.000).
