@@ -14,6 +14,10 @@ Cambiar de servidor local: variable FOTO_URL con otro servidor compatible (por d
 import base64, collections, io, json, math, os, re, sqlite3, subprocess, sys, time, unicodedata, urllib.request
 from pathlib import Path
 from PIL import Image, ImageOps
+try:  # fotos del iPhone (HEIC): pip install --user pillow-heif
+    import pillow_heif; pillow_heif.register_heif_opener()
+except ImportError:
+    pass
 
 ROOT = Path(__file__).resolve().parents[2]
 IA = ROOT / 'data/ia'
@@ -150,7 +154,7 @@ def photos(kind, db, cars):
         return out
     out = []
     for f in sorted((ROOT / 'trabajo/foto/muestra').rglob('*')):
-        if f.suffix.lower() not in ('.jpg', '.jpeg', '.png', '.webp'): continue
+        if f.suffix.lower() not in ('.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'): continue
         key = f.stem.split(' ')[0]
         out.append((f, [ids[key]] if key in ids else [c for c in cars if c['toy_number'] == key.upper()]))
     return out
