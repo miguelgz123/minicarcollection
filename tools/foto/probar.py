@@ -4,8 +4,12 @@
   python tools/foto/probar.py muestra     # trabajo/foto/muestra/ ; si el nombre del archivo empieza por el código
                                           # del cartón o por el id del coche («HKC43 suelto 2.jpg»), se mide el acierto
 
-Necesita data/ia/ (Qwen y llama.cpp, fuera de git). Todo corre en este equipo: no sale ninguna foto.
-Cambiar de modelo: variable FOTO_URL con otro servidor compatible (por defecto, el local).
+Uso con Claude: FOTO_MODELO=claude-haiku-5-5 python tools/foto/probar.py muestra [--si]   (también claude-sonnet-5-5)
+  La clave va en ANTHROPIC_API_KEY o en .env.local; más de 300 fotos exigen --si. Guarda trabajo/_pruebas/foto/ultimo-<modelo>.json.
+
+Con el Qwen local (por defecto) necesita data/ia/ (Qwen y llama.cpp, fuera de git). Todo corre en este equipo: no sale ninguna foto.
+Con un modelo de Claude las fotos salen a la API de Anthropic (hace falta el OK de Miguel y la clave, T-5011).
+Cambiar de servidor local: variable FOTO_URL con otro servidor compatible (por defecto, el local).
 """
 import base64, collections, io, json, math, os, re, sqlite3, subprocess, sys, time, unicodedata, urllib.request
 from pathlib import Path
@@ -14,6 +18,12 @@ from PIL import Image, ImageOps
 ROOT = Path(__file__).resolve().parents[2]
 IA = ROOT / 'data/ia'
 URL = os.environ.get('FOTO_URL', 'http://127.0.0.1:3295')
+MODELO = os.environ.get('FOTO_MODELO', '')
+CLAUDE = MODELO.startswith('claude-')
+# $ por millón de fichas (entrada, salida). Fuente: tabla «Coste por 1.000 fotos» de trabajo/investigacion/reconocer-por-foto-2026-12-08.md
+# (cálculo propio de esa investigación, sin IVA; consultada el 2026-12-09). Si un modelo no está aquí, no se estima el coste.
+PRECIOS = {'claude-haiku-5-5': (0.10, 0.50), 'claude-sonnet-5-5': (2, 10)}
+MAX_FOTOS = 300
 PROMPT = """This is a photo of a 1:64 diecast toy car, probably Hot Wheels, loose or in its package. Report only what you can see.
 - toy_number: the 5-character product code printed on the package (like HKC43 or JBK56), or "" if you cannot read it. Never guess it.
 - names: up to 3 Hot Wheels model names it could be, best first, with make and model (like "Porsche 911 GT3", "Bone Shaker").
@@ -71,11 +81,46 @@ def rank(seen, cars, idf, n=5):
     return best[:n], sorted(models, key=score, reverse=True)[:n]
 
 
-def ask(path):
+def clave():
+    """La clave de Anthropic, de la variable de entorno o de .env.local. No se imprime ni se guarda en ningún sitio."""
+    k = os.environ.get('ANTHROPIC_API_KEY', '').strip()
+    env = ROOT / '.env.local'
+    if not k and env.is_file():
+        for line in env.read_text(encoding='utf8', errors='ignore').splitlines():
+            m = re.match(r'\s*(?:export\s+)?ANTHROPIC_API_KEY\s*=\s*(.*)$', line)
+            if m: k = m.group(1).strip().strip('"\'')
+    if not k: sys.exit('Falta ANTHROPIC_API_KEY en .env.local (T-5011)')
+    return k
+
+
+def ask_claude(jpeg, key):
+    body = {'model': MODELO, 'max_tokens': 400, 'messages': [{'role': 'user', 'content': [
+        {'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': base64.b64encode(jpeg).decode()}},
+        {'type': 'text', 'text': PROMPT + '\nAnswer with only a JSON object with the keys toy_number (string), names (array of 1 to 3 strings), color (string), wheels (string), text (array of up to 12 strings). No other text.'}]}]}
+    req = urllib.request.Request('https://api.anthropic.com/v1/messages', json.dumps(body).encode(),
+                                 {'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01'})
+    t = time.time()
+    try: r = json.load(urllib.request.urlopen(req, timeout=120))
+    except urllib.error.HTTPError as e:   # solo el código y el tipo de error: nunca la petición
+        try: msg = json.loads(e.read()).get('error', {}).get('message', '')
+        except Exception: msg = ''
+        sys.exit(f'La API de Anthropic responde {e.code}: {msg[:200]}')
+    txt = ''.join(b.get('text', '') for b in r.get('content', []) if b.get('type') == 'text')
+    i, j = txt.find('{'), txt.rfind('}')
+    try: seen = json.loads(txt[i:j + 1])
+    except ValueError: seen = {}
+    seen = {'toy_number': str(seen.get('toy_number') or ''), 'names': [str(x) for x in (seen.get('names') or [])][:3],
+            'color': str(seen.get('color') or ''), 'wheels': str(seen.get('wheels') or ''), 'text': [str(x) for x in (seen.get('text') or [])][:12]}
+    u = r.get('usage', {})
+    return seen, time.time() - t, {'prompt_tokens': u.get('input_tokens', 0), 'completion_tokens': u.get('output_tokens', 0)}
+
+
+def ask(path, key=None):
     im = ImageOps.exif_transpose(Image.open(path)).convert('RGBA')
     im = Image.alpha_composite(Image.new('RGBA', im.size, (225, 225, 225, 255)), im).convert('RGB')
     im.thumbnail((1000, 1000))
     buf = io.BytesIO(); im.save(buf, 'JPEG', quality=88)   # se guarda de nuevo: sin localización ni otros datos
+    if CLAUDE: return ask_claude(buf.getvalue(), key)
     body = {'model': 'local', 'temperature': 0, 'max_tokens': 400, 'chat_template_kwargs': {'enable_thinking': False},
             'response_format': {'type': 'json_schema', 'json_schema': {'name': 'car', 'strict': True, 'schema': SCHEMA}},
             'messages': [{'role': 'user', 'content': [{'type': 'image_url', 'image_url': {'url': 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode()}}, {'type': 'text', 'text': PROMPT}]}]}
@@ -112,14 +157,18 @@ def photos(kind, db, cars):
 
 
 def main():
+    args = [a for a in sys.argv[1:] if a != '--si']
+    key = clave() if CLAUDE else None
     db, cars, idf = load()
-    todo = photos(sys.argv[1] if len(sys.argv) > 1 else 'ensayo', db, cars)
+    todo = photos(args[0] if args else 'ensayo', db, cars)
     if not todo: sys.exit('No hay fotos.')
-    p = serve() if 'FOTO_URL' not in os.environ else None
+    if CLAUDE and len(todo) > MAX_FOTOS and '--si' not in sys.argv:
+        sys.exit(f'Se van a mandar {len(todo)} fotos a la API (más de {MAX_FOTOS}): añade --si para confirmarlo.')
+    p = serve() if not CLAUDE and 'FOTO_URL' not in os.environ else None
     n = model1 = model5 = exact1 = exact5 = 0; secs = []; tin = tout = 0; rows = []
     try:
         for f, truth in todo:
-            seen, s, u = ask(f)
+            seen, s, u = ask(f, key)
             top, models = rank(seen, cars, idf); secs.append(s); tin += u.get('prompt_tokens', 0); tout += u.get('completion_tokens', 0)
             ok = ''
             if truth:
@@ -128,13 +177,18 @@ def main():
                 model1 += a; model5 += b; exact1 += c_; exact5 += d
                 ok = f"modelo {'SI' if b else 'NO'} · version {'SI' if d else 'NO'}"
             rows.append({'foto': f.name, 've': seen, 'versiones': [c['id'] for c in top], 'modelos': [c['casting'] for c in models], 'resultado': ok, 'segundos': round(s, 1)})
+            if CLAUDE: rows[-1].update(fichas_entrada=u.get('prompt_tokens', 0), fichas_salida=u.get('completion_tokens', 0))
             print(f"{f.name[:48]:48} {s:4.1f}s {ok} | ve: {seen['names']} {seen['color']} {seen['toy_number']}", flush=True)
     finally:
         if p: p.terminate()
     print(f'\nFotos {len(todo)}, con respuesta conocida {n}. Modelo: 1ª {model1}, entre 5 {model5}. Versión exacta: 1ª {exact1}, entre 5 {exact5}.')
     print(f'Media {sum(secs) / len(secs):.1f} s por foto; fichas por foto: {tin / len(todo):.0f} de entrada y {tout / len(todo):.0f} de salida.')
     out = ROOT / 'trabajo/_pruebas/foto'; out.mkdir(parents=True, exist_ok=True)
-    (out / 'ultimo.json').write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding='utf8')
+    if CLAUDE and MODELO in PRECIOS:
+        pi, po = PRECIOS[MODELO]; coste = (tin * pi + tout * po) / 1e6
+        print(f'Coste estimado ({MODELO}: {pi} $ entrada y {po} $ salida por millón de fichas): {coste:.4f} $ en total, {coste / len(todo):.5f} $ por foto.')
+    elif CLAUDE: print(f'Coste: sin precio de {MODELO} en la tabla; no se estima. Fichas: {tin} de entrada y {tout} de salida.')
+    (out / (f'ultimo-{MODELO}.json' if CLAUDE else 'ultimo.json')).write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding='utf8')
 
 
 if __name__ == '__main__':
