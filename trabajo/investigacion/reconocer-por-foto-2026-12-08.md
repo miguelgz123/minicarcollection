@@ -92,7 +92,16 @@ Fuentes, consultadas el 2026-12-08: https://platform.claude.com/docs/en/about-cl
 - Dan para unas 256.000 fotos al mes con Haiku, o 51.000 repasando una de cada cinco con Sonnet (0,39 y 1,95 $ por cada 1.000).
 
 ## Primera prueba con fotos reales (2026-12-09)
-20 fotos de Miguel (10 parejas: coche en el blíster por delante y cartón por detrás), sin la respuesta en el nombre: no se mide el acierto, solo la coherencia.
-- **Haiku 5.5 (API):** 2 s por foto, 1.779 fichas de entrada y 309 de salida, unos 0,0003 $ por foto (precios de la tabla de arriba). Lee el código en las 10 traseras. Con la foto del coche sola, el primer candidato coincide con el del código en 7 de 10 parejas.
-- **Qwen3.5-9B (local):** 15 s por foto. Delante coincide con Haiku en 9 de 10; detrás solo lee el código en 4 de 10 (se enreda con el texto del cartón).
-- Falta: nombres de archivo con el código real para medir el acierto; prueba con coches sueltos.
+20 fotos de Miguel: 10 coches, cada uno con una foto por delante (coche en el blíster) y otra por detrás (cartón con el código). El código real de cada coche se sacó a mano mirando el cartón de cada foto. Medido con el primer candidato y con los 5 primeros.
+
+| | Delante, 1º | Delante, entre 5 | Detrás, 1º | Detrás, entre 5 | Tiempo por foto |
+|---|---|---|---|---|---|
+| Haiku 5.5 (API, ~0,0003 $ por foto) | 8/10 | 10/10 | 10/10 | 10/10 | 2 s |
+| Qwen3.5-9B (local) | 9/10 | 10/10 | 2/10 (4/10 con el arreglo del sufijo) | 2/10 (4/10) | 15 s |
+
+Por qué falla:
+- **Cajas Silver Series (premium):** delante viene impreso el código del surtido (JDY87 en el Panamera, HRT81 en el '67 911 R), no el del coche. Los modelos lo leen como si fuera el del coche. Si no existe en el catálogo no pasa nada, porque se cae al nombre. En el '67 911 R el nombre deja dos versiones rojas casi iguales (JBY86 y JBY91) y sale primero la que no es.
+- **911 Turbo Cabriolet granate (HYW37), delante:** Haiku pone primero el rojo de 2026 (JJM67). El color «amethyst» y el rojo se confunden con la luz. El Qwen lo acierta.
+- **Qwen detrás:** solo lee bien el código en 4 de 10 traseras. En el resto devuelve texto que no es del coche y acaba en candidatos absurdos (un Cadillac). En 2 de las 4 lo lee con el sufijo del lote («HYY03-N521»). El guion ya corta en el primer guion y, vueltas a emparejar sin llamar al modelo, esas dos aciertan.
+- Conclusión: con la foto del cartón, Haiku acierta siempre la versión exacta. Con la foto del coche, acierta el modelo siempre y la versión 8 de 10 veces. El Qwen local vale para delante, pero no lee bien el código pequeño de detrás.
+- Falta: coches sueltos, sin caja, y fotos con peor luz.

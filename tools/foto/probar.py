@@ -64,7 +64,7 @@ def load():
 
 def rank(seen, cars, idf, n=5):
     """Los `n` coches que mejor encajan y los `n` modelos distintos. Si se lee el código del cartón, manda el código."""
-    code = re.sub(r'[^A-Z0-9]', '', str(seen.get('toy_number', '')).upper())
+    code = re.sub(r'[^A-Z0-9]', '', str(seen.get('toy_number', '')).upper().split('-')[0])   # «HYY03-N521»: el sufijo es del lote, no del coche
     pool = [c for c in cars if c['toy_number'] == code] if 4 <= len(code) <= 6 else []
     pool = pool or cars
     names = [set(words(x)) for x in seen.get('names', [])]
