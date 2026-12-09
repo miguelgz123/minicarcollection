@@ -124,12 +124,14 @@ def ask(path, key=None):
     im.thumbnail((1000, 1000))
     buf = io.BytesIO(); im.save(buf, 'JPEG', quality=88)   # se guarda de nuevo: sin localización ni otros datos
     if CLAUDE: return ask_claude(buf.getvalue(), key)
-    body = {'model': 'local', 'temperature': 0, 'max_tokens': 400, 'chat_template_kwargs': {'enable_thinking': False},
+    body = {'model': 'local', 'temperature': 0, 'max_tokens': 1024,'chat_template_kwargs': {'enable_thinking': False},
             'response_format': {'type': 'json_schema', 'json_schema': {'name': 'car', 'strict': True, 'schema': SCHEMA}},
             'messages': [{'role': 'user', 'content': [{'type': 'image_url', 'image_url': {'url': 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode()}}, {'type': 'text', 'text': PROMPT}]}]}
     t = time.time()
     r = json.load(urllib.request.urlopen(urllib.request.Request(URL + '/v1/chat/completions', json.dumps(body).encode(), {'Content-Type': 'application/json'}), timeout=300))
-    return json.loads(r['choices'][0]['message']['content']), time.time() - t, r.get('usage', {})
+    try: seen = json.loads(r['choices'][0]['message']['content'])
+    except ValueError: seen = {'toy_number': '', 'names': [], 'color': '', 'wheels': '', 'text': []}   # respuesta cortada: cuenta como fallo
+    return seen, time.time() - t, r.get('usage', {})
 
 
 def serve():

@@ -90,3 +90,9 @@ Fuentes, consultadas el 2026-12-08: https://platform.claude.com/docs/en/about-cl
 - Caducan cada mes y no se acumulan. Al gastarse, la API se para hasta el mes siguiente; no se cobra nada al plan.
 - Sirven para «build and run your own applications». No dicen nada expreso de apps comerciales con usuarios. Solo los puede usar el titular de la cuenta y no se pueden transferir.
 - Dan para unas 256.000 fotos al mes con Haiku, o 51.000 repasando una de cada cinco con Sonnet (0,39 y 1,95 $ por cada 1.000).
+
+## Primera prueba con fotos reales (2026-12-09)
+20 fotos de Miguel (10 parejas: coche en el blíster por delante y cartón por detrás), sin la respuesta en el nombre: no se mide el acierto, solo la coherencia.
+- **Haiku 5.5 (API):** 2 s por foto, 1.779 fichas de entrada y 309 de salida, unos 0,0003 $ por foto (precios de la tabla de arriba). Lee el código en las 10 traseras. Con la foto del coche sola, el primer candidato coincide con el del código en 7 de 10 parejas.
+- **Qwen3.5-9B (local):** 15 s por foto. Delante coincide con Haiku en 9 de 10; detrás solo lee el código en 4 de 10 (se enreda con el texto del cartón).
+- Falta: nombres de archivo con el código real para medir el acierto; prueba con coches sueltos.
