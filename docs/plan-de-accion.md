@@ -36,6 +36,27 @@ Encargo de Miguel: diseñar la app móvil, meter en ella el reconocimiento por f
 | 6. Marketing y tiendas | 18–24 ene | Lo mismo que la fase 4 | Apps aprobadas |
 | **Lanzamiento** | **semana del 25 ene** | Objetivo, no promesa | |
 
+### Cambio del 9 de diciembre: publicar la semana del 14
+
+Encargo de Miguel: publicar la semana que viene. Va por delante de los pasos 3 a 6 de la tabla anterior. El jueves 17 la web se abre al público en su dominio, y las apps de Android e iPhone salen en pruebas. Las tiendas públicas y los cobros reales quedan para enero.
+
+| Cuándo | Qué | Quién | Termina cuando |
+|---|---|---|---|
+| 9–10 dic | Cuentas de desarrollador de Google y Apple (T-5007) | Miguel | Las dos cuentas están verificadas |
+| antes del 11 | Dominio y servidor (T-5003) y correo (T-5004) | Miguel | Hay acceso al servidor y el dominio apunta a él |
+| antes del 16 | Datos del titular y revisión del abogado (T-5005); cómo se cierra un trato sin pasarela (T-5008) | Miguel | Los textos legales llevan datos reales. **Sin esto no se abre al público** |
+| antes del 15 | 12–20 coleccionistas con Android para la prueba de Google (T-5012) | Nacho | Lista de correos de Gmail |
+| jue 10 | Arquitectura (`docs/arquitectura.md`) | gestor | Miguel y Nacho la aprueban |
+| 11–13 dic | B2 configuración, B3 migraciones, B8 recuperar la contraseña, B12 pruebas, B15 errores, A11 accesibilidad, base vacía sin cuentas de ejemplo | gestor | Cada tarea cumple su «hecho cuando» |
+| 11–14 dic | El escáner dentro de la app: código del cartón y, si va suelto, Haiku. Proyecto Capacitor de Android e iPhone con avisos (I4, I5, E1) | gestor | La app escanea en un Android |
+| lun 14 | Montaje en el servidor, con copia de pruebas aparte, y correo real (I1–I3, B4, B16) | gestor | La web responde en su dominio con https |
+| mar 15 | Android en prueba cerrada e iPhone en TestFlight | gestor | Los probadores pueden instalarla |
+| mié 16 | Revisión de seguridad (B14) y recorrido completo en teléfonos reales | gestor + revisor | Sin hallazgos graves abiertos |
+| **jue 17** | **La web se abre al público** (N2: con el OK de Miguel) y entran los probadores | Miguel | Web pública |
+| 18–20 dic | Vigilar errores; enviar el iPhone a revisión si el escáner y los avisos están bien | gestor | — |
+
+Quedan para enero: Google Play público (12 probadores durante 14 días), App Store público si Apple tarda o la rechaza, y cobros reales (T-5006; hasta entonces, solo en modo de pruebas). Después de eso: 3D en la ficha y en el garaje, varios coches en un mismo envío y cambios entre coleccionistas. Gasto: tiendas 124 $, dominio unos 12 € y servidor 5–10 € al mes; unos 140 € de 200 €, sin contar el abogado.
+
 **Cómo reconoce el coche**
 1. Si va en blíster, el móvil lee el código del cartón: gratis y sin enviar la foto.
 2. Si va suelto, la foto va a nuestro servidor, la IA dice modelo, color, ruedas y decoración, y se busca en el catálogo. Salen 5 opciones y la persona elige.
@@ -204,11 +225,12 @@ Nada de esto me detiene; cuando una tarea depende de un punto de esta lista, la 
 | B8, B16 | Contratar el proveedor de correo | Pendiente |
 | B16 | Datos del titular para los textos legales y revisión de un abogado | Pendiente |
 | Fase D | Alta fiscal y cuenta en la pasarela de pago | Pendiente |
-| E2, E3 | Cuentas de desarrollador de Google (25 $) y Apple (99 $/año) | Pendiente |
+| E2, E3 | Cuentas de desarrollador de Google (25 $) y Apple (99 $/año) | Pendiente; urgente para el 17 dic |
+| Prueba de Google | 12–20 coleccionistas con Android y su Gmail (T-5012, Nacho) | Pendiente; antes del 15 dic |
 | — | Decidir cómo se cierra el trato sin pasarela y si se muestran anuncios de eBay | Pendiente |
 | C1, C4 | Cuenta en fal.ai con saldo (10–20 USD) y la clave en `.env.local` como `FAL_KEY` (T-5009; prioridad del 6/12: mejorar el 3D) | Hecho el 6/12: fal conectado como plugin |
-| C9–C11 | 100–200 fotos de coches propios (sueltos y en blíster) en `trabajo/foto/muestra/` (T-5010) | Pendiente |
-| C9–C11 | Activar los 100 $ de API al mes de Claude Max y poner la clave en `.env.local` como `ANTHROPIC_API_KEY` (T-5011) | Pendiente; gratis |
+| C9–C11 | 100–200 fotos de coches propios (sueltos y en blíster) en `trabajo/foto/muestra/` (T-5010) | A medias: 20 fotos de 10 coches en blíster el 9/12; faltan sueltos |
+| C9–C11 | Activar los 100 $ de API al mes de Claude Max y poner la clave en `.env.local` como `ANTHROPIC_API_KEY` (T-5011) | Hecho el 9/12 |
 
 ## 7. Avance
 
@@ -224,3 +246,5 @@ Nada de esto me detiene; cuando una tarea depende de un punto de esta lista, la 
 | 2026-12-08 | **Fase 1 (primer diseño): las 8 pantallas hechas**, con el mismo aire de mercado: portada, mercado, catálogo, ficha, anuncio, garaje, perfil y chat. Vistas en escritorio y móvil, con muestras del modo noche; 28 pruebas. La portada está aprobada por Miguel; falta el OK de Miguel y Nacho a las otras siete. Sin repasar: accesibilidad (A11). |
 | 2026-12-08 | **Plan de la app con cámara** escrito en el §0, con la investigación de costes del reconocimiento por foto. Nada programado todavía. |
 | 2026-12-08 | **C9 empezada**: Qwen instalado en local y primer ensayo con 11 coches de portada: modelo entre 5 en 10, versión exacta entre 5 en 8; 10 s por foto. Fotos fáciles: no decide nada. Faltan las fotos reales (T-5010) y la clave de Claude (T-5011). |
+| 2026-12-09 | **C9: primera medida con fotos reales** (20 fotos de 10 coches en blíster). Haiku: foto de detrás, 10/10 versión exacta; foto de delante, 8/10 primero y 10/10 entre 5. Qwen local: delante 9/10; detrás solo lee 4 de 10 códigos. Fallos: código del surtido en las Silver Series y granate confundido con rojo. El guion corta el sufijo del lote. Detalle en la investigación del 8/12. |
+| 2026-12-09 | **Plan para publicar la semana del 14** escrito en el §0: web pública el jueves 17 y apps en pruebas; tiendas públicas y cobros reales en enero. Arquitectura encargada. Nueva tarea T-5012 (probadores de Android, Nacho). |
