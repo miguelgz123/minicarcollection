@@ -1,0 +1,81 @@
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.mjs took 22ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 1457ms
+  Running TypeScript ...
+  Finished TypeScript in 1358ms ...
+  Collecting page data using 15 workers ...
+  Generating static pages using 15 workers (0/46) ...
+  Generating static pages using 15 workers (11/46) 
+  Generating static pages using 15 workers (22/46) 
+  Generating static pages using 15 workers (34/46) 
+✓ Generating static pages using 15 workers (46/46) in 361ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /admin/denuncias
+├ ƒ /admin/sugerencias
+├ ƒ /anuncio/[id]
+├ ○ /apple-icon.png
+├ ƒ /avisos/baja
+├ ƒ /buscar
+├ ƒ /catalogo
+├ ƒ /coche/[id]
+├ ƒ /cuenta
+├ ƒ /cuenta/datos
+├ ƒ /cuenta/verificar
+├ ƒ /denunciar
+├ ƒ /dev/hero
+├ ƒ /dev/save-hero
+├ ƒ /dev/splat
+├ ƒ /estilos
+├ ƒ /estilos/[estilo]
+├ ƒ /estilos/usar
+├ ƒ /foto/[gid]
+├ ƒ /foto/anuncio/[id]
+├ ƒ /garaje
+├ ƒ /garaje/[gid]
+├ ƒ /garaje/exportar
+├ ○ /icon.svg
+├ ƒ /legal/[doc]
+├ ƒ /lista/[id]
+├ ƒ /listas
+├ ƒ /login
+├ ƒ /m
+├ ƒ /m/bienvenida
+├ ƒ /m/chat
+├ ƒ /m/chat/[id]
+├ ƒ /m/coche/[id]
+├ ƒ /m/escanear
+├ ƒ /m/escanear/coleccion
+├ ƒ /m/escanear/resultado
+├ ƒ /m/garaje
+├ ƒ /m/mapa
+├ ƒ /m/mercado
+├ ƒ /m/vender
+├ ○ /manifest.webmanifest
+├ ƒ /mercado
+├ ƒ /modelo/[gid]
+├ ƒ /novedades
+├ ƒ /recuperar
+├ ƒ /registro
+├ ○ /robots.txt
+├ ƒ /salud
+├ ƒ /siguiendo
+├ ƒ /sugerir
+├ ƒ /tendencias
+├ ƒ /tratos
+├ ƒ /tratos/[id]
+├ ƒ /u/[name]
+├ ƒ /usuarios
+├ ƒ /vender
+└ ƒ /ventas
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+EXIT=0

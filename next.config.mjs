@@ -19,6 +19,8 @@ const CSP = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   devIndicators: false,
+  // Solo en desarrollo: deja abrir el servidor desde el móvil por la red de casa (prototipo de la app en /m).
+  allowedDevOrigins: ['192.168.*.*', '10.*.*.*'],
   poweredByHeader: false,
   // La web no usa el conversor de imágenes de Next: cerrado para que nadie lo haga trabajar.
   images: { localPatterns: [], remotePatterns: [] },
@@ -34,6 +36,10 @@ const nextConfig = {
         { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
         { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
       ],
+    }, {
+      // La app móvil (/m) usa la cámara para escanear. La última cabecera que coincide manda.
+      source: '/m/:path*',
+      headers: [{ key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' }],
     }];
   },
 };

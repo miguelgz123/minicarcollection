@@ -1,0 +1,41 @@
+
+> garaje164@0.1.0 test
+> node --test --test-concurrency=1 pruebas/auto/*.test.mjs
+
+✔ dentro del plazo no cambia nada (3.6309ms)
+✔ interesado y reservado se cancelan; el coche vuelve a la venta (1.7943ms)
+✔ pagado sin enviar se cierra, retira el anuncio y avisa a moderación (1.2091ms)
+✔ enviado sin noticias se da por recibido y mueve una sola unidad (1.4081ms)
+✔ una denuncia abierta pausa el plazo (0.5892ms)
+✔ la IP se cuenta desde la derecha: lo que inventa el visitante no vale (0.4163ms)
+✔ sin configuración no se abre; con todo, sí (0.3197ms)
+✔ redirecciones: nunca a otra web (0.2014ms)
+✔ fotos: tipo y tamaño reales (0.349ms)
+✔ páginas públicas con la base vacía; las de trabajo no existen (1789.1313ms)
+✔ registro, con validación y correo opcional (437.1732ms)
+✔ anuncio y trato completo, con valoración (477.171ms)
+✔ recuperar la contraseña: enlace de un solo uso y sesiones cerradas (227.2697ms)
+✔ cambiar el correo o la contraseña exige la contraseña actual (210.3411ms)
+✔ los fallos de otro no dejan fuera al dueño, ni se evita el tope inventando la IP (566.3878ms)
+✔ un ladrón no conserva la cuenta tras el cambio de contraseña, y la dueña recibe el aviso (500.1861ms)
+✔ volver a publicar no repite el aviso de deseos (1031.709ms)
+✔ cobrar y cancelar deja rastro: anuncio retirado, aviso a moderación y chat abierto (204.308ms)
+✔ con un trato pagado en revisión no se puede borrar la cuenta (88.8577ms)
+✔ pedir enlaces con el nombre de otro no le deja sin recuperar su contraseña (658.2154ms)
+✔ un usuario no puede gastar los avisos de toda la web (776.3977ms)
+✔ no se puede insistir abriendo tratos, y bloquear funciona (192.832ms)
+✔ fotos: JPEG válido sí, imagen gigante o falsa no; suspender las oculta (149.6582ms)
+✔ desestimar una denuncia devuelve al trato el tiempo en pausa (109.935ms)
+✔ parámetros raros no rompen la web ni cuelan mensajes (451.2158ms)
+✔ portada: una versión para visitantes, otra para cuentas vacías y otra con recomendaciones (268.5877ms)
+✔ copia de seguridad con la web en marcha, y restauración (1409.5569ms)
+✔ borrar la cuenta quita los datos personales (68.5078ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13733.873
+EXIT=0
