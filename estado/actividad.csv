@@ -31,3 +31,4 @@ fecha,hora,agente,unidad,linea,tarea,resultado,duracion_aprox_min
 2026-12-09,18:39,productor,,garaje164,B1: docs/arquitectura.md (piezas, costes, fallos, esquema y decisiones),"hecho; pendiente de aprobación de Miguel y Nacho; dudas en trabajo/arquitectura/entrega.md",60
 2026-12-09,18:43,revisor,,garaje164,"B1: revisión de docs/arquitectura.md (código, precios en la web, riesgos); trabajo/arquitectura/revision.md; a la primera: no",cambios,35
 2026-12-09,18:46,productor,,garaje164,"B1 ronda 2: correcciones del revisor en docs/arquitectura.md (Haiku solo blíster, plan B de alojamiento OVHcloud, por hacer marcados, riesgos §7, decisión 5, abogado)","hecho; decisión de alojamiento para Miguel antes del 11",25
+2026-12-09,18:55,gestor,,garaje164,Anotar la aprobación de la arquitectura (B1) y la decisión de publicar el 17,hecho,5
