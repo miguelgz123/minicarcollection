@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 export function GET() {
   const prints = (process.env.ANDROID_CERT_SHA256 ?? '').split(',').map((s) => s.trim().toUpperCase()).filter((s) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(s));
   const body = prints.length
-    ? [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: process.env.APP_ID || 'com.garaje164.app', sha256_cert_fingerprints: prints } }]
+    ? [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: process.env.APP_ID || 'com.minicarcollection.app', sha256_cert_fingerprints: prints } }]
     : [];
   return Response.json(body, { headers: { 'Cache-Control': 'public, max-age=3600' } });
 }

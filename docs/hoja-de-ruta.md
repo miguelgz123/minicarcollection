@@ -140,7 +140,7 @@ exigen que la web esté ya publicada.
 - **Fase 0**: hecho quitar precios estimados, tendencias inventadas y compra simulada (ahora solo se muestran
   vendedores, precio más bajo y ventas registradas); hecho el repositorio; hecho el campo de marca real
   (reconocida en unas 24.700 entradas); hechos los textos traducibles. Pendiente: tipo de vehículo.
-- **Paso 1.1**: hecho. Nombre de trabajo «Paddock» (sin comprobar como marca ni dominio; se cambia en
+- **Paso 1.1**: hecho. Nombre «Mini Car Collection» (decisión de Miguel del 2026-12-09, antes «Paddock»; se cambia en
   `lib/site.ts`), tipografía, barra superior, pie y portada nueva con coche del día.
 - **Paso 1.2**: hechos los filtros de marca, color (doce familias a partir del color en inglés del catálogo),
   país de fabricación, «con vendedores» y «los que tengo / me faltan / en mi lista de deseos». En la vista por

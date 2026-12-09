@@ -1,11 +1,11 @@
 #!/bin/bash
 # Envía las copias cifradas (*.hwb) a la Storage Box de Hetzner por rsync sobre ssh (puerto 23) y apunta
-# la hora en BACKUP_DIR/ultimo-envio, que vigila /salud. Lo lanza garaje164-copia@.service después de la copia.
+# la hora en BACKUP_DIR/ultimo-envio, que vigila /salud. Lo lanza minicarcollection-copia@.service después de la copia.
 #   enviar-copia.sh <instancia>
-# Necesita en /etc/garaje164/<instancia>.conf:
-#   BACKUP_DIR=/var/backups/garaje164/<instancia>
+# Necesita en /etc/minicarcollection/<instancia>.conf:
+#   BACKUP_DIR=/var/backups/minicarcollection/<instancia>
 #   STORAGE_BOX=u123456                 (usuario de la Storage Box; el servidor es u123456.your-storagebox.de)
-#   STORAGE_BOX_DIR=garaje164-<instancia>   (opcional; carpeta remota de un solo nivel: rsync la crea si no existe)
+#   STORAGE_BOX_DIR=minicarcollection-<instancia>   (opcional; carpeta remota de un solo nivel: rsync la crea si no existe)
 # Nunca envía una copia sin cifrar y nunca borra nada en la Storage Box (sin --delete).
 set -euo pipefail
 
@@ -15,9 +15,9 @@ if [ -z "${STORAGE_BOX:-}" ]; then
   echo "Sin STORAGE_BOX: la copia se queda solo en este servidor. /salud no avisará del envío hasta el primero." >&2
   exit 0
 fi
-remoto="${STORAGE_BOX_DIR:-garaje164-$instancia}"
-llave="/var/lib/garaje164/.ssh/storagebox"
-conocidos="/var/lib/garaje164/.ssh/known_hosts"
+remoto="${STORAGE_BOX_DIR:-minicarcollection-$instancia}"
+llave="/var/lib/minicarcollection/.ssh/storagebox"
+conocidos="/var/lib/minicarcollection/.ssh/known_hosts"
 
 ultima="$(ls -1 "$BACKUP_DIR" | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}(\.hwb)?$' | sort | tail -n 1 || true)"
 case "$ultima" in

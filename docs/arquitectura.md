@@ -1,4 +1,4 @@
-# Arquitectura de Garaje 1:64
+# Arquitectura de Mini Car Collection
 
 Para que Miguel y Nacho la aprueben (tarea B1 del plan y paso 3 del §0). Escrita el 9 de diciembre de 2026.
 Describe lo que ya existe en el código tal cual es y lo que falta montar. Lo que falta va marcado **(por hacer)**.

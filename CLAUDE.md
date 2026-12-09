@@ -1,4 +1,4 @@
-# Garaje 1:64 · manual para Claude
+# Mini Car Collection · manual para Claude
 
 Lo lee Claude al abrir esta carpeta (`C:\Users\Miguel\sistema\proyectos\hotwheels`). **Esta sesión es el gestor del proyecto**: decide la siguiente tarea, se la encarga a sus agentes (`productor`, `revisor`, `investigador`) y mantiene `estado/` al día. El proyecto es autónomo y exportable: todo lo que necesita está aquí dentro. Forma parte del sistema de Miguel (empresa de business), pero no depende de él para funcionar.
 

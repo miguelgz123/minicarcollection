@@ -1,4 +1,4 @@
-# Caddy para Garaje 1:64. instalar.sh lo copia a /etc/caddy/Caddyfile cambiando "garaje164.example"
+# Caddy para Mini Car Collection. instalar.sh lo copia a /etc/caddy/Caddyfile cambiando "minicarcollection.example"
 # por el dominio real. Caddy pide y renueva solo los certificados https (Let's Encrypt / ZeroSSL)
 # en cuanto los registros DNS A/AAAA apuntan al servidor.
 # Sin directiva "log": Caddy no guarda registro de accesos (ni IP ni rutas) en disco.
@@ -6,11 +6,11 @@
 
 {
 	# Correo para avisos de caducidad de los certificados (opcional). Quitar el # y poner uno del equipo.
-	# email equipo@garaje164.example
+	# email equipo@minicarcollection.example
 }
 
-# Web pública: instancia "produccion" (PORT=3210 en /etc/garaje164/produccion.conf)
-garaje164.example {
+# Web pública: instancia "produccion" (PORT=3210 en /etc/minicarcollection/produccion.conf)
+minicarcollection.example {
 	encode zstd gzip
 	# Las fotos de los anuncios y del escáner no pasan de unos MB; esto corta envíos enormes antes de llegar a Node.
 	request_body {
@@ -19,15 +19,15 @@ garaje164.example {
 	reverse_proxy 127.0.0.1:3210
 }
 
-www.garaje164.example {
-	redir https://garaje164.example{uri} permanent
+www.minicarcollection.example {
+	redir https://minicarcollection.example{uri} permanent
 }
 
 # Copia de pruebas: instancia "pruebas" (PORT=3211), cerrada con usuario y contraseña.
 # El hash se genera en el servidor con:  caddy hash-password
 # y se pasa a instalar.sh en PRUEBAS_HASH, que lo pone en lugar de HASH_DE_CADDY_HASH_PASSWORD.
 # Sin PRUEBAS_HASH, instalar.sh quita este bloque entero (si no, Caddy no aceptaría el hash de relleno).
-pruebas.garaje164.example {
+pruebas.minicarcollection.example {
 	encode zstd gzip
 	request_body {
 		max_size 8MB

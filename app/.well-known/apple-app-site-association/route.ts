@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 export function GET() {
   const team = (process.env.APPLE_TEAM_ID ?? '').trim();
   const details = /^[A-Z0-9]{10}$/.test(team)
-    ? [{ appIDs: [`${team}.${process.env.APP_ID || 'com.garaje164.app'}`], components: [{ '/': '/m/*' }, { '/': '/m' }, { '/': '/tratos/*' }] }]
+    ? [{ appIDs: [`${team}.${process.env.APP_ID || 'com.minicarcollection.app'}`], components: [{ '/': '/m/*' }, { '/': '/m' }, { '/': '/tratos/*' }] }]
     : [];
   return Response.json({ applinks: { details } }, { headers: { 'Cache-Control': 'public, max-age=3600' } });
 }

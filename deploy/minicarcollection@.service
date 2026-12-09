@@ -1,9 +1,9 @@
-# Garaje 1:64: la web. Una instancia por copia: garaje164@produccion (puerto 3210) y garaje164@pruebas (3211).
+# Mini Car Collection: la web. Una instancia por copia: minicarcollection@produccion (puerto 3210) y minicarcollection@pruebas (3211).
 # Se instala en /etc/systemd/system/ (lo hace deploy/instalar.sh). Guía: docs/publicar.md.
-#   systemctl enable --now garaje164@produccion
-#   journalctl -u garaje164@produccion -f
+#   systemctl enable --now minicarcollection@produccion
+#   journalctl -u minicarcollection@produccion -f
 [Unit]
-Description=Garaje 1:64 (%i)
+Description=Mini Car Collection (%i)
 After=network-online.target
 Wants=network-online.target
 # Si se cae más de 5 veces en 2 minutos, systemd deja de reintentar (se ve en systemctl status).
@@ -12,11 +12,11 @@ StartLimitBurst=5
 
 [Service]
 Type=simple
-User=garaje
-Group=garaje
-WorkingDirectory=/srv/garaje164/%i
-# Configuración: PORT, DATA_DIR, BACKUP_DIR, BACKUP_KEY, SITE_URL, correo y textos legales (deploy/garaje164.conf.example).
-EnvironmentFile=/etc/garaje164/%i.conf
+User=minicarcollection
+Group=minicarcollection
+WorkingDirectory=/srv/minicarcollection/%i
+# Configuración: PORT, DATA_DIR, BACKUP_DIR, BACKUP_KEY, SITE_URL, correo y textos legales (deploy/minicarcollection.conf.example).
+EnvironmentFile=/etc/minicarcollection/%i.conf
 Environment=NODE_ENV=production
 ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p ${PORT}
 # Si se cae, vuelve a arrancar a los 5 s. Si cae más de 5 veces en 2 minutos, para (algo va mal de verdad: mirar el diario).
@@ -38,7 +38,7 @@ LockPersonality=yes
 # AF_NETLINK: Node lo usa para listar las interfaces de red al arrancar. No poner MemoryDenyWriteExecute: rompe el JIT de V8.
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 UMask=0077
-ReadWritePaths=/var/lib/garaje164/%i /var/backups/garaje164/%i -/srv/garaje164/%i/.next
+ReadWritePaths=/var/lib/minicarcollection/%i /var/backups/minicarcollection/%i -/srv/minicarcollection/%i/.next
 
 [Install]
 WantedBy=multi-user.target

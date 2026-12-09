@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: `${SITE.name} — ${t(SITE.tagline)}`, template: `%s · ${SITE.name}` },
     description: t(SITE.description),
-    appleWebApp: { capable: true, title: SITE.name, statusBarStyle: 'black' },
+    appleWebApp: { capable: true, title: SITE.shortName, statusBarStyle: 'black' },
   };
 }
 // interactiveWidget: en Android el teclado encoge la página en vez de taparla (iOS lo ignora). La barra inferior se aparta con el teclado (TabBar.tsx).

@@ -20,7 +20,7 @@ import crypto from 'node:crypto';
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 const safeNext = (n: string) => safePath(n, '/garaje');
-const RESERVED = /^(eliminado_|admin|moderad|soporte|support|paddock|demo$)/;
+const RESERVED = /^(eliminado_|admin|moderad|soporte|support|minicar|mini_car|demo$)/;
 const declineOpen = (listingId: number, code: string) => declineIn(db, listingId, code);
 /** Topes del garaje: de sobra para un coleccionista, imposible llenar el servidor a base de altas. */
 const MAX_GARAGE = 5000;

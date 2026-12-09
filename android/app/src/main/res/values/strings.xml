@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Garaje 1:64</string>
-    <string name="title_activity_main">Garaje 1:64</string>
-    <string name="package_name">com.garaje164.app</string>
-    <string name="custom_url_scheme">com.garaje164.app</string>
+    <string name="app_name">Mini Car Collection</string>
+    <string name="title_activity_main">Mini Car Collection</string>
+    <string name="package_name">com.minicarcollection.app</string>
+    <string name="custom_url_scheme">com.minicarcollection.app</string>
 </resources>

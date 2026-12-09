@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Garaje 1:64</title>
+<title>Mini Car Collection</title>
 <style>
   html, body { margin: 0; height: 100%; background: #181818; color: #f4f4f4; font: 16px/1.45 system-ui, -apple-system, sans-serif; }
   main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; box-sizing: border-box; text-align: center; }
@@ -16,14 +16,14 @@
 <main>
   <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#f4f4f4" d="M22.5 19h5.5l-8 26h-5.5z"/><path fill="#f4f4f4" fill-opacity=".65" d="M33 19h5.5l-8 26h-5.5z"/><path fill="#f4f4f4" fill-opacity=".35" d="M43.5 19h5.5l-8 26h-5.5z"/></svg>
   <h1 id="t" style="margin:0;font-size:1.3rem">Sin conexión</h1>
-  <p id="p">Garaje 1:64 necesita internet para buscar en el catálogo. Comprueba la conexión y vuelve a probar.</p>
+  <p id="p">Mini Car Collection necesita internet para buscar en el catálogo. Comprueba la conexión y vuelve a probar.</p>
   <button id="b" type="button" onclick="history.length > 1 ? history.back() : location.reload()">Volver a probar</button>
 </main>
 <script>
   if (!/^es\b/i.test(navigator.language || 'es')) {
     document.documentElement.lang = 'en';
     document.getElementById('t').textContent = 'No connection';
-    document.getElementById('p').textContent = 'Garaje 1:64 needs the internet to search the catalogue. Check your connection and try again.';
+    document.getElementById('p').textContent = 'Mini Car Collection needs the internet to search the catalogue. Check your connection and try again.';
     document.getElementById('b').textContent = 'Try again';
   }
 </script>

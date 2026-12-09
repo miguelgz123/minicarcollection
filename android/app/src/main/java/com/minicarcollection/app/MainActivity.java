@@ -1,4 +1,4 @@
-package com.garaje164.app;
+package com.minicarcollection.app;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

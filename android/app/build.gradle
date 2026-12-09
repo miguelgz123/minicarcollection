@@ -8,16 +8,16 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "com.garaje164.app"
+    namespace = "com.minicarcollection.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.garaje164.app"
+        applicationId "com.minicarcollection.app"
         minSdkVersion rootProject.ext.minSdkVersion
         // Codemagic numera cada compilación (BUILD_NUMBER); en local, 1.
         versionCode((System.getenv('BUILD_NUMBER') ?: '1') as int)
         versionName "0.1.0"
         // Dominio de los enlaces que abren la app (AndroidManifest.xml). Sin dominio todavía: uno que no existe.
-        manifestPlaceholders = [appLinkHost: System.getenv('APP_LINK_HOST') ?: 'garaje164.invalid']
+        manifestPlaceholders = [appLinkHost: System.getenv('APP_LINK_HOST') ?: 'minicarcollection.invalid']
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

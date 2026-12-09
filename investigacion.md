@@ -1,4 +1,4 @@
-# Qué busca Garaje 1:64 en la web
+# Qué busca Mini Car Collection en la web
 
 - **Para qué decisiones:**
   - Catálogo: datos de versiones, series y años de los coches (ampliar o corregir `data/catalog/`).

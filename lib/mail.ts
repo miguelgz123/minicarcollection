@@ -5,7 +5,7 @@ import { dataPath } from './paths.mjs';
 import { SITE } from './site';
 
 // Envío de correo por SMTP (vale cualquier proveedor): SMTP_URL="smtps://usuario:clave@servidor:465" y
-// MAIL_FROM="Paddock <avisos@tudominio>". Sin SMTP_URL no se envía nada: cada correo se guarda como
+// MAIL_FROM="Mini Car Collection <avisos@tudominio>". Sin SMTP_URL no se envía nada: cada correo se guarda como
 // archivo de texto en data/outbox/ para poder revisarlo en local.
 export const mailConfigured = () => !!process.env.SMTP_URL;
 const OUTBOX = dataPath('outbox');

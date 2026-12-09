@@ -30,12 +30,12 @@
                 <data android:scheme="https" android:host="${appLinkHost}" android:pathPrefix="/tratos/" />
             </intent-filter>
 
-            <!-- Enlaces propios garaje164://m/... (funcionan sin dominio). -->
+            <!-- Enlaces propios minicarcollection://m/... (funcionan sin dominio). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="garaje164" />
+                <data android:scheme="minicarcollection" />
             </intent-filter>
         </activity>
 

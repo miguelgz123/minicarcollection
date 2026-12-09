@@ -1,7 +1,9 @@
 // Identidad del sitio en un solo lugar: cambiar el nombre aquí lo cambia en toda la web.
-// «Paddock» es un nombre de trabajo; no se ha comprobado si está libre como marca o dominio.
+// Nombre definitivo (decisión de Miguel, 2026-12-09): «Mini Car Collection». No se traduce.
+// shortName es para donde no cabe el nombre entero (icono del móvil, manifiesto de la PWA, cartón del blíster).
 export const SITE = {
-  name: 'Paddock',
+  name: 'Mini Car Collection',
+  shortName: 'MiniCar',
   tagline: 'El garaje del coleccionista de coches a escala',
   description:
     'Catálogo completo de Hot Wheels, tu colección ordenada en un garaje digital y compraventa entre coleccionistas.',

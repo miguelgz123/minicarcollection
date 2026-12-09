@@ -1,4 +1,4 @@
-# Activar Garaje 1:64
+# Activar Mini Car Collection
 
 El proyecto está **preparado**: tiene su carpeta, su contrato, su plan y su estado, pero no produce solo. Para que produzca solo hay que cumplir esta lista. Lo marcado (Miguel) o (Nacho) solo lo puede hacer esa persona.
 

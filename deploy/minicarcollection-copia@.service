@@ -1,0 +1,31 @@
+# Mini Car Collection: copia diaria cifrada y envío a la Storage Box. La lanza minicarcollection-copia@.timer.
+#   systemctl start minicarcollection-copia@produccion      (a mano, para probar)
+#   journalctl -u minicarcollection-copia@produccion
+[Unit]
+Description=Mini Car Collection: copia cifrada y envío fuera (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=minicarcollection
+Group=minicarcollection
+WorkingDirectory=/srv/minicarcollection/%i
+EnvironmentFile=/etc/minicarcollection/%i.conf
+# Primero la copia (cifrada con BACKUP_KEY, comprobada y rotada) y, si sale bien, el envío.
+ExecStart=/usr/bin/node scripts/backup.mjs
+ExecStart=/bin/bash /srv/minicarcollection/%i/deploy/enviar-copia.sh %i
+Nice=10
+IOSchedulingClass=idle
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+UMask=0077
+ReadWritePaths=/var/lib/minicarcollection/%i /var/backups/minicarcollection/%i

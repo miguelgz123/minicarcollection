@@ -1,6 +1,6 @@
 # Guion de demostración (5 minutos)
 
-Para enseñar Garaje 1:64 en local, en escritorio y en móvil. Lo puede seguir Miguel o Nacho sin preparación.
+Para enseñar Mini Car Collection en local, en escritorio y en móvil. Lo puede seguir Miguel o Nacho sin preparación.
 Todo lo que se ve son **datos de ejemplo**: dilo al empezar.
 
 ## 1. Antes de empezar (1 minuto)

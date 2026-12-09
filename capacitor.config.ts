@@ -13,11 +13,11 @@ if (process.env.CAP_ENV === 'production' && !url.startsWith('https://')) {
 }
 // Marca de la app en el agente de usuario: el servidor solo enseña el escáner a quien la lleva (lib/app-movil.ts).
 // G164Push solo si la app lleva el archivo de Firebase; sin él, pedir permiso de avisos la cerraría.
-const ua = (push: boolean) => `Garaje164App${push ? ' G164Push' : ''}`;
+const ua = (push: boolean) => `MiniCarCollectionApp${push ? ' G164Push' : ''}`;
 
 const config: CapacitorConfig = {
-  appId: process.env.APP_ID || 'com.garaje164.app',
-  appName: 'Garaje 1:64',
+  appId: process.env.APP_ID || 'com.minicarcollection.app',
+  appName: 'Mini Car Collection',
   webDir: 'movil/www',
   server: {
     url,

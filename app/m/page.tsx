@@ -26,7 +26,7 @@ export default async function MvInicio() {
       <PrimeraVez />
       <header className="mv-home-top">
         <div>
-          <div className="mv-brand">Garaje <em>1:64</em></div>
+          <div className="mv-brand">Mini Car <em>Collection</em></div>
           <p className="mv-hello">{user ? t('Hola, @{who}', { who: user.username }) : t('Tu colección, en el bolsillo')}</p>
         </div>
         <Link href="/m/mapa" className="mv-icon" aria-label={t('Mapa de pantallas')}>

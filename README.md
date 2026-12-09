@@ -1,4 +1,4 @@
-# Garaje 1:64
+# Mini Car Collection
 
 MVP de un marketplace y gestor de colección para coches Hot Wheels: catálogo con buscador, garaje personal con
 valor de la colección, tendencias de precio y compraventa entre usuarios.

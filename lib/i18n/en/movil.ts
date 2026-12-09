@@ -3,7 +3,7 @@ export const MOVIL: Record<string, string> = {
   // bienvenida
   'Tu colección,': 'Your collection,',
   'a golpe de foto': 'one photo at a time',
-  'Garaje 1:64 reconoce tus Hot Wheels con la cámara para que no tengas que buscarlos uno a uno.': 'Garaje 1:64 recognises your Hot Wheels with the camera, so you don\'t have to look them up one by one.',
+  'Mini Car Collection reconoce tus Hot Wheels con la cámara para que no tengas que buscarlos uno a uno.': 'Mini Car Collection recognises your Hot Wheels with the camera, so you don\'t have to look them up one by one.',
   'Prototipo: el reconocimiento por foto aún no existe. Los coches y precios que ves son los reales de la web.': 'Prototype: photo recognition doesn\'t exist yet. The cars and prices you see are the real ones from the website.',
   'Escanea': 'Scan',
   'Un coche suelto o en su blíster, o la colección entera seguida.': 'A loose car or one in its blister, or your whole collection in one go.',

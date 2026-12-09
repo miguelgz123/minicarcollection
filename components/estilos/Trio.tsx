@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useI18n } from '@/components/i18n';
+import { SITE } from '@/lib/site';
 
 export type TrioItem = { id: string; href: string; img: string; name: string; sub: string; num: string; tone: [string, string]; price: string | null; note: string };
 
@@ -65,7 +66,7 @@ export function Trio({ items, label }: { items: TrioItem[]; label: string }) {
             <span className="bl">
               <span className="bl-card">
                 <i className="bl-hole" />
-                <b className="bl-brand"><em /><em /><em />PADDOCK</b>
+                <b className="bl-brand"><em /><em /><em />{SITE.shortName.toUpperCase()}</b>
                 <span className="bl-scale">1:64</span>
                 <span className="bl-name">{c.name}</span>
                 <span className="bl-foot"><span>{c.sub}</span><span>{c.num}</span></span>

@@ -1,5 +1,5 @@
-# /etc/garaje164/<instancia>.conf  (produccion.conf o pruebas.conf)
-# Dueño root:garaje, permisos 0640. Lo leen systemd (EnvironmentFile) y los guiones de deploy/.
+# /etc/minicarcollection/<instancia>.conf  (produccion.conf o pruebas.conf)
+# Dueño root:minicarcollection, permisos 0640. Lo leen systemd (EnvironmentFile) y los guiones de deploy/.
 # Formato: NOMBRE="valor", una por línea, sin espacios alrededor del "=". Rellena los huecos <...>.
 # No subas nunca este fichero relleno al repositorio.
 
@@ -7,9 +7,9 @@
 # Puerto local; Caddy reenvía aquí. produccion=3210, pruebas=3211.
 PORT="3210"
 # Base de datos, fotos subidas y registro de errores.
-DATA_DIR="/var/lib/garaje164/produccion"
+DATA_DIR="/var/lib/minicarcollection/produccion"
 # Copias diarias (scripts/backup.mjs). Fuera de DATA_DIR.
-BACKUP_DIR="/var/backups/garaje164/produccion"
+BACKUP_DIR="/var/backups/minicarcollection/produccion"
 # Cuántas copias locales se guardan (las más viejas se borran).
 BACKUP_KEEP="14"
 # Clave de cifrado de las copias: 20 caracteres o más. Genérala con:  openssl rand -base64 32
@@ -19,7 +19,7 @@ BACKUP_KEY="<clave-larga-aleatoria>"
 SITE_URL="https://<dominio>"
 # Servidor de correo saliente, p. ej. smtps://usuario:contraseña@smtp.proveedor.example:465
 SMTP_URL="<smtp-url>"
-MAIL_FROM="Garaje 1:64 <no-responder@<dominio>>"
+MAIL_FROM="Mini Car Collection <no-responder@<dominio>>"
 # Ids de usuario con acceso a /admin, separados por comas (se conocen tras crear las cuentas del equipo).
 ADMIN_USER_IDS=""
 # Caddy está delante: confiar en 1 salto para sacar la IP real (límites de intentos).
@@ -35,8 +35,8 @@ LEGAL_HOSTING="<proveedor de alojamiento y país>"
 # --- Envío de copias a la Storage Box (deploy/enviar-copia.sh) ---------------
 # Usuario de la Storage Box (uXXXXXX). Vacío = la copia se queda solo en el servidor.
 STORAGE_BOX=""
-# Carpeta remota, de un solo nivel (rsync la crea la primera vez). En pruebas: garaje164-pruebas
-STORAGE_BOX_DIR="garaje164-produccion"
+# Carpeta remota, de un solo nivel (rsync la crea la primera vez). En pruebas: minicarcollection-pruebas
+STORAGE_BOX_DIR="minicarcollection-produccion"
 
 # --- Opcionales ----------------------------------------------------------------
 # MAIL_ALERTS_PER_DAY="3"
@@ -55,4 +55,4 @@ STORAGE_BOX_DIR="garaje164-produccion"
 # APP_ID=""
 # APPLE_TEAM_ID=""
 # ANDROID_CERT_SHA256=""
-# FCM_SERVICE_ACCOUNT="/etc/garaje164/fcm.json"
+# FCM_SERVICE_ACCOUNT="/etc/minicarcollection/fcm.json"

@@ -34,7 +34,7 @@ function rutaDe(url: string | undefined | null, host: string): string | null {
   if (url.startsWith('/') && !url.startsWith('//')) return url;
   try {
     const u = new URL(url);
-    if (u.protocol === 'garaje164:') return `/${u.host}${u.pathname === '/' ? '' : u.pathname}${u.search}` || '/m';
+    if (u.protocol === 'minicarcollection:') return `/${u.host}${u.pathname === '/' ? '' : u.pathname}${u.search}` || '/m';
     if ((u.protocol === 'https:' || u.protocol === 'http:') && u.host === host) return `${u.pathname}${u.search}`;
   } catch { /* enlace roto */ }
   return null;

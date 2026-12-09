@@ -1,5 +1,5 @@
 id: hotwheels
-nombre: Garaje 1:64
+nombre: Mini Car Collection
 area: business
 fase: 2            # 1 investigar · 2 demo · 3 decisión de Miguel · 4 operar (plan de acción, fase A: cerrar las demos)
 estado: preparado  # preparado · activo · dormido · cerrado (preparado desde la reorganización del 2026-12-05)

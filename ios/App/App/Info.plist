@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>es</string>
 	<key>CFBundleDisplayName</key>
-        <string>Garaje 1:64</string>
+        <string>Mini Car Collection</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -23,9 +23,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Garaje 1:64 usa la cámara para leer el código del cartón y hacer la foto del coche que quieres identificar, guardar o vender. La foto no guarda dónde estás.</string>
+	<string>Mini Car Collection usa la cámara para leer el código del cartón y hacer la foto del coche que quieres identificar, guardar o vender. La foto no guarda dónde estás.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Garaje 1:64 abre tus fotos solo para que elijas la del coche que quieres identificar o vender.</string>
+	<string>Mini Car Collection abre tus fotos solo para que elijas la del coche que quieres identificar o vender.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
@@ -34,10 +34,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.garaje164.app</string>
+			<string>com.minicarcollection.app</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>garaje164</string>
+				<string>minicarcollection</string>
 			</array>
 		</dict>
 	</array>

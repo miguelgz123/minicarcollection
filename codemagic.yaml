@@ -1,4 +1,4 @@
-# Garaje 1:64 · compilación de la app en Codemagic (no hay Mac en el equipo).
+# Mini Car Collection · compilación de la app en Codemagic (no hay Mac en el equipo).
 # La app es un envoltorio de Capacitor que abre la web (CAP_SERVER_URL, con https).
 # Nada de esto se ejecuta hasta que Miguel cree la cuenta y conecte el repositorio (trabajo/app/entrega.md).
 #
@@ -38,12 +38,12 @@ workflows:
         - garaje_firebase
       vars:
         CAP_ENV: production
-        BUNDLE_ID: com.garaje164.app
+        BUNDLE_ID: com.minicarcollection.app
         XCODE_WORKSPACE: ios/App/App.xcworkspace
         XCODE_SCHEME: App
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.garaje164.app
+        bundle_identifier: com.minicarcollection.app
     scripts:
       - *dependencias
       - name: Firebase (avisos) si hay archivo
