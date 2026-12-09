@@ -98,9 +98,11 @@ def clave():
 
 
 def ask_claude(jpeg, key):
-    body = {'model': MODELO, 'max_tokens': 400, 'messages': [{'role': 'user', 'content': [
+    # Herramienta obligatoria con el mismo esquema: la respuesta llega siempre como JSON completo (con texto libre se cortaba a 400 fichas).
+    body = {'model': MODELO, 'max_tokens': 1024, 'tools': [{'name': 'report', 'description': 'Report what is visible in the photo.', 'input_schema': SCHEMA}],
+            'tool_choice': {'type': 'tool', 'name': 'report'}, 'messages': [{'role': 'user', 'content': [
         {'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': base64.b64encode(jpeg).decode()}},
-        {'type': 'text', 'text': PROMPT + '\nAnswer with only a JSON object with the keys toy_number (string), names (array of 1 to 3 strings), color (string), wheels (string), text (array of up to 12 strings). No other text.'}]}]}
+        {'type': 'text', 'text': PROMPT}]}]}
     req = urllib.request.Request('https://api.anthropic.com/v1/messages', json.dumps(body).encode(),
                                  {'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01'})
     t = time.time()
@@ -109,10 +111,7 @@ def ask_claude(jpeg, key):
         try: msg = json.loads(e.read()).get('error', {}).get('message', '')
         except Exception: msg = ''
         sys.exit(f'La API de Anthropic responde {e.code}: {msg[:200]}')
-    txt = ''.join(b.get('text', '') for b in r.get('content', []) if b.get('type') == 'text')
-    i, j = txt.find('{'), txt.rfind('}')
-    try: seen = json.loads(txt[i:j + 1])
-    except ValueError: seen = {}
+    seen = next((b.get('input') or {} for b in r.get('content', []) if b.get('type') == 'tool_use'), {})
     seen = {'toy_number': str(seen.get('toy_number') or ''), 'names': [str(x) for x in (seen.get('names') or [])][:3],
             'color': str(seen.get('color') or ''), 'wheels': str(seen.get('wheels') or ''), 'text': [str(x) for x in (seen.get('text') or [])][:12]}
     u = r.get('usage', {})
