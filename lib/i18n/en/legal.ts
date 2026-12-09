@@ -3,7 +3,7 @@ export const LEGAL_UI: Record<string, string> = {
   'Aviso legal': 'Legal notice', 'Condiciones de uso': 'Terms of use', 'Privacidad': 'Privacy', 'Cookies': 'Cookies', 'Mi cuenta': 'My account',
   'Textos legales': 'Legal texts',
   'Última actualización: {date}.': 'Last updated: {date}.',
-  'Borrador: faltan los datos del titular y la revisión de un abogado. No publicar así.': 'Draft: the owner details and a lawyer\'s review are still missing. Do not publish as is.',
+  'Borrador: faltan los datos del titular. No publicar así.': 'Draft: the owner details are still missing. Do not publish as is.',
   // Registro y acceso
   'Tengo {age} años o más y acepto las': 'I am {age} or older and I accept the',
   'condiciones de uso': 'terms of use', 'y la': 'and the', 'política de privacidad': 'privacy policy',

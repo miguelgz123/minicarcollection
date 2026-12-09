@@ -8,7 +8,7 @@ El proyecto está **preparado**: tiene su carpeta, su contrato, su plan y su est
 - [ ] (Miguel) **T-5008 es una decisión, no una tarea.** Conviene pasarla a dos archivos en `estado/decisiones/pendiente/`: D-5000, cómo se cierra el trato sin pasarela (`docs/hoja-de-ruta.md` §5), y D-5001, si se muestran anuncios de eBay (§7). Ojo: la app ya tiene tratos guiados (fase 1 de la hoja de ruta), así que la primera quizá ya esté decidida de hecho.
 - [ ] (Miguel) Tareas del §6 del plan (`estado/para_miguel.csv`). Ninguna bloquea la fase A, la actual. Bloquean más adelante:
   - C1 y C4 (3D): T-5000 (sesión en Hugging Face) y T-5001 (licencia de DINOv3). C2: T-5002 (vistas de cuatro coches).
-  - B16 (publicación) y B8 (recuperar la contraseña): T-5003 (alojamiento y dominio), T-5004 (correo) y T-5005 (datos del titular y abogado).
+  - B16 (publicación) y B8 (recuperar la contraseña): T-5003 (alojamiento y dominio), T-5004 (correo) y T-5005 (datos del titular; sin abogado desde el 9/12).
   - Fase D (pagos): T-5006 (alta fiscal y pasarela). E2 y E3 (tiendas): T-5007 (cuentas de desarrollador).
 - [ ] (Miguel y Nacho) **Papel de Nacho.** El plan no le asigna tareas ni decisiones. Falta decir qué hace, qué puede aprobar y cómo le llega lo suyo. Los acuerdos entre socios se guardan aquí, no en otra carpeta.
 - [ ] (Miguel) Objetivos de las métricas de `proyecto.yaml` (hoy todos `null`).

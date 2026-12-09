@@ -4,7 +4,7 @@ T-5001,2026-12-03,hotwheels,garaje164,Aceptar la licencia de DINOv3 en Hugging F
 T-5002,2026-12-03,hotwheels,garaje164,"Generar las vistas de los cinco coches sin fotos oficiales (Gemini, cuenta propia)",Para C2. En curso: hecho el F50 según el plan; faltan los otros cuatro. Antes HW-M03.,,pendiente,,docs/plan-de-accion.md §6
 T-5003,2026-12-03,hotwheels,garaje164,Elegir y contratar alojamiento y dominio; comprobar que el nombre está libre,Para B16. Antes HW-M04.,,pendiente,,docs/plan-de-accion.md §6
 T-5004,2026-12-03,hotwheels,garaje164,Contratar el proveedor de correo,Para B8 y B16. Antes HW-M05.,,pendiente,,docs/plan-de-accion.md §6
-T-5005,2026-12-03,hotwheels,garaje164,Datos del titular para los textos legales y revisión de un abogado,"Para B16. Los datos van en LEGAL de lib/legal.ts (hoja-de-ruta, paso 1.12). Antes HW-M06.",,pendiente,,docs/plan-de-accion.md §6
+T-5005,2026-12-03,hotwheels,garaje164,Datos del titular para los textos legales,"Para B16. Sin revisión de abogado (decisión del 2026-12-09). Los datos van en LEGAL de lib/legal.ts (hoja-de-ruta, paso 1.12). Antes HW-M06.",,pendiente,,docs/plan-de-accion.md §6
 T-5006,2026-12-03,hotwheels,garaje164,Alta fiscal y cuenta en la pasarela de pago,Para la fase D (pagos). Antes HW-M07.,,pendiente,,docs/plan-de-accion.md §6
 T-5007,2026-12-03,hotwheels,garaje164,Cuentas de desarrollador de Google (25 $) y Apple (99 $/año),Para E2 y E3. Antes HW-M08.,,pendiente,,docs/plan-de-accion.md §6
 T-5008,2026-12-03,hotwheels,garaje164,Decidir cómo se cierra el trato sin pasarela y si se muestran anuncios de eBay,Son dos decisiones (hoja-de-ruta §5 y §7). Antes HW-M09.,,pendiente,,docs/plan-de-accion.md §6

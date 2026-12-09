@@ -44,7 +44,7 @@ Encargo de Miguel: publicar la semana que viene. Va por delante de los pasos 3 a
 |---|---|---|---|
 | 9–10 dic | Cuentas de desarrollador de Google y Apple (T-5007) | Miguel | Las dos cuentas están verificadas |
 | antes del 11 | Dominio y servidor (T-5003) y correo (T-5004) | Miguel | Hay acceso al servidor y el dominio apunta a él |
-| antes del 16 | Datos del titular y revisión del abogado (T-5005); cómo se cierra un trato sin pasarela (T-5008) | Miguel | Los textos legales llevan datos reales. **Sin esto no se abre al público** |
+| antes del 16 | Datos del titular (T-5005; sin revisión de abogado, decisión del 9/12); cómo se cierra un trato sin pasarela (T-5008) | Miguel | Los textos legales llevan datos reales. **Sin esto no se abre al público** |
 | antes del 15 | 12–20 coleccionistas con Android para la prueba de Google (T-5012) | Nacho | Lista de correos de Gmail |
 | jue 10 | Arquitectura (`docs/arquitectura.md`) | gestor | Miguel y Nacho la aprueban |
 | 11–13 dic | B2 configuración, B3 migraciones, B8 recuperar la contraseña, B12 pruebas, B15 errores, A11 accesibilidad, base vacía sin cuentas de ejemplo | gestor | Cada tarea cumple su «hecho cuando» |
@@ -67,7 +67,7 @@ Quedan para enero: Google Play público (12 probadores durante 14 días), App St
 
 **Riesgo con Apple:** puede rechazar una app que parezca la web. Por eso el escáner va dentro de la propia app y es lo principal, no un añadido.
 
-**Límite:** a la IA solo se le manda la foto del usuario, sin datos de localización. Las fotos de la wiki no se envían ni se descargan hasta que lo vea el abogado (T-5005).
+**Límite:** a la IA solo se le manda la foto del usuario, sin datos de localización. Las fotos de la wiki no se envían ni se descargan (no habrá abogado que lo revise por ahora, así que el límite sigue).
 
 ### Fase 1. Diseño (lunes 7)
 
@@ -223,7 +223,7 @@ Nada de esto me detiene; cuando una tarea depende de un punto de esta lista, la 
 | C2 | Generar las vistas de los cinco coches sin fotos oficiales (Gemini, cuenta propia) | Hecho el F50 |
 | B16 | Elegir y contratar alojamiento y dominio; comprobar que el nombre está libre | Pendiente |
 | B8, B16 | Contratar el proveedor de correo | Pendiente |
-| B16 | Datos del titular para los textos legales y revisión de un abogado | Pendiente |
+| B16 | Datos del titular para los textos legales (sin abogado, decisión del 9/12) | Pendiente |
 | Fase D | Alta fiscal y cuenta en la pasarela de pago | Pendiente |
 | E2, E3 | Cuentas de desarrollador de Google (25 $) y Apple (99 $/año) | Pendiente; urgente para el 17 dic |
 | Prueba de Google | 12–20 coleccionistas con Android y su Gmail (T-5012, Nacho) | Pendiente; antes del 15 dic |
@@ -253,3 +253,4 @@ Nada de esto me detiene; cuando una tarea depende de un punto de esta lista, la 
 | 2026-12-09 | **B3, B15 y A11 hechas; servidor y app preparados.** B3: migraciones numeradas (v3), la búsqueda más lenta tarda 42 ms. `/salud` avisa por disco, copia vieja o copia sin cifrar. Copias cifradas (AES-GCM) probadas con copia y restauración reales. Registro de errores sin datos personales. Guía y ficheros del servidor (`docs/publicar.md`, `deploy/`) y base de producción vacía (`scripts/base-produccion.mjs`). A11: foco visible, teclado y Esc en menús, 0 de 55 pares de color por debajo de AA en el tema principal; recorrido con teclado visto en el catálogo, en día y noche. App: Capacitor de Android e iPhone, `codemagic.yaml`, escáner del cartón en el móvil (ML Kit) y coches sueltos con Haiku (topes 20 al día y 120 al mes; 3 fotos de prueba, las 3 correctas), avisos listos a falta de Firebase. Revisión: vale con cambios (4 y 6 menores), todos corregidos. `next build` y 58 de 58 pruebas pasan. Falta: APK (sin JDK ni SDK de Android aquí: Codemagic), probar en un móvil real, los otros cuatro temas de color y validar el servidor (T-5003). Nueva T-5013. |
 | 2026-12-09 | **Nombre: «Mini Car Collection»** (decisión de Miguel) aplicado en la web, la app (`com.minicarcollection.app`, nombre corto «MiniCar»), el servidor (`deploy/`) y los documentos. Los ids internos (`garaje164` en `estado/`, `launch.json`, cookies) no cambian. Comprobación de marca en `trabajo/nombre/comprobacion-nombre.md`: el nombre exacto no está registrado en TMview, pero «Minicar» sí lo está en juguetes (Alemania y Francia) y «MINI» es de BMW. Riesgo de oposición medio-alto si se registra la marca. Lo revisa el abogado (T-5005). Dominios .com y .shop probablemente libres (sin confirmar en un registrador); el usuario de Instagram ya está cogido. |
 | 2026-12-09 | Miguel decide salir como «Mini Car Collection» **sin registrar la marca** y sin que el abogado revise el nombre (presupuesto). Riesgo aceptado y anotado en `estado/decisiones.md`. T-5005 no cambia: sigue cubriendo los datos del titular y los textos legales. |
+| 2026-12-09 | Miguel decide que los **textos legales salen el 17 sin revisión de abogado** (presupuesto). T-5005 queda solo en los datos del titular (nombre, NIF, domicilio, correo), que la ley exige igualmente. El aviso de borrador de `/legal` ya no pide abogado. Las fotos de la wiki siguen sin enviarse ni descargarse. |

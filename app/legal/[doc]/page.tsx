@@ -27,7 +27,7 @@ export default async function Legal({ params }: { params: Promise<{ doc: string 
       <h1>{d.title}</h1>
       <p className="muted">{d.intro} {t('Última actualización: {date}.', { date: date(`${LEGAL.updated} 00:00:00`) })}</p>
       {!legalReady() && (
-        <p className="flash err" role="note">{t('Borrador: faltan los datos del titular y la revisión de un abogado. No publicar así.')}</p>
+        <p className="flash err" role="note">{t('Borrador: faltan los datos del titular. No publicar así.')}</p>
       )}
       {d.sections.map((s) => (
         <section key={s.h}>

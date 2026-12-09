@@ -2,7 +2,8 @@ import { SITE } from './site';
 import type { Locale } from './i18n/core';
 
 // BORRADOR. Estos textos son una base razonable para una web de compraventa entre particulares sin pagos,
-// pero no sustituyen la revisión de un abogado, y no valen hasta rellenar los datos del titular.
+// y no valen hasta rellenar los datos del titular. No los ha revisado un abogado: Miguel decidió el 2026-12-09
+// salir sin esa revisión por presupuesto (estado/decisiones.md); conviene revisarlos cuando haya ingresos.
 // Todo lo que el titular debe completar está aquí, en LEGAL; lo que falte se muestra como «[PENDIENTE: …]».
 // Los datos del titular no se escriben aquí: llegan de la configuración del servidor (ver .env.example).
 export const LEGAL = {

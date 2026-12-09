@@ -174,7 +174,7 @@ exigen que la web esté ya publicada.
   marcados con «≈». Pendiente antes de publicar: una dirección por idioma (`/en/...`) para que los
   buscadores indexen las dos versiones; revisión del inglés por un nativo; no se traduce lo que escriben
   los usuarios (descripciones, mensajes, comentarios).
-- **Paso 1.12**: hecho, a falta de los datos del titular y de la revisión de un abogado.
+- **Paso 1.12**: hecho, a falta de los datos del titular (sin revisión de abogado: decisión del 2026-12-09).
   - Textos legales en español e inglés (`/legal/aviso-legal`, `terminos`, `privacidad`, `cookies`), escritos
     en `lib/legal.ts`. Los datos del titular se rellenan en `LEGAL`, en ese mismo archivo; mientras falten,
     cada página avisa de que es un borrador. Solo hay cookies técnicas, así que no hace falta aviso de cookies.
@@ -212,7 +212,7 @@ exigen que la web esté ya publicada.
     responde solo lo puede cerrar un moderador tras una denuncia (no hay plazo automático); la base de datos
     y las fotos viven en un único servidor con disco (no vale un alojamiento sin disco persistente) y sin
     copias de seguridad; no usar nunca los datos de ejemplo en producción (cuentas con contraseña conocida);
-    definir `SITE_URL`, `ADMIN_USER_IDS` y el correo; datos del titular y abogado; una dirección por idioma;
+    definir `SITE_URL`, `ADMIN_USER_IDS` y el correo; datos del titular; una dirección por idioma;
     recuperar la contraseña; tipo de vehículo; varias fotos por anuncio.
 - **Ideas tomadas de Hot Wheels Showcase** (1 de diciembre de 2026), hechas las tres primeras:
   - Listas propias (`/listas`, `/lista/N`): se crean desde la ficha con «Guardar en una lista» o desde la
