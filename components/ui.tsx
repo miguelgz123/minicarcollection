@@ -52,7 +52,7 @@ export async function CarCard({ car, children, href, marks, eager }: { car: Card
     <article className="card">
       <Link href={href ?? carUrl(car.id)} className="card-link">
         <div className="card-img">
-          <CarImage src={car.image_url} alt={car.name} color={car.color} eager={eager} />
+          <CarImage src={car.image_url} alt="" color={car.color} eager={eager} />
           <TierBadge tier={car.tier} />
         </div>
         <div className="card-body">
@@ -83,7 +83,7 @@ export async function ShowTile({ item, eager, href }: {
   return (
     <Link href={href ?? `/garaje/${item.gid}`} className="tile">
       <span className="tile-img">
-        <CarImage src={item.image_url} alt={item.name} color={item.color} width={360} eager={eager} />
+        <CarImage src={item.image_url} alt="" color={item.color} width={360} eager={eager} />
         <TierBadge tier={item.tier} />
         {item.qty > 1 && <span className="tile-qty" aria-label={tn(item.qty, '{n} unidad', '{n} unidades')}>×{item.qty}</span>}
         {item.listing_id && <span className="tile-sale">{t('En venta')}</span>}
@@ -108,7 +108,7 @@ export async function ModelCard({ m, href, eager }: {
     <article className="card">
       <Link href={href} className="card-link">
         <div className="card-img">
-          <CarImage src={m.image_url} alt={m.casting} color={m.color} eager={eager} />
+          <CarImage src={m.image_url} alt="" color={m.color} eager={eager} />
           {m.owned > 0 && <span className="badge own">{t('Tienes {n}', { n: m.owned })}</span>}
         </div>
         <div className="card-body">
@@ -136,7 +136,7 @@ export async function PriceChart({ points, height = 220 }: { points: { date: str
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.price).toFixed(1)}`).join(' ');
   const area = `${line} L${x(points.length - 1)},${H - B} L${L},${H - B} Z`;
   const up = ps[ps.length - 1] >= ps[0];
-  const stroke = up ? 'var(--up)' : 'var(--down)';
+  const stroke = up ? 'var(--up-ink)' : 'var(--down-ink)';
   const month = (d: string) => {
     const [yy, mm, dd] = d.split('-').map(Number);
     return new Date(Date.UTC(yy, mm - 1, dd || 1)).toLocaleDateString(tag, { day: dd ? 'numeric' : undefined, month: 'short', year: '2-digit', timeZone: 'UTC' });

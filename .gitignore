@@ -19,3 +19,16 @@ trabajo/_pruebas/
 data/ia/
 trabajo/foto/muestra/
 __pycache__/
+# Copias de seguridad (llevan datos personales) y registro de errores: nunca en git
+data-copias/
+data/registro/
+
+# App móvil: archivos de Firebase y claves de firma (los pone Codemagic desde variables secretas)
+google-services.json
+GoogleService-Info.plist
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+android/app/release/

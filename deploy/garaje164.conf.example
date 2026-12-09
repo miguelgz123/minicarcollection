@@ -1,0 +1,58 @@
+# /etc/garaje164/<instancia>.conf  (produccion.conf o pruebas.conf)
+# Dueño root:garaje, permisos 0640. Lo leen systemd (EnvironmentFile) y los guiones de deploy/.
+# Formato: NOMBRE="valor", una por línea, sin espacios alrededor del "=". Rellena los huecos <...>.
+# No subas nunca este fichero relleno al repositorio.
+
+# --- Imprescindibles ---------------------------------------------------------
+# Puerto local; Caddy reenvía aquí. produccion=3210, pruebas=3211.
+PORT="3210"
+# Base de datos, fotos subidas y registro de errores.
+DATA_DIR="/var/lib/garaje164/produccion"
+# Copias diarias (scripts/backup.mjs). Fuera de DATA_DIR.
+BACKUP_DIR="/var/backups/garaje164/produccion"
+# Cuántas copias locales se guardan (las más viejas se borran).
+BACKUP_KEEP="14"
+# Clave de cifrado de las copias: 20 caracteres o más. Genérala con:  openssl rand -base64 32
+# Guárdala TAMBIÉN fuera del servidor (gestor de contraseñas de Miguel y Nacho): sin ella las copias no se abren.
+BACKUP_KEY="<clave-larga-aleatoria>"
+# Dirección pública, sin barra final. En pruebas: https://pruebas.<dominio>
+SITE_URL="https://<dominio>"
+# Servidor de correo saliente, p. ej. smtps://usuario:contraseña@smtp.proveedor.example:465
+SMTP_URL="<smtp-url>"
+MAIL_FROM="Garaje 1:64 <no-responder@<dominio>>"
+# Ids de usuario con acceso a /admin, separados por comas (se conocen tras crear las cuentas del equipo).
+ADMIN_USER_IDS=""
+# Caddy está delante: confiar en 1 salto para sacar la IP real (límites de intentos).
+TRUSTED_PROXIES="1"
+
+# --- Datos legales (aviso legal y privacidad; sin ellos la web no arranca) ----
+LEGAL_OWNER="<nombre y apellidos o razón social>"
+LEGAL_TAX_ID="<NIF o CIF>"
+LEGAL_ADDRESS="<calle y número, CP, ciudad>"
+LEGAL_EMAIL="<correo de contacto>"
+LEGAL_HOSTING="<proveedor de alojamiento y país>"
+
+# --- Envío de copias a la Storage Box (deploy/enviar-copia.sh) ---------------
+# Usuario de la Storage Box (uXXXXXX). Vacío = la copia se queda solo en el servidor.
+STORAGE_BOX=""
+# Carpeta remota, de un solo nivel (rsync la crea la primera vez). En pruebas: garaje164-pruebas
+STORAGE_BOX_DIR="garaje164-produccion"
+
+# --- Opcionales ----------------------------------------------------------------
+# MAIL_ALERTS_PER_DAY="3"
+# FEATURE_TENDENCIAS="0"
+# Enlaces de afiliado de eBay Partner Network:
+# EBAY_CAMPAIGN_ID=""
+# EBAY_MKRID_ES=""
+# EBAY_MKRID_US=""
+# Escáner de fotos (sin clave, el escáner por foto queda apagado):
+# ANTHROPIC_API_KEY=""
+# FOTO_MODELO=""
+# FOTO_DIA_USUARIO=""
+# FOTO_MES_USUARIO=""
+# FOTO_DIA_WEB=""
+# App móvil (enlaces universales y avisos):
+# APP_ID=""
+# APPLE_TEAM_ID=""
+# ANDROID_CERT_SHA256=""
+# FCM_SERVICE_ACCOUNT="/etc/garaje164/fcm.json"

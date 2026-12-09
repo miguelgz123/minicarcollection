@@ -23,7 +23,7 @@ export default async function MvMapa() {
     ]],
     [t('Escanear'), [
       [t('Escáner'), t('Visor con marco, modos suelto y blíster'), '/m/escanear'],
-      [t('¿Es este? · sin código'), t('5 coches reales de muestra: aún no reconoce la foto'), '/m/escanear/resultado?modo=suelto'],
+      [t('¿Es este? · sin código'), t('5 coches reales de muestra (sin foto ni código)'), '/m/escanear/resultado?modo=suelto'],
       [t('¿Es este? · con código'), t('Búsqueda real por el código del blíster (HRR75)'), '/m/escanear/resultado?modo=blister&codigo=HRR75'],
       [t('Escanear la colección'), t('Escáner en modo serie, con contador'), '/m/escanear?serie=1'],
       [t('Lista de la colección'), t('Lo escaneado y «añadir todo al garaje» (con 3 de ejemplo)'), '/m/escanear/coleccion?demo=1'],
@@ -42,7 +42,7 @@ export default async function MvMapa() {
   return (
     <>
       <MvTop title={t('Mapa de pantallas')} back="/m" sub={t('Prototipo de la app')} />
-      <p className="mv-p">{t('Todas las pantallas del prototipo. Los coches, anuncios y tratos son los de la web; el reconocimiento por foto todavía no existe.')}</p>
+      <p className="mv-p">{t('Todas las pantallas de la app. Los coches, anuncios y tratos son los de la web.')}</p>
       {grupos.map(([g, items]) => (
         <section key={g}>
           <h2 className="mv-map-h">{g}</h2>

@@ -29,7 +29,9 @@ body:is(html:not(.noche) .t-ferrari, .t-aston-martin, .t-mclaren) .card-foot { p
 
 /* ================================================================ FERRARI */
 body.t-ferrari {
-  --bg: #fff; --surface: #fff; --surface-2: #f4f4f4; --stage: #ebebeb; --line: #e3e3e3; --line-2: #bdbdbd; --text: #181818; --muted: #707070;
+  --focus-out: #181818; --focus-in: #fff;
+  --bg: #fff; --surface: #fff; --surface-2: #f4f4f4; --stage: #ebebeb; --line: #e3e3e3; --line-2: #bdbdbd; --text: #181818; --muted: #666;
+  --field-line: #8a8a8a; --up-ink: #1a7343; --down-ink: #b3261e; /* A11: bordes de campo 3:1 y verde/rojo de texto 4,5:1 sobre blanco */
   --brass: #da291c; --brass-2: #181818; --radius: 0px; --panel: #f7f7f7;
   --sans: var(--f-instrument), 'Helvetica Neue', Arial, sans-serif; --display: var(--sans); --mono: var(--sans);
 }
@@ -66,8 +68,9 @@ html.noche body.t-ferrari .card-actions :is(.wish, .quick:not(.has)):hover { bac
 /* modo noche: mismo diseño sobre negro; las fotos y los controles vuelven a los valores oscuros del sitio */
 html.noche:has(body.t-ferrari) { color-scheme: dark; scrollbar-color: #4a4a4a #0f0f0f; }
 html.noche body.t-ferrari {
-  --bg: #0f0f0f; --surface: #0f0f0f; --surface-2: #1d1d1d; --stage: #1f1f1f; --line: #2c2c2c; --line-2: #505050; --text: #f4f4f4; --muted: #a0a0a0;
-  --brass: #f2473a; --brass-2: #f4f4f4; --panel: #191919; --up: #5fc48c; --down: #f0717c;
+  --focus-out: #fff; --focus-in: #0f0f0f;
+  --bg: #0f0f0f; --surface: #0f0f0f; --surface-2: #1d1d1d; --stage: #1f1f1f; --line: #2c2c2c; --line-2: #505050; --text: #f4f4f4; --muted: #a0a0a0; --field-line: #7b7b7b;
+  --brass: #f2473a; --brass-2: #f4f4f4; --panel: #191919; --up: #5fc48c; --down: #f0717c; --up-ink: #5fc48c; --down-ink: #f0717c;
   --accent: var(--text); --accent-2: var(--text); --glow: var(--line-2);
 }
 html.noche body.t-ferrari :is(.card, .tile) { background: transparent; border-color: transparent; }

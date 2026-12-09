@@ -15,6 +15,9 @@
   --brass-2: #d9be88;
   --up: #74c093;
   --down: #e0707c;
+  --up-ink: var(--up); /* verde y rojo para TEXTO: en modo día se oscurecen (skin.css) para llegar a 4,5:1 */
+  --down-ink: var(--down);
+  --field-line: var(--line-2); /* borde de los campos: 3:1 como mínimo contra el fondo */
   --radius: 0px;
   /* Tipografía de respaldo: cada diseño de skin.css redefine estas tres sobre <body>; el de la web
      (body.t-ferrari) usa Instrument Sans, cargada en components/estilos/fonts.ts. */
@@ -64,7 +67,7 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, a:focus-visible {
 .btn:disabled { opacity: .6; cursor: progress; }
 .btn.danger { background: var(--down); color: #111; }
 .btn.danger:hover { background: #f47a8a; }
-.btn.ghost.danger-text { color: var(--down); }
+.btn.ghost.danger-text { color: var(--down-ink); }
 .btn.ghost { background: transparent; color: var(--text); border-color: var(--line); }
 .btn.ghost:hover { background: var(--surface-2); }
 .btn.sm { padding: 6px 13px; font-size: .86rem; }
@@ -82,7 +85,7 @@ label .small { font-size: .78rem; }
 .row.center { justify-content: center; }
 .hero .row { margin: 0 0 22px; }
 select { cursor: pointer; }
-::placeholder { color: #8b949e; opacity: 1; }
+::placeholder { color: var(--muted); opacity: 1; }
 
 /* cifras de perfil, cabecera compacta y cabeceras de sección (la portada vive en estilos/a.css y chrome.css) */
 .stats { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 34px; padding: 0; margin: 0; color: var(--muted); }
@@ -167,8 +170,8 @@ details.panel summary { cursor: pointer; font-weight: 600; }
 .table form { margin: 0; }
 .demo-note { font-size: .82rem; color: var(--muted); border-left: 3px solid var(--accent-2); padding-left: 10px; margin-top: 12px; }
 .flash { padding: 10px 14px; border-radius: var(--radius); font-weight: 600; }
-.flash.ok { background: rgba(53, 194, 122, .14); color: var(--up); }
-.flash.err { background: rgba(240, 86, 106, .14); color: var(--down); }
+.flash.ok { background: rgba(53, 194, 122, .14); color: var(--up-ink); }
+.flash.err { background: rgba(240, 86, 106, .14); color: var(--down-ink); }
 .empty { padding: 28px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius); }
 .empty strong { color: var(--text); }
 .empty p:last-child { margin-bottom: 0; }
@@ -479,7 +482,7 @@ h3.sub { margin: 22px 0 6px; font-size: 1.05rem; }
 .deal.unread .deal-last { color: var(--text); font-weight: 600; }
 .deal-side { display: grid; gap: 4px; justify-items: end; text-align: right; }
 .pill.on, .pill.st-accepted, .pill.st-paid, .pill.st-shipped { border-color: var(--accent); color: var(--accent); }
-.pill.st-received { border-color: var(--up); color: var(--up); }
+.pill.st-received { border-color: var(--up-ink); color: var(--up-ink); }
 .pill.st-cancelled, .pill.st-declined { color: var(--muted); }
 
 .trato { max-width: 860px; margin: 0 auto; display: grid; gap: 16px; }
@@ -578,7 +581,7 @@ label.check { display: inline-flex; align-items: center; gap: 6px; white-space: 
 .legal-doc h2 { font-size: 1.25rem; margin: 26px 0 8px; }
 .legal-doc p { line-height: 1.65; }
 .report-link { color: var(--muted); font-size: .82rem; text-decoration: underline; text-underline-offset: 3px; }
-.report-link:hover { color: var(--down); }
+.report-link:hover { color: var(--down-ink); }
 .auth.wide { max-width: 560px; }
 label.check.terms { align-items: flex-start; white-space: normal; min-height: 0; font-size: .9rem; }
 label.check.terms input { margin-top: 2px; flex: none; }
@@ -634,7 +637,7 @@ main p a:not(.btn):not(.link-arrow):hover { text-decoration-color: var(--text); 
 .skip { border-radius: 0; }
 
 /* formularios y botones */
-input, select, textarea { border-radius: 0; background: transparent; border-color: var(--line-2); transition: border-color .2s; }
+input, select, textarea { border-radius: 0; background: transparent; border-color: var(--field-line); transition: border-color .2s; }
 input:hover, select:hover, textarea:hover { border-color: var(--muted); }
 input:focus, select:focus, textarea:focus { border-color: var(--text); outline: 1px solid var(--text); outline-offset: 0; }
 .btn:focus-visible, a:focus-visible { outline: 1px solid var(--text); outline-offset: 2px; }
@@ -646,7 +649,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--text); outline: 
 .btn.ghost { background: transparent; color: var(--text); border-color: var(--line-2); }
 .btn.ghost:hover { background: transparent; border-color: var(--text); color: var(--text); }
 .btn.danger { background: var(--down); }
-.btn.ghost.danger-text:hover { color: var(--down); border-color: var(--down); }
+.btn.ghost.danger-text:hover { color: var(--down-ink); border-color: var(--down-ink); }
 .btn.sm { padding: 8px 12px; font-size: .66rem; letter-spacing: .1em; }
 .big-btn { padding: 15px 28px; font-size: .82rem; }
 .photo-up label.btn, .photo-field label.btn { font-size: .72rem; }
@@ -782,3 +785,20 @@ input[type='radio'] { accent-color: var(--text); }
   .drop-panel, .filters.fbar .drop-panel { left: 0; right: 0; width: auto; max-width: none; }
   .drop-grid { width: auto; }
 }
+
+/* ---------- A11 · accesibilidad básica (2026-12-09) ----------
+   Foco visible con doble anillo: el exterior (outline) contrasta con la página y el interior (box-shadow) con el propio elemento,
+   así se ve sobre claro, sobre oscuro y sobre el botón rojo. Los colores cambian con el modo (ver skin.css). */
+html { --focus-out: #f1ece2; --focus-in: #0b0a09; }
+html :is(a, button, summary, select, [role='option'], [tabindex]:not([tabindex='-1'])):focus-visible,
+html :is(input, textarea):focus-visible,
+html :is(input, select, textarea):focus {
+  outline: 2px solid var(--focus-out); outline-offset: 2px; box-shadow: 0 0 0 2px var(--focus-in);
+}
+/* campos de teclado sin caja propia (buscador y menú): el anillo va por dentro para que no lo recorte el contenedor */
+html :is(.e-find, .e-menu-search) input:focus { outline-offset: -2px; }
+html .ch-scroll:focus-visible { outline-offset: -4px; box-shadow: none; }
+/* el destino del enlace «Saltar al contenido» recibe el foco por programa: sin anillo */
+main:focus, main:focus-visible { outline: 0; box-shadow: none; }
+/* enlace «Saltar al contenido»: texto y fondo del propio tema (antes #111 sobre fondo oscuro en modo día) */
+.skip { background: var(--text); color: var(--bg); }

@@ -87,16 +87,19 @@ function scope(f: Filters) {
   if (f.decade) { where.push('c.year BETWEEN ? AND ?'); params.push(f.decade, f.decade + 9); }
   const col = own(COLORS, f.colour);
   if (col) {
-    // Palabra completa: «red» no debe casar con «coloured». Se rodea el texto de espacios.
-    where.push(`(${col.words.map(() => `(' ' || lower(c.color) || ' ') LIKE ?`).join(' OR ')})`);
-    params.push(...col.words.map((x) => `% ${x} %`));
+    // Palabra completa («red» no casa con «coloured»), buscada en la columna color del índice de texto: recorrer
+    // las 56.000 fichas con LIKE tardaba unos 200 ms. Las palabras son fijas (COLORS), no vienen del visitante.
+    where.push('c.rid IN (SELECT rowid FROM cars_fts WHERE cars_fts MATCH ?)');
+    params.push(`color : (${col.words.join(' OR ')})`);
   }
   const ctry = own(COUNTRIES, f.country);
   if (ctry) { where.push(`c.country IN (${ctry.names.map(() => '?').join(',')})`); params.push(...ctry.names); }
-  if (f.selling) where.push(`EXISTS (SELECT 1 FROM listings l WHERE l.car_id = c.id AND l.status = 'active')`);
-  if (f.userId && f.mine === 'tengo') { where.push('EXISTS (SELECT 1 FROM garage g WHERE g.car_id = c.id AND g.user_id = ?)'); params.push(f.userId); }
-  if (f.userId && f.mine === 'falta') { where.push('NOT EXISTS (SELECT 1 FROM garage g WHERE g.car_id = c.id AND g.user_id = ?)'); params.push(f.userId); }
-  if (f.userId && f.mine === 'deseo') { where.push('EXISTS (SELECT 1 FROM wishlist wl WHERE wl.car_id = c.id AND wl.user_id = ?)'); params.push(f.userId); }
+  // Estos filtros van por rid (la clave interna) y no con EXISTS por coche: así no hace falta leer cada ficha
+  // para sacar su id, y «en venta» baja de unos 100 ms a menos de 1 ms (medido en trabajo/servidor/).
+  if (f.selling) where.push(`c.rid IN (SELECT c2.rid FROM listings l JOIN cars c2 ON c2.id = l.car_id WHERE l.status = 'active')`);
+  if (f.userId && f.mine === 'tengo') { where.push('c.rid IN (SELECT c2.rid FROM garage g JOIN cars c2 ON c2.id = g.car_id WHERE g.user_id = ?)'); params.push(f.userId); }
+  if (f.userId && f.mine === 'falta') { where.push('c.rid NOT IN (SELECT c2.rid FROM garage g JOIN cars c2 ON c2.id = g.car_id WHERE g.user_id = ?)'); params.push(f.userId); }
+  if (f.userId && f.mine === 'deseo') { where.push('c.rid IN (SELECT c2.rid FROM wishlist wl JOIN cars c2 ON c2.id = wl.car_id WHERE wl.user_id = ?)'); params.push(f.userId); }
   return { from, w: where.length ? `WHERE ${where.join(' AND ')}` : '', params, match };
 }
 

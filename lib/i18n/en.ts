@@ -10,5 +10,6 @@ import { HOME_UI } from './en/home';
 import { ACCOUNT } from './en/account';
 import { ESTILOS_UI } from './en/estilos';
 import { MOVIL } from './en/movil';
+import { ESCANER } from './en/escaner';
 
-export const EN: Record<string, string> = { ...BASE, ...CATALOG, ...GARAGE, ...DEALS, ...LEGAL_UI, ...SOCIAL, ...ESTILOS_UI, ...ACCOUNT, ...HOME_UI, ...MOVIL };
+export const EN: Record<string, string> = { ...BASE, ...CATALOG, ...GARAGE, ...DEALS, ...LEGAL_UI, ...SOCIAL, ...ESTILOS_UI, ...ACCOUNT, ...HOME_UI, ...MOVIL, ...ESCANER };

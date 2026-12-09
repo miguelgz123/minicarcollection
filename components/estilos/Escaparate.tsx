@@ -16,7 +16,7 @@ export function Escaparate({ label, tabs }: { label: string; tabs: { id: string;
   return (
     <>
       <div className="es-tabs" role="tablist" aria-label={label} ref={row}
-        onKeyDown={(e) => { if (e.key === 'ArrowRight') go(on + 1, true); else if (e.key === 'ArrowLeft') go(on - 1, true); }}>
+        onKeyDown={(e) => { if (e.key === 'ArrowRight') go(on + 1, true); else if (e.key === 'ArrowLeft') go(on - 1, true); else if (e.key === 'Home') { e.preventDefault(); go(0, true); } else if (e.key === 'End') { e.preventDefault(); go(tabs.length - 1, true); } }}>
         {tabs.map((x, i) => (
           <button key={x.id} type="button" role="tab" id={`es-t-${x.id}`} aria-controls={`es-p-${x.id}`} aria-selected={i === on} tabIndex={i === on ? 0 : -1} onClick={() => go(i)}>{x.name}</button>
         ))}

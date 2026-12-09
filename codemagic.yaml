@@ -1,0 +1,126 @@
+# Garaje 1:64 · compilación de la app en Codemagic (no hay Mac en el equipo).
+# La app es un envoltorio de Capacitor que abre la web (CAP_SERVER_URL, con https).
+# Nada de esto se ejecuta hasta que Miguel cree la cuenta y conecte el repositorio (trabajo/app/entrega.md).
+#
+# Grupos de variables que hay que crear en Codemagic (Team settings > Environment variables):
+#   garaje_app      CAP_SERVER_URL  (https://<dominio>, sin barra final)
+#                   APP_LINK_HOST   (<dominio>, para los enlaces que abren la app; opcional)
+#   garaje_firebase GOOGLE_SERVICES_JSON_B64      (google-services.json en base64; opcional)
+#                   GOOGLE_SERVICE_INFO_PLIST_B64 (GoogleService-Info.plist en base64; opcional)
+# Integración de App Store Connect con nombre "garaje_asc" (clave de API) y llave de Android "garaje_upload".
+
+definitions:
+  instancia_mac: &mac
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+  instancia_linux: &linux
+    instance_type: linux_x2
+    max_build_duration: 45
+  node: &node
+    node: 24
+  dependencias: &dependencias
+    name: Dependencias de npm
+    # --legacy-peer-deps: three y @google/model-viewer chocan en peerDependencies (viene de antes de la app).
+    script: npm ci --legacy-peer-deps
+
+workflows:
+  ios-pruebas:
+    name: iOS · TestFlight
+    <<: *mac
+    integrations:
+      app_store_connect: garaje_asc
+    environment:
+      <<: *node
+      xcode: latest
+      cocoapods: default
+      groups:
+        - garaje_app
+        - garaje_firebase
+      vars:
+        CAP_ENV: production
+        BUNDLE_ID: com.garaje164.app
+        XCODE_WORKSPACE: ios/App/App.xcworkspace
+        XCODE_SCHEME: App
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.garaje164.app
+    scripts:
+      - *dependencias
+      - name: Firebase (avisos) si hay archivo
+        script: |
+          if [ -n "$GOOGLE_SERVICE_INFO_PLIST_B64" ]; then
+            echo "$GOOGLE_SERVICE_INFO_PLIST_B64" | base64 --decode > ios/App/App/GoogleService-Info.plist
+            # Se añade al proyecto de Xcode como recurso (la gema xcodeproj viene con CocoaPods).
+            ruby -e "
+              require 'xcodeproj'
+              p = Xcodeproj::Project.open('ios/App/App.xcodeproj')
+              t = p.targets.find { |x| x.name == 'App' }
+              g = p.main_group['App']
+              unless g.files.any? { |f| f.path == 'GoogleService-Info.plist' }
+                t.add_resources([g.new_reference('GoogleService-Info.plist')])
+                p.save
+              end"
+          else
+            echo "Sin GoogleService-Info.plist: la app compila sin avisos."
+          fi
+      - name: Enlaces que abren la app (applinks)
+        script: |
+          if [ -n "$APP_LINK_HOST" ]; then
+            /usr/libexec/PlistBuddy -c "Add :com.apple.developer.associated-domains array" ios/App/App/App.entitlements || true
+            /usr/libexec/PlistBuddy -c "Add :com.apple.developer.associated-domains:0 string applinks:$APP_LINK_HOST" ios/App/App/App.entitlements
+          fi
+      - name: Capacitor sync
+        # capacitor.config.ts se niega a compilar con CAP_ENV=production si CAP_SERVER_URL no es https.
+        script: npx cap sync ios
+      - name: Pods
+        script: cd ios/App && pod install --repo-update
+      - name: Firma
+        script: xcode-project use-profiles
+      - name: Número de compilación
+        script: |
+          N=$(($(app-store-connect get-latest-testflight-build-number "$BUNDLE_ID" 2>/dev/null || echo 0) + 1))
+          cd ios/App && agvtool new-version -all $N
+      - name: Compilar ipa
+        script: xcode-project build-ipa --workspace "$XCODE_WORKSPACE" --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        # Solo pruebas internas: no se manda a revisión de Apple sin el OK de Miguel.
+        submit_to_app_store: false
+
+  android-pruebas:
+    name: Android · APK de pruebas y AAB firmado
+    <<: *linux
+    environment:
+      <<: *node
+      java: 21
+      groups:
+        - garaje_app
+        - garaje_firebase
+      vars:
+        CAP_ENV: production
+      android_signing:
+        - garaje_upload   # rellena CM_KEYSTORE_PATH, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, CM_KEY_PASSWORD
+    scripts:
+      - *dependencias
+      - name: Firebase (avisos) si hay archivo
+        script: |
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > android/app/google-services.json
+          else
+            echo "Sin google-services.json: la app compila sin avisos."
+          fi
+      - name: Capacitor sync
+        script: npx cap sync android
+      - name: Compilar
+        script: |
+          chmod +x android/gradlew
+          cd android && ./gradlew assembleDebug bundleRelease
+    artifacts:
+      - android/app/build/outputs/apk/debug/*.apk
+      - android/app/build/outputs/bundle/release/*.aab
+    # Sin publishing: el AAB se sube a mano a Google Play (pruebas internas) cuando Miguel dé el OK.

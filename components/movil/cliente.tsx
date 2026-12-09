@@ -7,6 +7,8 @@ import { quickAdd } from '@/app/actions';
 import { CarImage } from '@/components/CarImage';
 import { useI18n } from '@/components/i18n';
 import { BIENVENIDA_KEY, fotoFile, readFoto, readLista, reduce, saveFoto, saveLista, type Escaneado } from './foto';
+import { isApp, leerTexto } from './nativo';
+import { codesFromText } from '@/lib/codigo.mjs';
 
 const canCam = () => typeof window !== 'undefined' && window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
 const Ico = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
@@ -85,23 +87,65 @@ export function Escaner({ modo: modo0, serie: serie0 }: { modo: 'suelto' | 'blis
     return () => { off = true; stream?.getTracks().forEach((tr) => tr.stop()); };
   }, []);
 
-  const seguir = (foto: string) => {
-    saveFoto(foto);
-    const q = new URLSearchParams({ modo });
-    if (modo === 'blister' && codigo.trim()) q.set('codigo', codigo.trim());
+  const [aviso, setAviso] = useState<{ text: string; login?: boolean } | null>(null);
+  const [app, setApp] = useState(false);
+  useEffect(() => { setApp(isApp()); }, []);
+
+  const ir = (extra: Record<string, string>) => {
+    const q = new URLSearchParams({ modo, ...extra });
     if (serie) q.set('serie', '1');
     router.push(`/m/escanear/resultado?${q}`);
   };
-  const disparar = async () => {
-    if (!video.current || busy) return;
-    setBusy(true); setFlash(true);
-    try { seguir(await reduce(video.current)); } finally { setTimeout(() => setFlash(false), 260); }
+  const errorFoto: Record<string, string> = {
+    sin_clave: t('El reconocimiento por foto aún no está activado en este servidor. Busca el coche a mano.'),
+    login: t('Entra en tu cuenta para reconocer coches por foto.'),
+    tope_dia: t('Has llegado a las fotos de hoy. Mañana podrás seguir; mientras, búscalo a mano.'),
+    tope_mes: t('Has llegado a las fotos de este mes. Mientras, búscalo a mano.'),
+    tope_web: t('Hoy se han reconocido muchas fotos y hemos parado hasta mañana. Búscalo a mano.'),
+    foto: t('No hemos podido leer esa foto. Prueba con otra.'),
+    ocupado: t('El reconocimiento está ocupado. Prueba otra vez en un momento.'),
+    red: t('Sin conexión con el servidor. Prueba otra vez.'),
   };
-  const elegir = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (!f || busy) return;
+  /** Coche suelto: la foto pequeña (1.000 px, sin ubicación) va a nuestro servidor, que pregunta a Claude. */
+  const reconocer = async (src: Blob) => {
+    const small = await (await fetch(await reduce(src, 1000))).blob();
+    const r = await fetch('/escaner/foto', { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: small }).catch(() => null);
+    const j = r ? await r.json().catch(() => null) as { ok?: boolean; ids?: string[]; ve?: string; error?: string } | null : null;
+    if (j?.ok && j.ids?.length) return ir({ ids: j.ids.join(','), ve: j.ve ?? '' });
+    if (j?.ok) return setAviso({ text: t('No hemos encontrado ese coche en el catálogo. Búscalo a mano.') });
+    const code = j?.error ?? (r ? 'api' : 'red');
+    setAviso({ text: errorFoto[code] ?? t('No se ha podido reconocer la foto. Prueba otra vez o búscalo a mano.'), login: code === 'login' });
+  };
+  /** Blíster: el código se lee en el propio teléfono; la foto no sale de él. */
+  const leerCodigo = async (src: Blob) => {
+    const codes = codesFromText(await leerTexto(await reduce(src, 2000))) as string[];
+    if (codes.length) return ir({ codigo: codes.join(',') });
+    setAviso({ text: t('No hemos podido leer el código. Acerca la cámara a la parte de atrás del cartón, con luz, o escríbelo. En las cajas Silver Series vale el código de atrás, no el de delante.') });
+  };
+  const seguir = async (src: Blob) => {
+    setAviso(null);
+    saveFoto(await reduce(src));
+    const typed = codigo.trim();
+    if (modo === 'blister' && typed) return ir({ codigo: typed });
+    if (modo === 'blister' && app) return leerCodigo(src);
+    if (modo === 'suelto') return reconocer(src);
+    ir({});
+  };
+  const procesar = async (get: () => Promise<Blob>) => {
+    if (busy) return;
     setBusy(true);
-    try { seguir(await reduce(f)); } catch { setBusy(false); }
+    try { await seguir(await get()); } catch { setAviso({ text: t('No se ha podido reconocer la foto. Prueba otra vez o búscalo a mano.') }); } finally { setBusy(false); }
+  };
+  const disparar = () => {
+    if (!video.current) return;
+    setFlash(true); setTimeout(() => setFlash(false), 260);
+    const v = video.current;
+    void procesar(async () => (await fetch(await reduce(v, 2000))).blob());
+  };
+  const elegir = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (f) void procesar(async () => f);
   };
   const hint = modo === 'blister'
     ? t('Encaja el blíster entero dentro del marco.')
@@ -136,9 +180,19 @@ export function Escaner({ modo: modo0, serie: serie0 }: { modo: 'suelto' | 'blis
             <input id="mv-codigo" value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder={t('p. ej. HRR75')} maxLength={12} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
           </div>
         )}
-        <p className="mv-demo" role="note"><b>Demo</b><span>{modo === 'blister'
-          ? t('La app leerá el código con la cámara; en esta demo, escríbelo. Sin código se muestran coches del catálogo de ejemplo.')
-          : t('Aún no reconoce la foto: después te enseñará coches reales del catálogo como ejemplo.')}</span></p>
+        {aviso ? (
+          <p className="mv-demo" role="alert"><span>{aviso.text}{' '}
+            {aviso.login
+              ? <Link href={`/login?next=${encodeURIComponent('/m/escanear?modo=suelto')}`}>{t('Entrar')}</Link>
+              : <Link href={`/m/escanear/resultado?modo=${modo}`}>{t('Buscar a mano')}</Link>}
+          </span></p>
+        ) : busy ? (
+          <p className="mv-demo" role="status"><span>{modo === 'blister' ? t('Leyendo el código…') : t('Buscando tu coche…')}</span></p>
+        ) : (
+          <p className="mv-demo" role="note"><span>{modo === 'blister'
+            ? (app ? t('Enfoca la parte de atrás del cartón: el código se lee en tu teléfono y la foto no sale de él.') : t('Fuera de la app, escribe el código del cartón.'))
+            : t('Mandamos la foto, sin ubicación y reducida, para reconocer el coche. No se guarda.')}</span></p>
+        )}
         <div className="mv-scan-row">
           <label className="mv-round" aria-label={t('Elegir una foto de la galería')}>
             <Ico d={GALLERY} />

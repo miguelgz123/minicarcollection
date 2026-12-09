@@ -20,7 +20,8 @@ export async function ShopCard({ c, wished, foot, href, photo, big, eager, exact
     <article className={`sp${big ? ' big' : ''}`} style={{ '--i': i } as CSSProperties}>
       <Link href={href ?? carUrl(c.id)}>
         <span className="sp-img">
-          {photo ? <img src={photo} alt={c.name} loading="lazy" /> : <CarImage src={c.image_url} alt={c.name} color={c.color} width={big ? 900 : 420} eager={eager} />}
+          {/* A11: el nombre ya está en el texto del enlace; la imagen es decorativa (alt vacío) para no leerlo dos veces */}
+          {photo ? <img src={photo} alt="" loading="lazy" /> : <CarImage src={c.image_url} alt="" color={c.color} width={big ? 900 : 420} eager={eager} />}
           <TierBadge tier={c.tier} />
         </span>
         <strong>{c.name}</strong>

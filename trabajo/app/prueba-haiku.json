@@ -1,0 +1,117 @@
+[
+  {
+    "foto": "IMG_9242.jpg",
+    "lado": "750x1000",
+    "bytes_antes": 108363,
+    "bytes_limpia": 106045,
+    "segundos": 1.752,
+    "visto": {
+      "toy_number": "",
+      "names": [
+        "Porsche 911 GT3 RS",
+        "Porsche 911 GT3"
+      ],
+      "color": "Pink",
+      "wheels": "Black with gold rims",
+      "text": [
+        "Hot Wheels",
+        "PORSCHE 911 GT3 RS",
+        "3+",
+        "220/250",
+        "8/10",
+        "THEN NOW",
+        "THEN AND NOW",
+        "27",
+        "PORSCHE",
+        "MATTEL"
+      ]
+    },
+    "ids": [
+      "porsche-911-gt3-rs-2016-2025-jbb35-pink",
+      "porsche-911-gt3-2027-x6999-pink",
+      "porsche-911-gt3-2025-hym96-jet-black",
+      "porsche-911-gt3-rs-2016-2018-fjx93-white",
+      "porsche-911-gt3-rs-2011-2023-hrx26-spectraflame-burnt-orange"
+    ],
+    "usage": {
+      "input": 1779,
+      "output": 231
+    }
+  },
+  {
+    "foto": "IMG_9243.jpg",
+    "lado": "750x1000",
+    "bytes_antes": 144020,
+    "bytes_limpia": 141702,
+    "segundos": 2.33,
+    "visto": {
+      "toy_number": "JBB35",
+      "names": [
+        "Porsche 911 GT3 RS",
+        "Porsche 911 Turbo",
+        "Porsche 718 Cayman GT4"
+      ],
+      "color": "cannot determine (car is not visible; on",
+      "wheels": "not visible",
+      "text": [
+        "JBB35-N521",
+        "G1",
+        "21A",
+        "THEN AND NOW-2025",
+        "220/250",
+        "Porsche",
+        "Hot Wheels",
+        "Segurança",
+        "INMETRO",
+        "OCP 0061",
+        "REGISTRO 004644/2021",
+        "DONNEZ OU RECYCLEZ"
+      ]
+    },
+    "ids": [
+      "porsche-911-gt3-rs-2016-2025-jbb35-pink"
+    ],
+    "usage": {
+      "input": 1779,
+      "output": 369
+    }
+  },
+  {
+    "foto": "IMG_9245.jpg",
+    "lado": "750x1000",
+    "bytes_antes": 131716,
+    "bytes_limpia": 129408,
+    "segundos": 1.74,
+    "visto": {
+      "toy_number": "JDY67",
+      "names": [
+        "Porsche Panamera Turbo S E-Hybrid Sport Turismo"
+      ],
+      "color": "Metallic blue",
+      "wheels": "Silver/chrome with black inserts",
+      "text": [
+        "Hot Wheels",
+        "Silver Series",
+        "Hybrid Speed",
+        "4/5",
+        "PORSCHE PANAMERA TURBO S E-HYBRID SPORT TURISMO",
+        "3+",
+        "MATTEL",
+        "JDY67",
+        "PORSCHE",
+        "E-Hybrid"
+      ]
+    },
+    "ids": [
+      "porsche-panamera-turbo-s-e-hybrid-sport-turismo-2025-jcb79-metalflake-blue",
+      "porsche-panamera-turbo-s-e-hybrid-sport-turismo-2020-ghf19-metalflake-blue",
+      "porsche-panamera-2014-bdc82-blue",
+      "porsche-taycan-turbo-s-2026-jjl01-metalflake-gentian-blue",
+      "porsche-panamera-2016-x6999-metallic-grey"
+    ],
+    "usage": {
+      "input": 1779,
+      "output": 269
+    }
+  }
+]

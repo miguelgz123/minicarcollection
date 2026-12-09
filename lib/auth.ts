@@ -8,6 +8,8 @@ import { tokenHash } from './dbcore.mjs';
 export type User = { id: number; username: string; location: string | null; public: number };
 const COOKIE = 'g164_sid';
 const DEVICE = 'disp';
+/** Token de avisos de este teléfono (lo pone /avisos/movil); solo para darlo de baja al salir. */
+export const PUSH_COOKIE = 'g164_push';
 
 /** Tope de longitud: una contraseña enorme haría trabajar de más al servidor. */
 export const MAX_PASS = 200;
@@ -60,6 +62,10 @@ export async function startSession(userId: number) {
 export async function endSession() {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
+  // Al salir, este teléfono deja de recibir los avisos de la cuenta: la ruta /avisos/movil guarda su token en esta cookie.
+  const push = jar.get(PUSH_COOKIE)?.value;
+  if (token && push) run('DELETE FROM push_devices WHERE token = ? AND user_id = (SELECT user_id FROM sessions WHERE token = ?)', push, tokenHash(token));
   if (token) run('DELETE FROM sessions WHERE token = ?', tokenHash(token));
   jar.delete(COOKIE);
+  jar.delete(PUSH_COOKIE);
 }

@@ -96,7 +96,13 @@ export function Desplegable({ label, children, className = '' }: { label: React.
     const close = (e: Event) => {
       const d = ref.current;
       if (!d?.open) return;
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !d.contains(e.target as Node)) d.open = false;
+      if (e instanceof KeyboardEvent) {
+        // A11: Esc cierra el desplegable y devuelve el foco al botón que lo abrió.
+        if (e.key !== 'Escape') return;
+        const dentro = d.contains(document.activeElement);
+        d.open = false;
+        if (dentro) d.querySelector('summary')?.focus();
+      } else if (!d.contains(e.target as Node)) d.open = false;
     };
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', close);

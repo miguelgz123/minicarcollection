@@ -1,0 +1,14 @@
+# Garaje 1:64: copia cada noche a las 03:30 (hora del servidor), con hasta 10 minutos de margen.
+# Persistent: si el servidor estaba apagado a esa hora, la copia se hace al arrancar.
+#   systemctl enable --now garaje164-copia@produccion.timer
+#   systemctl list-timers 'garaje164*'
+[Unit]
+Description=Garaje 1:64: copia diaria (%i)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

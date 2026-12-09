@@ -10,7 +10,7 @@ export default async function MvBienvenida() {
     <section className="mv-welcome">
       <h1>{t('Tu colección,')} <em>{t('a golpe de foto')}</em></h1>
       <p>{t('Garaje 1:64 reconoce tus Hot Wheels con la cámara para que no tengas que buscarlos uno a uno.')}</p>
-      <MvDemo>{t('Prototipo: el reconocimiento por foto aún no existe. Los coches y precios que ves son los reales de la web.')}</MvDemo>
+      <MvDemo>{t('Versión de pruebas: el escáner ya lee el código del cartón y reconoce coches sueltos por foto. Los coches y precios que ves son los reales de la web.')}</MvDemo>
       <ol className="mv-steps">
         <li><i>1</i><div><b>{t('Escanea')}</b><span>{t('Un coche suelto o en su blíster, o la colección entera seguida.')}</span></div></li>
         <li><i>2</i><div><b>{t('Confirma')}</b><span>{t('Te enseñamos los más parecidos y eliges el tuyo.')}</span></div></li>

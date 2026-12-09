@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import { db, get, run } from './db';
-import { isTrial, problems } from './config.mjs';
+import { isTrial, problems, warnings } from './config.mjs';
 import { sweepDeals } from './dealcore.mjs';
+import { logError } from './errlog.mjs';
 import { mailDealClosed } from './notify';
 import { dataPath } from './paths.mjs';
 import { cleanThrottle } from './safe';
@@ -19,8 +20,10 @@ export function startServer() {
   });
   if (bad.length) {
     console.error(`[arranque] La web no se abre hasta resolver esto:\n${bad.map((b) => `  - ${b}`).join('\n')}`);
+    logError('arranque', `configuración incompleta: ${bad.map((b) => b.split(':')[0]).join(', ')}`);
     process.exit(1);
   }
+  for (const w of warnings(process.env)) console.warn(`[arranque] Aviso: ${w}`);
   if (!process.env.ADMIN_USER_IDS) console.warn('[arranque] Sin ADMIN_USER_IDS no hay moderadores: regístrate y pon tu número de usuario.');
   setTimeout(housekeeping, 60_000).unref();
   setInterval(housekeeping, 3_600_000).unref();
@@ -40,6 +43,6 @@ async function housekeeping() {
     run(`DELETE FROM reports WHERE status != 'open' AND resolved_at < datetime('now', '-3 years')`);
     cleanThrottle();
   } catch (e) {
-    console.error('[plazos] fallo en el repaso:', (e as Error).message);
+    logError('plazos', e);
   }
 }

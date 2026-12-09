@@ -1,0 +1,44 @@
+# Garaje 1:64: la web. Una instancia por copia: garaje164@produccion (puerto 3210) y garaje164@pruebas (3211).
+# Se instala en /etc/systemd/system/ (lo hace deploy/instalar.sh). Guía: docs/publicar.md.
+#   systemctl enable --now garaje164@produccion
+#   journalctl -u garaje164@produccion -f
+[Unit]
+Description=Garaje 1:64 (%i)
+After=network-online.target
+Wants=network-online.target
+# Si se cae más de 5 veces en 2 minutos, systemd deja de reintentar (se ve en systemctl status).
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=garaje
+Group=garaje
+WorkingDirectory=/srv/garaje164/%i
+# Configuración: PORT, DATA_DIR, BACKUP_DIR, BACKUP_KEY, SITE_URL, correo y textos legales (deploy/garaje164.conf.example).
+EnvironmentFile=/etc/garaje164/%i.conf
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p ${PORT}
+# Si se cae, vuelve a arrancar a los 5 s. Si cae más de 5 veces en 2 minutos, para (algo va mal de verdad: mirar el diario).
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+
+# Endurecimiento: el programa solo puede escribir en sus datos, sus copias y .next (caché de imágenes y páginas de Next).
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+# AF_NETLINK: Node lo usa para listar las interfaces de red al arrancar. No poner MemoryDenyWriteExecute: rompe el JIT de V8.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+UMask=0077
+ReadWritePaths=/var/lib/garaje164/%i /var/backups/garaje164/%i -/srv/garaje164/%i/.next
+
+[Install]
+WantedBy=multi-user.target

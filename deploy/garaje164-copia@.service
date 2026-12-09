@@ -1,0 +1,31 @@
+# Garaje 1:64: copia diaria cifrada y envío a la Storage Box. La lanza garaje164-copia@.timer.
+#   systemctl start garaje164-copia@produccion      (a mano, para probar)
+#   journalctl -u garaje164-copia@produccion
+[Unit]
+Description=Garaje 1:64: copia cifrada y envío fuera (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=garaje
+Group=garaje
+WorkingDirectory=/srv/garaje164/%i
+EnvironmentFile=/etc/garaje164/%i.conf
+# Primero la copia (cifrada con BACKUP_KEY, comprobada y rotada) y, si sale bien, el envío.
+ExecStart=/usr/bin/node scripts/backup.mjs
+ExecStart=/bin/bash /srv/garaje164/%i/deploy/enviar-copia.sh %i
+Nice=10
+IOSchedulingClass=idle
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+UMask=0077
+ReadWritePaths=/var/lib/garaje164/%i /var/backups/garaje164/%i

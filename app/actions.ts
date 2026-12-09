@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { baseUrl, mailKey, notifyDeal, notifyWish, startEmail, validEmail } from '@/lib/notify';
+import { pushDeal } from '@/lib/push';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { CUR_COOKIE, LANG_COOKIE, isCurrency, isLocale, prefs } from '@/lib/i18n';
@@ -352,6 +353,7 @@ export async function startDeal(fd: FormData) {
   touch(dealId, user.id, user.id);
   const base = await baseUrl();
   after(() => notifyDeal(dealId, user.id, base));
+  after(() => pushDeal(dealId, user.id));
   redirect(`/tratos/${dealId}`);
 }
 
@@ -367,6 +369,7 @@ export async function sendMessage(fd: FormData) {
   touch(d.id, user.id, d.buyer_id);
   const base = await baseUrl();
   after(() => notifyDeal(d.id, user.id, base));
+  after(() => pushDeal(d.id, user.id));
   revalidatePath(`/tratos/${d.id}`);
   redirect(`/tratos/${d.id}`);
 }
@@ -422,6 +425,7 @@ export async function dealStep(fd: FormData) {
   if (applied) {
     const base = await baseUrl();
     after(() => notifyDeal(dealId, user.id, base));
+    after(() => pushDeal(dealId, user.id));
   }
   revalidatePath('/mercado');
   redirect(`/tratos/${dealId}`);

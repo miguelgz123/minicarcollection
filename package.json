@@ -17,8 +17,15 @@
     "3d:redo": "tools\\\\3d\\\\.venv\\\\Scripts\\\\python tools/3d/worker.py --redo"
   },
   "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/ios": "^9.1.1",
+    "@capacitor/push-notifications": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
     "@google/model-viewer": "^4.4.0",
     "@mkkellogg/gaussian-splats-3d": "^0.4.7",
+    "@pantrist/capacitor-plugin-ml-kit-text-recognition": "^9.0.0",
     "@types/nodemailer": "^8.0.2",
     "next": "^16.4.6",
     "nodemailer": "^10.6.2",
@@ -28,6 +35,8 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.1.1",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

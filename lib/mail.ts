@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { logError } from './errlog.mjs';
 import { dataPath } from './paths.mjs';
 import { SITE } from './site';
 
@@ -23,7 +24,8 @@ export async function sendMail(m: { to: string; subject: string; text: string })
     return true;
   } catch (e) {
     // Un aviso que no sale no debe romper la acción del usuario.
-    console.error('[mail] no se pudo enviar:', (e as Error).message);
+    // El mensaje del servidor de correo puede traer la dirección: logError la quita.
+    logError('mail', e);
     return false;
   }
 }

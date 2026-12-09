@@ -31,7 +31,7 @@
 .fe-news-sl { max-width: 1320px; margin: 0 auto; padding: 0 110px 70px; }
 .fe-new { width: 100%; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 40px; text-align: left; }
 .fe-new-txt { display: flex; flex-direction: column; gap: 12px; padding-left: 8%; }
-.fe-new-txt span { font-size: 12px; font-weight: 500; color: #8f8f8f; }
+.fe-new-txt span { font-size: 12px; font-weight: 500; color: var(--muted, #666); }
 .fe-new-txt h3 { font-size: clamp(1.79rem, 3.07vw, 2.69rem); font-family: var(--display); font-weight: 500; line-height: 1.12; color: var(--text, #181818); }
 .fe-new-txt em { font-size: 13px; color: var(--muted, #666); }
 .fe-new-img { position: relative; aspect-ratio: 4 / 3; background: var(--stage, #ebebeb); }

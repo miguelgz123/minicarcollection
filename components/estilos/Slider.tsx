@@ -1,12 +1,14 @@
 'use client';
 
 import { Children, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useI18n } from '@/components/i18n';
 
 /**
  * Carrusel de desplazamiento nativo (scroll-snap) con flechas, contador, barra y puntos.
  * Cada ejemplo decide con su CSS qué partes enseña y dónde.
  */
 export function Slider({ children, className = '', prev = '←', next = '→', label, labels }: { children: ReactNode; className?: string; prev?: ReactNode; next?: ReactNode; label: string; labels?: string[] }) {
+  const { t } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const n = Children.count(children);
   const [i, setI] = useState(0);
@@ -28,8 +30,8 @@ export function Slider({ children, className = '', prev = '←', next = '→', l
   return (
     <div className={`sl ${className}`} style={{ '--i': i, '--n': n } as CSSProperties} role="group" aria-roledescription="carousel" aria-label={label}>
       <div className="sl-track" ref={ref} onScroll={sync}>{children}</div>
-      <button type="button" className="sl-prev" onClick={() => go(i - 1)} disabled={i === 0} aria-label="Anterior">{prev}</button>
-      <button type="button" className="sl-next" onClick={() => go(i + 1)} disabled={i >= n - 1} aria-label="Siguiente">{next}</button>
+      <button type="button" className="sl-prev" onClick={() => go(i - 1)} disabled={i === 0} aria-label={t('Anterior')}>{prev}</button>
+      <button type="button" className="sl-next" onClick={() => go(i + 1)} disabled={i >= n - 1} aria-label={t('Siguiente')}>{next}</button>
       <span className="sl-count" aria-hidden="true">{i + 1}/{n}</span>
       <span className="sl-bar" aria-hidden="true"><i /></span>
       <span className="sl-dots">

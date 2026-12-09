@@ -20,6 +20,8 @@ export function Buscador({ className, children }: { className?: string; children
   const [res, setRes] = useState<{ q: string; total: number; models: Hit[] } | null>(null);
   const [sel, setSel] = useState(-1);
   const input = useRef<HTMLInputElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLElement | null>(null);
   const path = usePathname();
   const router = useRouter();
 
@@ -37,10 +39,27 @@ export function Buscador({ className, children }: { className?: string; children
     return () => document.removeEventListener('keydown', key);
   }, []);
   useEffect(() => {
-    if (!open) { setQ(''); return; }
+    if (!open) {
+      setQ('');
+      // A11: al cerrar, el foco vuelve a donde estaba (el botón de buscar u otro elemento si se abrió con «/»).
+      const b = back.current; back.current = null;
+      if (b && b.isConnected && (!document.activeElement || document.activeElement === document.body || panel.current?.contains(document.activeElement))) b.focus();
+      return;
+    }
+    back.current = document.activeElement instanceof HTMLElement && !panel.current?.contains(document.activeElement) ? document.activeElement : null;
     // El panel aparece con una transición: hasta que no es visible no admite el foco.
     const id = setTimeout(() => { input.current?.focus(); input.current?.select(); }, 60);
-    return () => clearTimeout(id);
+    // A11: Tab y Mayús+Tab no salen del buscador mientras está abierto.
+    const trap = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !panel.current) return;
+      const els = [...panel.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled])')].filter((el) => el.offsetParent !== null);
+      if (!els.length) return;
+      const first = els[0], last = els[els.length - 1], cur = document.activeElement;
+      if (e.shiftKey && (cur === first || !panel.current.contains(cur))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (cur === last || !panel.current.contains(cur))) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', trap);
+    return () => { clearTimeout(id); document.removeEventListener('keydown', trap); };
   }, [open]);
   // Sugerencias con una pequeña espera para no pedir en cada tecla.
   useEffect(() => {
@@ -74,14 +93,14 @@ export function Buscador({ className, children }: { className?: string; children
     <>
       <button type="button" className={className} aria-expanded={open} aria-haspopup="dialog" aria-label={t('Buscar')} onClick={() => setOpen(true)}>{children}</button>
       {ready && createPortal(
-        <div className={`estilo e-find${open ? ' open' : ''}`} role="dialog" aria-modal="true" aria-label={t('Buscar en el catálogo')} inert={!open}
+        <div ref={panel} className={`estilo e-find${open ? ' open' : ''}`} role="dialog" aria-modal="true" aria-label={t('Buscar en el catálogo')} inert={!open}
           onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
           <div className="e-find-box">
             <form onSubmit={submit} role="search">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
               <input ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} autoComplete="off" spellCheck={false}
                 placeholder={t('Busca un modelo: Skyline, 911, Bone Shaker…')} aria-label={t('Buscar en el catálogo')}
-                aria-controls="e-find-list" aria-activedescendant={sel >= 0 ? `e-find-${sel}` : undefined} />
+                role="combobox" aria-autocomplete="list" aria-expanded={hits.length > 0} aria-controls="e-find-list" aria-activedescendant={sel >= 0 ? `e-find-${sel}` : undefined} />
               <button type="button" className="e-find-x" onClick={() => setOpen(false)}>{t('Cerrar')}</button>
             </form>
             <div id="e-find-list" role="listbox" aria-label={t('Sugerencias')}>

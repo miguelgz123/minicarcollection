@@ -44,7 +44,7 @@ export default async function MvInicio() {
         <Link href="/m/escanear?serie=1"><b>{t('Toda la colección')}</b><small>{t('Uno detrás de otro')}</small></Link>
         <Link href="/m/vender"><b>{t('Vender')}</b><small>{t('Desde la foto')}</small></Link>
       </div>
-      <MvDemo>{t('Prototipo: el reconocimiento por foto aún no existe. Los coches y precios que ves son los reales de la web.')}</MvDemo>
+      <MvDemo>{t('Versión de pruebas: el escáner ya lee el código del cartón y reconoce coches sueltos por foto. Los coches y precios que ves son los reales de la web.')}</MvDemo>
 
       {user && (
         <section className="mv-sec">

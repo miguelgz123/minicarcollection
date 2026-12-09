@@ -154,6 +154,8 @@ export async function deleteAccount(fd: FormData) {
     run('DELETE FROM sessions WHERE user_id = ?', user.id);
     run('DELETE FROM resets WHERE user_id = ?', user.id);
     run('DELETE FROM devices WHERE user_id = ?', user.id);
+    // Teléfonos de los avisos (push_devices). scan_usage solo guarda contadores por «u:<id>», sin foto ni dato personal: no se toca.
+    run('DELETE FROM push_devices WHERE user_id = ?', user.id);
     run('DELETE FROM blocks WHERE user_id = ? OR blocked_id = ?', user.id, user.id);
     run('UPDATE reports SET contact = NULL WHERE reporter_id = ?', user.id);
     run(`UPDATE users SET username = ?, pass_hash = 'x', location = NULL, bio = NULL, public = 0, email = NULL, email_pending = NULL, email_token = NULL, unsub_token = NULL, deleted_at = datetime('now') WHERE id = ?`, gone, user.id);
