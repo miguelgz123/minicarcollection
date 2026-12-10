@@ -78,6 +78,7 @@ export function ThemeHeader({ slug, c }: { slug: Tema; c: Chrome }) {
           </nav>
           <span className="fe-tools">
             <Buscador className="fe-field"><Search /><span>{t('Busca un coche, una serie o un número')}</span><kbd>/</kbd></Buscador>
+            <Link href="/garaje" className="fe-garage">{t('Garaje')}</Link>
             <Link href="/vender" className="fe-sell">{t('Vender')}</Link>
             {/* En el móvil el menú del usuario está en la barra inferior (TabBar); aquí se oculta por CSS. */}
             <UserMenu className="fe-user" user={c.user?.username ?? null} unread={c.unread} modo={c.modo} />

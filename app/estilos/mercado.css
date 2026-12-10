@@ -16,6 +16,8 @@ body.t-ferrari .fe-tools { flex: 1; min-width: 0; margin: 0; gap: 18px; justify-
 .fe-top .fe-field kbd { border: 1px solid #cfcfcf; padding: 1px 7px; font: 500 12px var(--sans); color: #6b6b6b; }
 .fe-top .fe-sell { flex: none; height: 46px; display: inline-flex; align-items: center; padding: 0 20px; background: #da291c; color: #fff; font-size: 14px; font-weight: 500; transition: background .2s, color .2s; }
 .fe-top .fe-sell:hover { background: #fff; color: #181818; }
+.fe-top .fe-garage { flex: none; height: 46px; display: inline-flex; align-items: center; padding: 0 20px; border: 1px solid rgba(255,255,255,.45); color: #fff; font-size: 14px; font-weight: 500; transition: background .2s, color .2s; }
+.fe-top .fe-garage:hover { background: #fff; color: #181818; }
 .fe-top .fe-acct { font-size: 14px; white-space: nowrap; max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1240px) { body.t-ferrari .fe-top { gap: 22px; padding: 0 20px; } body.t-ferrari .fe-top nav { gap: 18px; } .fe-logo span.fe-word { display: none; } }
 @media (max-width: 1000px) { .fe-top .fe-field kbd, .fe-top .fe-acct { display: none; } }
@@ -23,7 +25,7 @@ body.t-ferrari .fe-tools { flex: 1; min-width: 0; margin: 0; gap: 18px; justify-
   body.t-ferrari { --head: 64px; }
   body.t-ferrari .fe-top { gap: 14px; padding: 0 14px; }
   body.t-ferrari .fe-tools { gap: 14px; }
-  .fe-top .fe-sell, .fe-top .fe-tools > .modo { display: none; }
+  .fe-top .fe-sell, .fe-top .fe-garage, .fe-top .fe-tools > .modo { display: none; }
   .fe-top .fe-field { height: 44px; max-width: none; }
   .fe-top .fe-burger { font-size: 26px; }
 }

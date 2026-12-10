@@ -43,7 +43,8 @@ export function UserMenu({ user, unread, modo, tab, className }: { user: string 
   const badge = unread > 0 ? (unread > 9 ? '9+' : String(unread)) : '';
   const label = user ? t('Menú de {name}', { name: `@${user}` }) : t('Entrar o crear cuenta');
   const on = tab && MINE.some((p) => path === p || path.startsWith(p + '/') || (user && path === `/u/${encodeURIComponent(user)}`));
-  const links = user ? userLinks(t, user) : guestLinks(t);
+  // En escritorio el garaje es un botón de la cabecera, junto a «Vender»; en la barra del móvil sigue en este menú.
+  const links = user ? userLinks(t, user).filter(([h]) => tab || h !== '/garaje') : guestLinks(t);
   return (
     <div ref={box} className={`um${tab ? ' um-tab' : ''}${open ? ' open' : ''}${className ? ` ${className}` : ''}`}
       onBlur={(e) => { if (e.relatedTarget && !box.current?.contains(e.relatedTarget as Node)) setOpen(false); }}>
