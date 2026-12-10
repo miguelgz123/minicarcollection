@@ -170,6 +170,7 @@ Precios sin IVA salvo que se diga otra cosa. Las fuentes, con su fecha, están e
   - Si falta `SITE_URL` (con https), `SMTP_URL`, `MAIL_FROM`, `DATA_DIR` o los cinco datos legales `LEGAL_*`, la web no arranca y dice qué falta.
   - Tampoco arranca si el catálogo está vacío o si la base tiene las cuentas de ejemplo.
   - Opcionales: `ADMIN_USER_IDS`, `MAIL_ALERTS_PER_DAY`, `TRUSTED_PROXIES`, `BACKUP_DIR`, `FEATURE_3D` y `EBAY_CAMPAIGN_ID`.
+  - Precios de eBay (opcionales, `lib/precios-core.mjs`): `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`, `PRECIOS_EBAY_AGREGADOS` (apagado por defecto; solo `1` con permiso escrito de eBay), `PRECIOS_EBAY_TOPE_DIA` (500 por defecto, máximo 4500) y `PRECIOS_EBAY_MERCADO` (`EBAY_ES` por defecto). Ver `trabajo/precios/entrega.md`.
 - **Tres entornos:** local (carpeta `data/` y correos en `outbox/`), pruebas (el mismo servidor con otro `DATA_DIR`) y producción.
 - **Por hacer (B2):** añadir las claves nuevas a la misma lista: Claude, los topes de fotos, Firebase y Stripe. La web no arrancará con una clave de Stripe real mientras no haya titular.
 - **Si falla:** la web no se abre con una configuración incompleta y el registro dice qué falta. Es mejor eso que abrir a medias.

@@ -24,6 +24,10 @@ const nextConfig = {
   poweredByHeader: false,
   // La web no usa el conversor de imágenes de Next: cerrado para que nadie lo haga trabajar.
   images: { localPatterns: [], remotePatterns: [] },
+  // El catálogo se llama ahora «Descubrir». Los enlaces viejos siguen funcionando y conservan la búsqueda (?q=…).
+  async redirects() {
+    return [{ source: '/catalogo', destination: '/descubrir', permanent: true }];
+  },
   // Cabeceras de seguridad para todas las respuestas.
   async headers() {
     return [{

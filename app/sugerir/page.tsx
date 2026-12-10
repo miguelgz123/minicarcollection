@@ -5,6 +5,7 @@ import { requireUser } from '@/lib/auth';
 import { carUrl } from '@/lib/format';
 import { i18n } from '@/lib/i18n';
 import { getCar } from '@/lib/queries';
+import { MARCAS_JUGUETE, marcaPorSlug } from '@/lib/marcas.mjs';
 import { flat } from '@/lib/safe';
 import { SUGGEST_KINDS } from '@/lib/social';
 import { suggest } from '@/app/social-actions';
@@ -18,7 +19,7 @@ export default async function Sugerir({ searchParams }: { searchParams: Promise<
   const sp = flat(await searchParams);
   const car = sp.coche ? getCar(sp.coche) : undefined;
   const { t } = await i18n();
-  const back = car ? carUrl(car.id) : '/catalogo';
+  const back = car ? carUrl(car.id) : '/descubrir';
   if (sp.ok) {
     return (
       <div className="auth panel">
@@ -48,8 +49,17 @@ export default async function Sugerir({ searchParams }: { searchParams: Promise<
             {SUGGEST_KINDS.filter((k, i) => car || i === 1 || i === 4).map((k) => <option key={k} value={k}>{t(k)}</option>)}
           </select>
         </label>
+        {!car && (
+          <label>{t('Fabricante')}
+            <select name="marca" defaultValue={marcaPorSlug(sp.marca)?.name ?? ''}>
+              <option value="">{t('No lo sé o no está en la lista')}</option>
+              {MARCAS_JUGUETE.map((m) => <option key={m.slug} value={m.name}>{m.name}</option>)}
+            </select>
+            <span className="small">{t('Si ya lo tienes, puedes')} <Link href={`/garaje/nuevo${marcaPorSlug(sp.marca) ? `?marca=${marcaPorSlug(sp.marca)!.slug}` : ''}`}>{t('añadirlo a mano a tu garaje')}</Link> {t('y su ficha entra en el catálogo al momento.')}</span>
+          </label>
+        )}
         <label>{t('Detalles')}
-          <textarea name="details" rows={5} required minLength={10} maxLength={1500} placeholder={t('Nombre, año, serie, color, número de Toy… todo lo que sepas.')} />
+          <textarea name="details" rows={5} required minLength={10} maxLength={1500} placeholder={t('Nombre, año, serie, color, referencia… todo lo que sepas.')} />
         </label>
         <label>{t('Enlace donde se pueda comprobar (opcional)')}
           <input name="url" type="url" maxLength={300} placeholder="https://" />

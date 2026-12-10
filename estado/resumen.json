@@ -1,18 +1,18 @@
 {
   "id": "hotwheels",
-  "fecha": "2026-12-06",
+  "fecha": "2026-12-10",
   "fase": 2,
   "estado": "preparado",
   "metricas": [
     {
       "nombre": "tareas de la fase A hechas (de 12)",
-      "valor": 11,
+      "valor": 12,
       "objetivo": null,
-      "fuente": "docs/plan-de-accion.md §7 (A1 a A10 y A12 hechas; A2 y A10 con salvedad)"
+      "fuente": "docs/plan-de-accion.md §1 y §7 (A1 a A12 hechas; A2 y A10 con salvedad)"
     },
     {
       "nombre": "tareas pendientes de Miguel",
-      "valor": 9,
+      "valor": 13,
       "objetivo": null,
       "fuente": "estado/para_miguel.csv"
     },
@@ -20,13 +20,13 @@
       "nombre": "usuarios de la demo",
       "valor": 6,
       "objetivo": null,
-      "fuente": "data/app.db local, tabla users, consultada el 2026-12-06 (datos de ejemplo)"
+      "fuente": "data/app.db local, tabla users, consultada el 2026-12-10 (datos de ejemplo)"
     },
     {
       "nombre": "anuncios activos de la demo",
       "valor": 134,
       "objetivo": null,
-      "fuente": "data/app.db local, tabla listings con status active, consultada el 2026-12-06 (datos de ejemplo)"
+      "fuente": "data/app.db local, tabla listings con status active, consultada el 2026-12-10 (datos de ejemplo)"
     }
   ],
   "finanzas_mes": {
@@ -44,22 +44,29 @@
     "T-5005",
     "T-5006",
     "T-5007",
-    "T-5008"
+    "T-5008",
+    "T-5010",
+    "T-5012",
+    "T-5013",
+    "T-5014"
   ],
   "alertas": [
     "riesgos.csv sin puntuar: los 3 riesgos están en estado 'propuesto', sin probabilidad ni impacto",
     "finanzas.csv sin movimientos registrados",
     "tools/3d/.venv copiado de la ruta vieja: el paquete idol se carga desde la copia vieja del proyecto (ver ACTIVAR.md)",
     "no sube al panel: falta equipo.md y negocio_panel (ver ACTIVAR.md)",
-    "5 casos de prueba escritos, sin validar por Miguel y sin ejecutar"
+    "5 casos de prueba escritos, sin validar por Miguel y sin ejecutar",
+    "bloque de eBay construido y apagado, sin probar con datos reales; faltan las claves (T-5014); Miguel asume el riesgo de usar sus datos sin permiso (D-5002)",
+    "app sin probar en un móvil real; sin commit de los cambios del 9 y 10 de diciembre",
+    "pruebas/resultados/ vacío: el último npm test (121/121, 10/12) está en el informe de trabajo/union/entrega.md, no en un archivo de resultados"
   ],
   "aprendizajes_nuevos": [],
   "sistema": {
-    "tareas_hechas_7d": 4,
+    "tareas_hechas_7d": 24,
     "aprobadas_a_la_primera_7d": 0,
-    "con_cambios_7d": 2,
+    "con_cambios_7d": 6,
     "rechazadas_7d": 0,
-    "esperando_miguel": 9,
+    "esperando_miguel": 13,
     "acciones_n1_hoy": 0,
     "pruebas_ok": null,
     "pruebas_total": null,

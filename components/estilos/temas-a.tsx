@@ -7,17 +7,17 @@ import { Arrow, Burger, Hero } from './parts';
 export function Porsche({ d }: { d: Demo }) {
   const { t, num, heroes: H } = d;
   const cards = [
-    { h: `${t('Catálogo')}.`, href: '/catalogo', shot: H[1] },
+    { h: `${t('Catálogo')}.`, href: '/descubrir', shot: H[1] },
     { h: `${t('Novedades {year}', { year: d.year })}.`, href: '/novedades', shot: H[2] },
     { h: `${t('Mercado')}.`, href: '/mercado', shot: H[3] },
   ];
   return (
     <div className="po">
       <header className="po-top">
-        <Link href="/catalogo" className="po-menu"><Burger />{t('Menú')}</Link>
+        <Link href="/descubrir" className="po-menu"><Burger />{t('Menú')}</Link>
         <Link href="/" className="po-logo">{d.site}</Link>
         <span className="po-icons">
-          <Link href="/catalogo" aria-label={t('Buscar')}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg></Link>
+          <Link href="/descubrir" aria-label={t('Buscar')}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg></Link>
           <Link href={d.garage} aria-label={t('Mi garaje')}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1-4 3.500-6 7-6s6 2 7 6" /></svg></Link>
         </span>
       </header>
@@ -38,7 +38,7 @@ export function Porsche({ d }: { d: Demo }) {
             </Link>
           ))}
         </div>
-        <p className="po-note">{t('{n} Hot Wheels catalogados desde {year}. Guarda los tuyos, descubre los que te faltan y encuentra a quien los vende.', { n: num(d.s.cars), year: d.s.miny })}</p>
+        <p className="po-note">{t('{n} coches en miniatura catalogados desde {year}. Guarda los tuyos, descubre los que te faltan y encuentra a quien los vende.', { n: num(d.s.cars), year: d.s.miny })}</p>
         <h2 className="po-big">{t('Tu colección empieza aquí.')}</h2>
       </section>
 
@@ -73,7 +73,7 @@ export function Porsche({ d }: { d: Demo }) {
       <footer className="po-foot">
         <span className="po-logo">{d.site}</span>
         <nav>{d.nav.map(([h, l]) => <Link key={h} href={h}>{t(l)}</Link>)}</nav>
-        <small>{t('Proyecto independiente de coleccionistas. Hot Wheels es una marca de Mattel, Inc.; este sitio no está afiliado ni patrocinado por Mattel. Datos e imágenes de catálogo aportados por la comunidad (Hot Wheels Wiki, CC BY-SA).')}</small>
+        <small>{t('Proyecto independiente de coleccionistas. Hot Wheels y Matchbox son marcas de Mattel, Inc.; las demás marcas pertenecen a sus titulares. Este sitio no está afiliado ni patrocinado por Mattel ni por los demás fabricantes. Datos e imágenes de catálogo de wikis de coleccionistas en Fandom (CC BY-SA); el detalle de la fuente está en cada ficha.')}</small>
       </footer>
     </div>
   );

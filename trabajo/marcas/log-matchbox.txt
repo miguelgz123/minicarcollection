@@ -1,0 +1,94 @@
+1/5 listing pages
+  allpages: 304  allpages: 628  allpages: 986  allpages: 1326  allpages: 1688  allpages: 2051  allpages: 2405  allpages: 2783  allpages: 2917
+2/5 caching wikitext for 2917 pages
+  wikitext batches: 1/59  wikitext batches: 2/59  wikitext batches: 3/59  wikitext batches: 4/59  wikitext batches: 5/59  wikitext batches: 6/59  wikitext batches: 7/59  wikitext batches: 8/59  wikitext batches: 9/59  wikitext batches: 10/59  wikitext batches: 11/59  wikitext batches: 12/59  wikitext batches: 13/59  wikitext batches: 14/59  wikitext batches: 15/59  wikitext batches: 16/59  wikitext batches: 17/59  wikitext batches: 18/59  wikitext batches: 19/59  wikitext batches: 20/59  wikitext batches: 21/59  wikitext batches: 22/59  wikitext batches: 23/59  wikitext batches: 24/59  wikitext batches: 25/59  wikitext batches: 26/59  wikitext batches: 27/59  wikitext batches: 28/59  wikitext batches: 29/59  wikitext batches: 30/59  wikitext batches: 31/59  wikitext batches: 32/59  wikitext batches: 33/59  wikitext batches: 34/59  wikitext batches: 35/59  wikitext batches: 36/59  wikitext batches: 37/59  wikitext batches: 38/59  wikitext batches: 39/59  wikitext batches: 40/59  wikitext batches: 41/59  wikitext batches: 42/59  wikitext batches: 43/59  wikitext batches: 44/59  wikitext batches: 45/59  wikitext batches: 46/59  wikitext batches: 47/59  wikitext batches: 48/59  wikitext batches: 49/59  wikitext batches: 50/59  wikitext batches: 51/59  wikitext batches: 52/59  wikitext batches: 53/59  wikitext batches: 54/59  wikitext batches: 55/59  wikitext batches: 56/59  wikitext batches: 57/59  wikitext batches: 58/59  wikitext batches: 59/59
+3/5 parsing
+4/5 resolving image URLs
+images: 15799 unique files, 15799 to resolve
+  images resolved: 50/15799  images resolved: 1050/15799  images resolved: 2050/15799  images resolved: 3050/15799  images resolved: 4050/15799  images resolved: 5050/15799  images resolved: 6050/15799  images resolved: 7050/15799  images resolved: 8050/15799  images resolved: 9050/15799  images resolved: 10050/15799  images resolved: 11050/15799  images resolved: 12050/15799  images resolved: 13050/15799  images resolved: 14050/15799  images resolved: 15050/15799
+5/5 writing output
+{
+  "code3TablesSkipped": 0,
+  "placeholderImagesIgnored": [
+    "BTypeBus.jpg",
+    "Image Not Available.jpg",
+    "'57 Chevy - 7759df.jpg",
+    "Image Not Availabl.jpg",
+    "Horsebus.jpg",
+    "Spyker (Y-16).jpg",
+    "Rolls Royce Silver Ghost.jpg",
+    "Models of Yesteryear Opel.jpg",
+    "1911 Ford Model T (Y-1).JPG",
+    "Maxwell Roadster.jpg",
+    "8269 33 Willys Street Rod blu.JPG",
+    "Jeep 4x4 (Black).jpg",
+    "8357 4x4 Mini Pickup bluL.JPG",
+    "4x4 open back truck MB13-D12.JPG",
+    "TractionEngine.jpg",
+    "American 4-4-0 (2).jpg",
+    "Articulated Container Truck (K-17 GENTRANSCO).jpg",
+    "Articulated Petrol Tanker (1974 TEXACO).jpg",
+    "7522 Atlas R.JPG",
+    "68a.jpg",
+    "7416 Badger.JPG",
+    "Caterpillar D9 Tractor (MB064).JPG",
+    "Caterpillar Traxcavator (1971-79).jpg",
+    "Digger.jpg",
+    "Mb001-01.jpg",
+    "Duke of Connaught 4-2-2.jpg",
+    "Ferrari F1.jpg",
+    "DSC 9150.jpg",
+    "Fire Tender (K-9 DENVER).jpg",
+    "6226 Foden Cement Mixer 2nd.JPG",
+    "72a.jpg",
+    "7215 Fork lift Truck R.JPG",
+    "Fowler Showman's Engine.JPG",
+    "Helicopter sb20 police 1978.jpg",
+    "8311 IMSA Mustang BlkL.JPG",
+    "4 X 4 Off Road Jeep whtR.JPG",
+    "Jeep 4x4 (Red 1984).jpg",
+    "Land Rover Series II (12-B) (2).jpg",
+    "49a.jpg",
+    "Harvester M5.jpg",
+    "Merryweather Marquis Series III Fire Engine.JPG",
+    "Faun Crane Truck (1987).jpg",
+    "Morris J2 Pick-up.jpg",
+    "Muir-Hill Tractor & Trailer (1972-80).jpg",
+    "Packard Landaulet.jpg",
+    "Peterbilt Dump Truck (1986).jpg",
+    "48d.jpg",
+    "67a.jpg",
+    "Saracen Personnel Carrier (No. 54).jpg",
+    "Break Down Truck 64a.jpg"
+  ],
+  "generatedAt": "2026-12-09T22:59:22.936Z",
+  "wikiPages": 2917,
+  "castings": 2587,
+  "castingPagesWithoutRows": 267,
+  "versions": 22570,
+  "versionsFromCastingPages": 16648,
+  "versionsFromListPages": 5922,
+  "versionTables": 2359,
+  "pctWithImage": 92,
+  "pctWithColor": 96.1,
+  "pctWithYear": 98.3,
+  "pctWithToyNumber": 30.9,
+  "castingsWithImagePct": 97.9,
+  "castingsWithDesignerPct": 30.5,
+  "castingsWithDebutYearPct": 99.5,
+  "perDecade": {
+    "1950s": 341,
+    "1960s": 1312,
+    "1970s": 2275,
+    "1980s": 3433,
+    "1990s": 3517,
+    "2000s": 4274,
+    "2010s": 3378,
+    "2020s": 3655
+  },
+  "yearListCrossCheck": {
+    "rows": 10293,
+    "covered": 4691
+  }
+}
+exit 0

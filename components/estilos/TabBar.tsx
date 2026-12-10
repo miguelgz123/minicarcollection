@@ -4,14 +4,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { useI18n } from '@/components/i18n';
+import { UserMenu } from './UserMenu';
 
 const ICON: Record<string, string> = {
-  explorar: 'M4 5h16M4 12h16M4 19h10',
+  inicio: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z',
+  novedades: 'M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5',
+  descubrir: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z',
   mercado: 'M4 8h16l-1.5 11h-13zM8 8V6a4 4 0 0 1 8 0v2',
-  vender: 'M12 5v14M5 12h14',
-  garaje: 'M3 11l9-6 9 6v8H3zM7 19v-5h10v5',
-  chat: 'M4 5h16v11H9l-5 4z',
-  entrar: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-4 4.5-6 8-6s6.5 2 8 6',
 };
 
 /** Tipos de <input> que no sacan el teclado en pantalla. */
@@ -98,8 +97,8 @@ function useTeclado(path: string) {
   useEffect(() => revisa.current(), [path]);
 }
 
-/** Barra inferior del móvil, como la de una app: las cinco secciones a un toque. */
-export function TabBar({ logged, garage, unread }: { logged: boolean; garage: string; unread: number }) {
+/** Barra inferior del móvil, como la de una app: las cuatro secciones del menú y el menú del usuario. */
+export function TabBar({ user, unread }: { user: string | null; unread: number }) {
   const path = usePathname();
   const { t } = useI18n();
   useTeclado(path);
@@ -108,26 +107,23 @@ export function TabBar({ logged, garage, unread }: { logged: boolean; garage: st
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   }, []);
   const items: { k: string; href: string; label: string; on: string[] }[] = [
-    { k: 'explorar', href: '/catalogo', label: 'Explorar', on: ['/catalogo', '/coche', '/novedades', '/usuarios'] },
-    { k: 'mercado', href: '/mercado', label: 'Mercado', on: ['/mercado', '/anuncio'] },
-    { k: 'vender', href: logged ? '/vender' : '/login?next=/vender', label: 'Vender', on: ['/vender', '/ventas'] },
-    { k: 'garaje', href: garage, label: 'Garaje', on: ['/garaje', '/lista', '/listas'] },
-    logged
-      ? { k: 'chat', href: '/tratos', label: 'Chat', on: ['/tratos'] }
-      : { k: 'entrar', href: '/login', label: 'Entrar', on: ['/login', '/registro'] },
+    { k: 'inicio', href: '/', label: 'Inicio', on: [] },
+    { k: 'novedades', href: '/novedades', label: 'Novedades', on: ['/novedades'] },
+    { k: 'descubrir', href: '/descubrir', label: 'Descubrir', on: ['/descubrir', '/coche', '/modelo', '/usuarios', '/u'] },
+    { k: 'mercado', href: '/mercado', label: 'Mercado', on: ['/mercado', '/anuncio', '/vender'] },
   ];
   return (
     <nav className="tabbar" aria-label={t('Secciones')}>
       {items.map((i) => {
-        const on = i.on.some((p) => path === p || path.startsWith(p + '/'));
+        const on = i.k === 'inicio' ? path === '/' : i.on.some((p) => path === p || path.startsWith(p + '/'));
         return (
           <Link key={i.k} href={i.href} className={on ? 'on' : undefined} aria-current={on ? 'page' : undefined}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[i.k]} /></svg>
             <span>{t(i.label)}</span>
-            {i.k === 'chat' && unread > 0 && <b aria-label={t('{n} sin leer', { n: unread })}>{unread > 9 ? '9+' : unread}</b>}
           </Link>
         );
       })}
+      <UserMenu tab user={user} unread={unread} modo />
     </nav>
   );
 }

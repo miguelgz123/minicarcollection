@@ -1,0 +1,37 @@
+// Precios de mercado (lib/precios.ts): etiquetas honestas por origen. Nunca «vendido» para datos de eBay.
+export const PRECIOS: Record<string, string> = {
+  'Precio pedido en anuncios activos de eBay (no es precio de venta)': 'Asking price in active eBay listings (not a sale price)',
+  'En Mini Car Collection': 'On Mini Car Collection',
+  'En Mini Car Collection · datos de ejemplo': 'On Mini Car Collection · sample data',
+  'Precio de demostración, no es un precio real': 'Demo price, not a real price',
+  'Sin datos suficientes': 'Not enough data',
+  'Calculado por un modelo de demostración': 'Calculated by a demo model',
+  'Hacen falta al menos {n} muestras válidas': 'At least {n} valid samples are needed',
+  '{n} muestras · {fecha}': '{n} samples · {fecha}',
+  '{n} muestras': '{n} samples',
+  // Bloques de precio en las páginas (components/PrecioRef.tsx, garaje, ficha, vender)
+  'Precio de referencia': 'Reference price',
+  'mín.': 'min.',
+  'mediana': 'median',
+  'máx.': 'max.',
+  'Mediana': 'Median',
+  'eBay': 'eBay',
+  'eBay · precio pedido en anuncios activos': 'eBay · asking price in active listings',
+  'precio pedido en anuncios activos': 'asking price in active listings',
+  'eBay, precio pedido': 'eBay, asking price',
+  'Sin datos de eBay ahora mismo': 'No eBay data right now',
+  'Ver en eBay': 'View on eBay',
+  'Referencia: sin datos suficientes': 'Reference: not enough data',
+  'Mini Car Collection': 'Mini Car Collection',
+  'Mini Car Collection, datos de ejemplo': 'Mini Car Collection, sample data',
+  'Valor de referencia': 'Reference value',
+  '{n} de {total} coches con datos': '{n} of {total} cars with data',
+  'No usamos precios estimados ni de eBay.': 'We use no estimated or eBay prices.',
+  'El valor de referencia suma la mediana de los anuncios de Mini Car Collection de cada coche con al menos 5 vendedores distintos, en su formato. No usamos precios estimados ni de eBay.':
+    'The reference value adds up the median of the Mini Car Collection listings for each car with at least 5 different sellers, in its format. We use no estimated or eBay prices.',
+  'Ventas en la web': 'Sales on the site',
+  '¿No está en el catálogo? Añádelo a mano': 'Not in the catalog? Add it by hand',
+  'Busca un modelo o una marca: Skyline, 911, Matchbox…': 'Search a model or a brand: Skyline, 911, Matchbox…',
+  // Cierre de la unión: filtros de Descubrir y del pie
+  'Todas las marcas de coche': 'All car makes',
+};

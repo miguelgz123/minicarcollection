@@ -55,7 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className={`estilo t-chrome t-head ${ROOT[estilo]}`}><ThemeHeader slug={estilo} c={c} /></div>
           <main className="wrap" id="contenido" tabIndex={-1}>{children}</main>
           <div className={`estilo t-chrome t-foot ${ROOT[estilo]}`}><ThemeFooter slug={estilo} c={c} /></div>
-          {conModo && <TabBar logged={!!user} garage={c.garage} unread={c.unread} />}
+          {conModo && <TabBar user={user?.username ?? null} unread={c.unread} />}
           {probando && <div className="estilo t-chrome"><Switcher slug={probando} /></div>}
         </I18nProvider>
       </body>

@@ -45,6 +45,14 @@ STORAGE_BOX_DIR="minicarcollection-produccion"
 # EBAY_CAMPAIGN_ID=""
 # EBAY_MKRID_ES=""
 # EBAY_MKRID_US=""
+# Precios de eBay (Browse API, anuncios activos). Sin las dos claves no se llama a eBay.
+# EBAY_CLIENT_ID=""
+# EBAY_CLIENT_SECRET=""
+# Interruptor: "1" solo con el permiso ESCRITO de eBay para enseñar mínimo/mediana/máximo (trabajo/precios/).
+# PRECIOS_EBAY_AGREGADOS="0"
+# Llamadas a eBay por día (por defecto 500, nunca más de 4500) y mercado (EBAY_ES, EBAY_US, EBAY_GB, EBAY_DE…):
+# PRECIOS_EBAY_TOPE_DIA="500"
+# PRECIOS_EBAY_MERCADO="EBAY_ES"
 # Escáner de fotos (sin clave, el escáner por foto queda apagado):
 # ANTHROPIC_API_KEY=""
 # FOTO_MODELO=""

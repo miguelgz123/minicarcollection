@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { all, get, run, tx } from '@/lib/db';
+import { all, db, get, run, tx } from '@/lib/db';
+import { retirarFicha } from '@/lib/ficha-usuario.mjs';
 import { MAX_PASS, currentUser, endSession, hashPass, knownDevice, requireUser, startSession, verifyPass } from '@/lib/auth';
 import { tokenHash } from '@/lib/dbcore.mjs';
 import { dataPath } from '@/lib/paths.mjs';
@@ -50,7 +51,18 @@ export async function report(fd: FormData) {
   redirect(`/denunciar?ok=1&volver=${encodeURIComponent(safePath(target.back))}`);
 }
 
-/** Decisión de moderación: desestimar, retirar el anuncio, limpiar el perfil o suspender la cuenta. Siempre con motivo si se actúa. */
+/** Borra publicaciones de la comunidad con sus comentarios y «me gusta» (dentro de una transacción). Devuelve las que tenían foto. */
+function dropPosts(where: string, ...args: (string | number)[]) {
+  const ps = all<{ id: number; photo: string | null }>(`SELECT id, photo FROM posts WHERE ${where}`, ...args);
+  for (const p of ps) {
+    run('DELETE FROM post_comments WHERE post_id = ?', p.id);
+    run('DELETE FROM post_likes WHERE post_id = ?', p.id);
+    run('DELETE FROM posts WHERE id = ?', p.id);
+  }
+  return ps.filter((p) => p.photo).map((p) => p.id);
+}
+
+/** Decisión de moderación: desestimar, retirar el anuncio o la publicación, limpiar el perfil o suspender la cuenta. Siempre con motivo si se actúa. */
 export async function resolveReport(fd: FormData) {
   const user = await requireUser('/admin/denuncias');
   if (!isAdmin(user)) redirect('/');
@@ -61,7 +73,10 @@ export async function resolveReport(fd: FormData) {
   const gone: number[] = [];
   const shut: number[] = [];
   const photos: number[] = [];
-  if (!r || r.status !== 'open' || !['dismiss', 'remove', 'clean', 'suspend', 'close'].includes(action)) redirect('/admin/denuncias');
+  const postPhotos: number[] = [];
+  if (!r || r.status !== 'open' || !['dismiss', 'remove', 'removepost', 'removecar', 'clean', 'suspend', 'close'].includes(action)) redirect('/admin/denuncias');
+  if (action === 'removepost' && r.kind !== 'post' && r.kind !== 'comment') redirect('/admin/denuncias');
+  if (action === 'removecar' && (r.kind !== 'car' || !r.about_user_id)) redirect('/admin/denuncias');
   if (action !== 'dismiss' && note.length < 5) redirect('/admin/denuncias?error=motivo');
   tx(() => {
     if (action === 'remove' && r.listing_id) {
@@ -79,7 +94,15 @@ export async function resolveReport(fd: FormData) {
       run('UPDATE garage SET photo = NULL WHERE user_id = ?', r.about_user_id);
       run('UPDATE lists SET public = 0 WHERE user_id = ?', r.about_user_id);
       run('UPDATE ratings SET comment = NULL WHERE from_id = ?', r.about_user_id);
+      // Y lo que publicó en la comunidad: publicaciones (con sus comentarios y fotos) y comentarios.
+      postPhotos.push(...dropPosts('user_id = ?', r.about_user_id));
+      run('DELETE FROM post_comments WHERE user_id = ?', r.about_user_id);
     }
+    // Solo si sigue siendo del autor denunciado: los ids se pueden reutilizar tras un borrado y no debe caer lo de otra persona.
+    if (action === 'removepost' && r.kind === 'post' && r.about_user_id) postPhotos.push(...dropPosts('id = ? AND user_id = ?', r.target_id, r.about_user_id));
+    if (action === 'removepost' && r.kind === 'comment' && r.about_user_id) run('DELETE FROM post_comments WHERE id = ? AND user_id = ?', r.target_id, r.about_user_id);
+    // Ficha de catálogo aportada por un coleccionista: igual, solo si sigue siendo suya (lib/ficha-usuario.mjs).
+    if (action === 'removecar' && r.kind === 'car' && r.about_user_id) photos.push(...retirarFicha(db, r.target_id, r.about_user_id).fotos);
     if (action === 'suspend' && r.about_user_id) {
       run('UPDATE users SET suspended = 1, suspended_reason = ? WHERE id = ?', note, r.about_user_id);
       run('DELETE FROM sessions WHERE user_id = ?', r.about_user_id);
@@ -103,10 +126,14 @@ export async function resolveReport(fd: FormData) {
     }
     // Las demás denuncias abiertas sobre lo mismo quedan resueltas con la misma decisión.
     if (action === 'remove' && r.listing_id) run(`UPDATE reports SET status = 'actioned', action = 'remove', resolution = ?, resolved_at = datetime('now'), resolved_by = ? WHERE status = 'open' AND listing_id = ?`, note, user.id, r.listing_id);
+    if (action === 'removepost' || action === 'removecar') run(`UPDATE reports SET status = 'actioned', action = ?, resolution = ?, resolved_at = datetime('now'), resolved_by = ? WHERE status = 'open' AND kind = ? AND target_id = ? AND about_user_id IS ?`, action, note, user.id, r.kind, r.target_id, r.about_user_id);
     if (action === 'suspend' && r.about_user_id) run(`UPDATE reports SET status = 'actioned', action = 'suspend', resolution = ?, resolved_at = datetime('now'), resolved_by = ? WHERE status = 'open' AND about_user_id = ?`, note, user.id, r.about_user_id);
   });
   for (const lid of gone) await rm(upload(`anuncio-${lid}.webp`));
   for (const g of photos) await rm(upload(`${g}.webp`));
+  for (const p of postPhotos) await rm(upload(`post-${p}.webp`));
+  if (postPhotos.length || action === 'removepost' || action === 'clean') revalidatePath('/novedades');
+  if (action === 'removecar') { revalidatePath('/descubrir'); revalidatePath('/garaje'); }
   after(async () => { for (const id of shut) await mailDealClosed(id); });
   revalidatePath('/mercado');
   redirect('/admin/denuncias?ok=1');
@@ -134,6 +161,7 @@ export async function deleteAccount(fd: FormData) {
   const garage = all<{ id: number }>('SELECT id FROM garage WHERE user_id = ?', user.id);
   const mineL = all<{ id: number }>('SELECT id FROM listings WHERE seller_id = ?', user.id);
   const gone = `eliminado_${user.id}`;
+  let minePosts: number[] = [];
   tx(() => {
     closeDeals('seller_id = ?', user.id, 'gone');
     for (const l of all<{ id: number }>(`SELECT id FROM listings WHERE seller_id = ? AND status = 'active'`, user.id)) closeDeals('listing_id = ?', l.id, 'gone');
@@ -150,6 +178,10 @@ export async function deleteAccount(fd: FormData) {
     run('DELETE FROM list_items WHERE list_id IN (SELECT id FROM lists WHERE user_id = ?)', user.id);
     run('DELETE FROM lists WHERE user_id = ?', user.id);
     run('DELETE FROM follows WHERE follower_id = ? OR followed_id = ?', user.id, user.id);
+    // Comunidad: sus publicaciones (con los comentarios y «me gusta» que recibieron), sus comentarios y sus «me gusta».
+    minePosts = dropPosts('user_id = ?', user.id);
+    run('DELETE FROM post_comments WHERE user_id = ?', user.id);
+    run('DELETE FROM post_likes WHERE user_id = ?', user.id);
     run('UPDATE suggestions SET user_id = NULL WHERE user_id = ?', user.id);
     run('DELETE FROM sessions WHERE user_id = ?', user.id);
     run('DELETE FROM resets WHERE user_id = ?', user.id);
@@ -165,6 +197,7 @@ export async function deleteAccount(fd: FormData) {
     for (const f of [`jobs/${g.id}.webp`, `sources/${g.id}.webp`, `models/${g.id}.glb`, `models/${g.id}.error`]) await rm(dataPath('3d', f));
   }
   for (const l of mineL) await rm(upload(`anuncio-${l.id}.webp`));
+  for (const p of minePosts) await rm(upload(`post-${p}.webp`));
   await endSession();
   redirect('/?ok=cuenta');
 }

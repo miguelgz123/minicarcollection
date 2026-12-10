@@ -1,8 +1,8 @@
 // Cabecera, pie, identidad del sitio, etiquetas compartidas y mensajes del sistema en los tratos.
 export const BASE: Record<string, string> = {
   'El garaje del coleccionista de coches a escala': 'The garage for die-cast car collectors',
-  'Catálogo completo de Hot Wheels, tu colección ordenada en un garaje digital y compraventa entre coleccionistas.':
-    'The complete Hot Wheels catalog, your collection organised in a digital garage, and buying and selling between collectors.',
+  'Catálogo de coches en miniatura (Hot Wheels, Matchbox, Tomica, Mini GT y más marcas), tu colección ordenada en un garaje digital y compraventa entre coleccionistas.':
+    'A catalog of miniature cars (Hot Wheels, Matchbox, Tomica, Mini GT and more brands), your collection organised in a digital garage, and buying and selling between collectors.',
   'Saltar al contenido': 'Skip to content',
   '{name}, inicio': '{name}, home',
   'Buscar coches…': 'Search cars…',
@@ -23,8 +23,8 @@ export const BASE: Record<string, string> = {
   'Idioma': 'Language',
   'Moneda': 'Currency',
   '{n} mensajes sin leer': '{n} unread messages',
-  'Proyecto independiente de coleccionistas. Hot Wheels es una marca de Mattel, Inc.; este sitio no está afiliado ni patrocinado por Mattel. Datos e imágenes de catálogo aportados por la comunidad (Hot Wheels Wiki, CC BY-SA).':
-    'An independent project by collectors. Hot Wheels is a trademark of Mattel, Inc.; this site is not affiliated with or sponsored by Mattel. Catalog data and images contributed by the community (Hot Wheels Wiki, CC BY-SA).',
+  'Proyecto independiente de coleccionistas. Hot Wheels y Matchbox son marcas de Mattel, Inc.; las demás marcas pertenecen a sus titulares. Este sitio no está afiliado ni patrocinado por Mattel ni por los demás fabricantes. Datos e imágenes de catálogo de wikis de coleccionistas en Fandom (CC BY-SA); el detalle de la fuente está en cada ficha.':
+    'An independent project by collectors. Hot Wheels and Matchbox are trademarks of Mattel, Inc.; the other brands belong to their respective owners. This site is not affiliated with or sponsored by Mattel or by the other manufacturers. Catalog data and images come from collector wikis on Fandom (CC BY-SA); each car page names its source.',
 
   // Estado y formato de una pieza (se guardan en español en la base de datos)
   'Nuevo': 'New', 'Como nuevo': 'Like new', 'Buen estado': 'Good condition', 'Con uso': 'Played with', 'Para restaurar': 'For restoration',

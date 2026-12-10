@@ -1,6 +1,7 @@
 import { memo } from './memo';
 import { own } from './own';
 import { all, get } from './db';
+import { MARCAS_JUGUETE, marcaEnTexto } from './marcas.mjs';
 
 export type Car = {
   rid: number; id: string; casting: string | null; name: string; year: number | null;
@@ -9,6 +10,8 @@ export type Car = {
   window_color: string | null; interior_color: string | null; wheel_type: string | null;
   country: string | null; notes: string | null; image_url: string | null; source_url: string | null;
   tier: string; est_price: number; trend_30d: number; kind: string; brand: string | null;
+  /** Fabricante del juguete (Hot Wheels, Matchbox…). `brand` es la marca del coche real. */
+  maker: string; scale: string | null; maker_ref: string | null; licence: string | null; added_by: number | null;
 };
 
 export type Filters = {
@@ -18,6 +21,8 @@ export type Filters = {
   kind?: string;
   /** Marca del coche real. */
   brand?: string;
+  /** Fabricante del juguete (nombre canónico de lib/marcas.mjs). */
+  maker?: string;
   /** Década (1970, 1980…): años de `decade` a `decade + 9`. */
   decade?: number;
   /** Familia de color (clave de COLORS). */
@@ -71,7 +76,10 @@ function scope(f: Filters) {
   const where: string[] = [];
   const params: (string | number)[] = [];
   let from = 'cars c';
-  const match = f.q ? ftsQuery(f.q) : null;
+  // «matchbox mustang»: el nombre de un fabricante en la búsqueda funciona como filtro y no se busca como texto.
+  const inQ = f.q && !f.maker ? marcaEnTexto(f.q) : null;
+  const maker = f.maker ?? inQ?.marca;
+  const match = inQ ? (inQ.resto ? ftsQuery(inQ.resto) : null) : f.q ? ftsQuery(f.q) : null;
   if (match) {
     from = 'cars_fts JOIN cars c ON c.rid = cars_fts.rowid';
     where.push('cars_fts MATCH ?');
@@ -84,6 +92,7 @@ function scope(f: Filters) {
   if (f.img) where.push('c.image_url IS NOT NULL');
   if (f.kind) { where.push('c.kind = ?'); params.push(f.kind); }
   if (f.brand) { where.push('c.brand = ?'); params.push(f.brand); }
+  if (maker) { where.push('c.maker = ?'); params.push(maker); }
   if (f.decade) { where.push('c.year BETWEEN ? AND ?'); params.push(f.decade, f.decade + 9); }
   const col = own(COLORS, f.colour);
   if (col) {
@@ -100,7 +109,7 @@ function scope(f: Filters) {
   if (f.userId && f.mine === 'tengo') { where.push('c.rid IN (SELECT c2.rid FROM garage g JOIN cars c2 ON c2.id = g.car_id WHERE g.user_id = ?)'); params.push(f.userId); }
   if (f.userId && f.mine === 'falta') { where.push('c.rid NOT IN (SELECT c2.rid FROM garage g JOIN cars c2 ON c2.id = g.car_id WHERE g.user_id = ?)'); params.push(f.userId); }
   if (f.userId && f.mine === 'deseo') { where.push('c.rid IN (SELECT c2.rid FROM wishlist wl JOIN cars c2 ON c2.id = wl.car_id WHERE wl.user_id = ?)'); params.push(f.userId); }
-  return { from, w: where.length ? `WHERE ${where.join(' AND ')}` : '', params, match };
+  return { from, w: where.length ? `WHERE ${where.join(' AND ')}` : '', params, match, text: inQ ? inQ.resto : (f.q ?? '') };
 }
 
 /** La página pedida, dentro de las que existen. */
@@ -147,7 +156,7 @@ export function kindCounts(f: Filters) {
 }
 
 export type Model = {
-  casting: string; n: number; miny: number | null; maxy: number | null;
+  casting: string; maker: string; n: number; miny: number | null; maxy: number | null;
   image_url: string | null; color: string | null; owned: number;
   /** Mercado real: cuántos anuncios activos hay de este modelo y el precio más bajo. */
   offers: number; from: number | null;
@@ -155,59 +164,68 @@ export type Model = {
 
 /** Modelos (castings) que cumplen los filtros, con el resumen de sus versiones. */
 export function searchModels(f: Filters, userId?: number) {
-  const { from, w, params } = scope(f);
+  const { from, w, params, text } = scope(f);
   const sorts: Record<string, string> = {
     antiguos: 'miny IS NULL, miny ASC, c.casting', recientes: 'maxy DESC, c.casting', nombre: 'c.casting',
   };
   // Sin orden explícito: primero los modelos cuyo nombre contiene lo buscado, luego los de más versiones.
-  const q = (f.q ?? '').trim();
+  const q = text.trim();
   const order = own(sorts, f.sort) ?? (q ? 'hit DESC, n DESC, c.casting' : 'n DESC, c.casting');
-  const total = get<{ n: number }>(`SELECT COUNT(DISTINCT c.casting) n FROM ${from} ${w}`, ...params)!.n;
+  // Un modelo es (fabricante, casting): el «'67 Mustang» de Hot Wheels y el de Matchbox son modelos distintos.
+  const total = get<{ n: number }>(`SELECT COUNT(*) n FROM (SELECT 1 FROM ${from} ${w} GROUP BY c.maker, c.casting)`, ...params)!.n;
   const page = clampPage(f.page, total);
   const rows = all<Model & { hit: number }>(
-    `SELECT c.casting, COUNT(*) n, MIN(c.year) miny, MAX(c.year) maxy, (c.casting LIKE ? ESCAPE '\\') hit
-     FROM ${from} ${w} GROUP BY c.casting ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`,
+    `SELECT c.casting, c.maker, COUNT(*) n, MIN(c.year) miny, MAX(c.year) maxy, (c.casting LIKE ? ESCAPE '\\') hit
+     FROM ${from} ${w} GROUP BY c.maker, c.casting ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`,
     `%${q.replace(/[\\%_]/g, '\\$&')}%`, ...params,
   );
   if (rows.length) {
     const names = rows.map((r) => r.casting);
     const marks = names.map(() => '?').join(',');
     // Foto representativa: la versión con foto más reciente de cada modelo (columna «suelta» junto a MAX).
-    const pics = all<{ casting: string; image_url: string; color: string | null }>(
-      `SELECT casting, image_url, color, MAX(COALESCE(year, 0)) FROM cars WHERE casting IN (${marks}) AND image_url IS NOT NULL GROUP BY casting`,
+    type Key = { casting: string; maker: string };
+    const same = (a: Key, b: Key) => a.casting === b.casting && a.maker === b.maker;
+    const pics = all<Key & { image_url: string; color: string | null }>(
+      `SELECT casting, maker, image_url, color, MAX(COALESCE(year, 0)) FROM cars WHERE casting IN (${marks}) AND image_url IS NOT NULL GROUP BY maker, casting`,
       ...names,
     );
     // Con filtros (color, año, tipo…), la foto debe ser de una versión que los cumpla: buscando «rojo» se ve el rojo.
     const fit = w
-      ? all<{ casting: string; image_url: string; color: string | null }>(
-          `SELECT c.casting, c.image_url, c.color, MAX(COALESCE(c.year, 0)) FROM ${from} ${w} AND c.casting IN (${marks}) AND c.image_url IS NOT NULL GROUP BY c.casting`,
+      ? all<Key & { image_url: string; color: string | null }>(
+          `SELECT c.casting, c.maker, c.image_url, c.color, MAX(COALESCE(c.year, 0)) FROM ${from} ${w} AND c.casting IN (${marks}) AND c.image_url IS NOT NULL GROUP BY c.maker, c.casting`,
           ...params, ...names,
         )
       : [];
-    for (const p of fit) { const i = pics.findIndex((x) => x.casting === p.casting); if (i >= 0) pics[i] = p; else pics.push(p); }
+    for (const p of fit) { const i = pics.findIndex((x) => same(x, p)); if (i >= 0) pics[i] = p; else pics.push(p); }
     const mine = userId
-      ? all<{ casting: string; n: number }>(
-          `SELECT c.casting, SUM(g.qty) n FROM garage g JOIN cars c ON c.id = g.car_id WHERE g.user_id = ? AND c.casting IN (${marks}) GROUP BY c.casting`,
+      ? all<Key & { n: number }>(
+          `SELECT c.casting, c.maker, SUM(g.qty) n FROM garage g JOIN cars c ON c.id = g.car_id WHERE g.user_id = ? AND c.casting IN (${marks}) GROUP BY c.maker, c.casting`,
           userId, ...names,
         )
       : [];
-    const market = all<{ casting: string; n: number; p: number }>(
-      `SELECT c.casting, COUNT(*) n, MIN(l.price) p FROM listings l JOIN cars c ON c.id = l.car_id
-       WHERE l.status = 'active' AND c.casting IN (${marks}) GROUP BY c.casting`,
+    const market = all<Key & { n: number; p: number }>(
+      `SELECT c.casting, c.maker, COUNT(*) n, MIN(l.price) p FROM listings l JOIN cars c ON c.id = l.car_id
+       WHERE l.status = 'active' AND c.casting IN (${marks}) GROUP BY c.maker, c.casting`,
       ...names,
     );
     for (const r of rows) {
-      const mk = market.find((x) => x.casting === r.casting);
+      const mk = market.find((x) => same(x, r));
       r.offers = mk?.n ?? 0;
       r.from = mk?.p ?? null;
-      const p = pics.find((x) => x.casting === r.casting);
+      const p = pics.find((x) => same(x, r));
       r.image_url = p?.image_url ?? null;
       r.color = p?.color ?? null;
-      r.owned = mine.find((x) => x.casting === r.casting)?.n ?? 0;
+      r.owned = mine.find((x) => same(x, r))?.n ?? 0;
     }
   }
   return { models: rows as Model[], total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }
+
+/** Fichas de cada fabricante (todas las clases), con las marcas sin ninguna ficha a 0, en el orden de lib/marcas.mjs. */
+export const makerCounts = memo(function () {
+  const n = new Map(all<{ maker: string; n: number }>('SELECT maker, COUNT(*) n FROM cars GROUP BY maker').map((r) => [r.maker, r.n]));
+  return MARCAS_JUGUETE.map((m) => ({ ...m, n: n.get(m.name) ?? 0 }));
+});
 
 export const getCar = (id: string) => get<Car>('SELECT * FROM cars WHERE id = ?', id);
 export const years = memo(() =>
@@ -260,7 +278,7 @@ export function garageOf(userId: number, sort = 'recientes') {
 
 export const stats = memo(function () {
   return get<{ cars: number; castings: number; miny: number; maxy: number; active: number; photos: number }>(
-    `SELECT (SELECT COUNT(*) FROM cars WHERE kind = 'car') cars, (SELECT COUNT(DISTINCT casting) FROM cars WHERE kind = 'car') castings,
+    `SELECT (SELECT COUNT(*) FROM cars WHERE kind = 'car') cars, (SELECT COUNT(*) FROM (SELECT 1 FROM cars WHERE kind = 'car' GROUP BY maker, casting)) castings,
       (SELECT MIN(year) FROM cars) miny, (SELECT MAX(year) FROM cars) maxy,
       (SELECT COUNT(*) FROM listings WHERE status = 'active') active,
       (SELECT COUNT(*) FROM cars WHERE image_url IS NOT NULL) photos`,
@@ -336,7 +354,7 @@ export function seriesProgress(userId: number) {
   );
 }
 export const seriesUrl = (s: { series: string; year: number | null }) =>
-  `/catalogo?series=${encodeURIComponent(s.series)}${s.year ? `&year=${s.year}` : ''}`;
+  `/descubrir?series=${encodeURIComponent(s.series)}${s.year ? `&year=${s.year}` : ''}`;
 
 /** La serie que el usuario tiene más avanzada sin completar, con todos sus coches: los que tiene y los que le faltan. */
 export function seriesAlbum(userId: number) {
@@ -374,7 +392,7 @@ export const currentYear = memo(function () {
 export const newReleases = memo(function (year: number, limit = 12) {
   return all<Car>(
     `SELECT *, MAX(rid) FROM cars WHERE kind = 'car' AND year = ? AND image_url IS NOT NULL
-     GROUP BY casting ORDER BY MAX(rid) DESC LIMIT ${limit}`,
+     GROUP BY maker, casting ORDER BY MAX(rid) DESC LIMIT ${limit}`,
     year,
   );
 });
@@ -443,10 +461,10 @@ export const releaseYears = memo(function () {
 /** Modelos que debutan ese año: su casting no existía en el catálogo en años anteriores. */
 export const debuts = memo(function (year: number, limit = 18) {
   const where = `c.kind = 'car' AND c.year = ? AND c.casting IS NOT NULL
-    AND NOT EXISTS (SELECT 1 FROM cars o WHERE o.casting = c.casting AND o.year < ?)`;
-  const total = get<{ n: number }>(`SELECT COUNT(DISTINCT c.casting) n FROM cars c WHERE ${where}`, year, year)!.n;
+    AND NOT EXISTS (SELECT 1 FROM cars o WHERE o.casting = c.casting AND o.maker = c.maker AND o.year < ?)`;
+  const total = get<{ n: number }>(`SELECT COUNT(*) n FROM (SELECT 1 FROM cars c WHERE ${where} GROUP BY c.maker, c.casting)`, year, year)!.n;
   const cars = all<Car>(
-    `SELECT c.*, MAX(c.image_url IS NOT NULL) FROM cars c WHERE ${where} GROUP BY c.casting
+    `SELECT c.*, MAX(c.image_url IS NOT NULL) FROM cars c WHERE ${where} GROUP BY c.maker, c.casting
      ORDER BY (c.image_url IS NULL), (c.brand IS NULL), c.rid DESC LIMIT ${limit}`, year, year,
   );
   return { total, cars };

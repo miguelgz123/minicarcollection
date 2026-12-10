@@ -22,7 +22,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
     : next.startsWith('/garaje') ? t('Entra para ver tu garaje.')
     : next.startsWith('/anuncio') ? t('Entra para comprar este coche.')
     : next.startsWith('/vender') || next.startsWith('/ventas') ? t('Entra para vender tus coches.')
-    : next.startsWith('/coche') || next.startsWith('/catalogo') ? t('Entra para guardar coches en tu garaje.')
+    : next.startsWith('/coche') || next.startsWith('/descubrir') || next.startsWith('/catalogo') ? t('Entra para guardar coches en tu garaje.')
     : t('Entra para continuar.');
   const susp = sp.suspendida ? (await cookies()).get('susp')?.value ?? '' : '';
   const reason = /^[0-9a-f]{48}$/.test(susp) ? get<{ r: string | null }>('SELECT suspended_reason r FROM users WHERE susp_token = ? AND suspended = 1', susp)?.r : null;

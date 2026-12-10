@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CarImage } from '@/components/CarImage';
 import { TierBadge } from '@/components/ui';
+import { PrecioRef } from '@/components/PrecioRef';
+import { preciosDe } from '@/lib/precios';
 import { MvTop } from '@/components/movil/partes';
 import { AnadirGaraje } from '@/components/movil/cliente';
 import { currentUser } from '@/lib/auth';
@@ -9,6 +11,7 @@ import { getCar, listings, offersOf, ownedMap, salesOf } from '@/lib/queries';
 import { TIER_LABEL, carUrl } from '@/lib/format';
 import { modoOf, one, type MvSP } from '@/lib/movil';
 import { i18n } from '@/lib/i18n';
+import { fichaDenunciaHref } from '@/lib/moderation';
 
 export const metadata = { title: 'Ficha' };
 
@@ -24,13 +27,18 @@ export default async function MvCoche({ params, searchParams }: { params: Promis
   const owned = ownedMap(user?.id, [car.id])[car.id] ?? 0;
   const offer = offersOf([car.id])[car.id];
   const sales = salesOf(car.id);
+  // Referencia con las dos fuentes por separado; eBay solo con el interruptor encendido.
+  const ref = await preciosDe(car);
+  // Ficha aportada por un coleccionista: se dice y se puede denunciar (no por su autor).
+  const fichaUsuario = car.added_by != null && !car.source_url;
+  const denunciaHref = fichaUsuario && car.added_by !== user?.id ? fichaDenunciaHref(car.id) : undefined;
   const ads = listings({ where: `l.car_id = ? AND l.status = 'active'`, params: [car.id], order: 'l.price ASC', limit: 6 });
   const specs: [string, string | null][] = [
     [t('Año'), car.year ? String(car.year) : null],
     [t('Serie'), car.series],
     [t('Color'), car.color],
     [t('Ruedas'), car.wheel_type],
-    [t('Código'), car.toy_number],
+    [t('Código'), car.toy_number ?? car.maker_ref],
     [t('Gama'), t(TIER_LABEL[car.tier] ?? car.tier)],
   ];
   return (
@@ -42,7 +50,7 @@ export default async function MvCoche({ params, searchParams }: { params: Promis
       </div>
       <div className="mv-head">
         <h2>{car.name}</h2>
-        <p>{[car.year, car.series].filter(Boolean).join(' · ')}</p>
+        <p>{[car.maker, car.year, car.series].filter(Boolean).join(' · ')}</p>
       </div>
       <div className="mv-price">
         <div>
@@ -60,10 +68,11 @@ export default async function MvCoche({ params, searchParams }: { params: Promis
           )}
         </div>
         <div style={{ textAlign: 'right' }}>
-          <small>{sales.n ? tn(sales.n, 'Media de {n} venta', 'Media de {n} ventas') : t('Aún sin ventas en la web')}</small>
-          {sales.avg != null && <strong style={{ fontSize: 20 }}>{money(sales.avg)}</strong>}
+          <small>{sales.n ? t('Ventas en la web') : t('Aún sin ventas en la web')}</small>
+          {sales.n > 0 && <strong style={{ fontSize: 20 }}>{sales.n}</strong>}
         </div>
       </div>
+      <PrecioRef propio={ref.propio} ebay={ref.ebay} className="mv-ref" />
       <div className="mv-acts">
         <AnadirGaraje carId={car.id} owned={owned} />
         <Link className="mv-btn ghost block" href={`/m/vender?coche=${encodeURIComponent(car.id)}${modo ? `&modo=${modo}` : ''}`}>{t('Vender el mío')}</Link>
@@ -71,6 +80,12 @@ export default async function MvCoche({ params, searchParams }: { params: Promis
       <dl className="mv-specs">
         {specs.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
       </dl>
+      {fichaUsuario && (
+        <div className="mv-acts">
+          <p className="small muted" style={{ margin: 0 }}>{t('Ficha añadida por un coleccionista, sin foto de catálogo.')}</p>
+          {denunciaHref && <Link className="mv-link" href={denunciaHref}>{t('Denunciar esta ficha')}</Link>}
+        </div>
+      )}
       {ads.length > 0 && (
         <section className="mv-sec">
           <header><h2>{t('En venta')}</h2></header>

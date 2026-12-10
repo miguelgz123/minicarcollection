@@ -4,6 +4,7 @@
 //   node scripts/catalog/scrape.mjs            # resumable: reuses data/catalog/raw cache
 //   node scripts/catalog/scrape.mjs --refresh  # re-list and re-download everything
 //   node scripts/catalog/scrape.mjs --no-images  # skip image URL resolution (offline rebuild)
+//   node scripts/catalog/scrape.mjs --marca=matchbox  # otra wiki con la misma estructura -> data/catalog/matchbox/
 //
 // Stages: 1) list all main-namespace articles  2) cache wikitext (50 pages/request)
 //         3) parse casting pages (version tables) + list/series pages (fallback rows)
@@ -12,18 +13,34 @@
 // Node built-ins only (global fetch). No dependencies.
 import fs from 'node:fs';
 import path from 'node:path';
-import { api, OUT, RAW, readJson, writeJson, pageUrl } from './lib-fetch.mjs';
+import { api, OUT, RAW, readJson, writeJson, pageUrl, useWiki, ROOT } from './lib-fetch.mjs';
+import { MARCAS } from './marcas.mjs';
 import { listAllPages, fetchAllWikitext, iterCachedPages } from './fetch-pages.mjs';
-import { clean, extractTables, toGrid, findTemplates, firstFile, bareFile, normFile, slugify, stripComments } from './lib-wikitext.mjs';
+import { clean, setPageTitle, extractTables, toGrid, findTemplates, firstFile, bareFile, normFile, slugify, stripComments } from './lib-wikitext.mjs';
 
 const ARGS = new Set(process.argv.slice(2));
-const MIN_YEAR = 1968;
+// Perfil de marca (scripts/catalog/marcas.mjs): sin --marca=<clave>, Hot Wheels exactamente como antes.
+// Con perfil, la salida va a data/catalog/<clave>/ y no toca la de Hot Wheels.
+const MARCA_KEY = (process.argv.find((a) => a.startsWith('--marca=')) || '').slice(8) || null;
+const PERFIL = MARCA_KEY ? MARCAS[MARCA_KEY] : null;
+if (MARCA_KEY && (!PERFIL || PERFIL.modo !== 'tablas')) throw new Error(`--marca=${MARCA_KEY}: no hay perfil de tablas en scripts/catalog/marcas.mjs`);
+if (PERFIL) useWiki(PERFIL.host, path.join(ROOT, 'data', 'catalog', MARCA_KEY));
+const MIN_YEAR = PERFIL ? PERFIL.minYear : 1968;
 const MAX_YEAR = 2027;
+const MARCA_NOMBRE = PERFIL ? PERFIL.marca : 'Hot Wheels';
+// Años que se reconocen en el texto: desde 1950 si la marca es anterior a Hot Wheels; si no, el patrón de siempre.
+const Y = MIN_YEAR < 1960 ? '19[5-9]\\d|20[0-2]\\d' : '19[6-9]\\d|20[0-2]\\d';
+const RE_YEAR = new RegExp(`\\b(${Y})\\b`);
+const RE_TITLE_START = new RegExp(`^(?:List of )?(${Y})\\b`);
+const RE_TITLE_PAREN = new RegExp(`\\((${Y})\\)\\s*$`);
+const RE_HEADING_YEAR = new RegExp(`^\\D{0,20}(${Y})\\D{0,30}$`);
+const RE_YEAR_LIST = new RegExp(`^List of (19|20)\\d\\d ${MARCA_NOMBRE}( \\(by Series\\))?$`, 'i');
 
 // ---------------------------------------------------------------- header mapping
 function fieldFor(h) {
   h = (h || '').toLowerCase().replace(/\s+/g, ' ').replace(/[:*]/g, '').trim();
   if (!h) return null;
+  for (const [re, f] of (PERFIL && PERFIL.headers) || []) if (re.test(h)) return f;
   if (/^(col(l|lector)?\.? ?(#|no\.?|number|num)|collector ?#|col#|collector no\.?)$/.test(h)) return 'collectorNumber';
   if (/^(year|release year|year released|released)$/.test(h)) return 'year';
   if (/^(series ?(#|no\.?|number)|# in series|number in series|#|no\.|seq\. ?#|first edition #|segment #)$/.test(h)) return 'seriesNumber';
@@ -66,7 +83,7 @@ function val(raw) {
 }
 function yearOf(s) {
   if (!s) return null;
-  const m = /\b(19[6-9]\d|20[0-2]\d)\b/.exec(s);
+  const m = RE_YEAR.exec(s);
   if (!m) return null;
   const y = Number(m[1]);
   return y >= MIN_YEAR && y <= MAX_YEAR ? y : null;
@@ -180,7 +197,7 @@ function castingInfo(page) {
 const NON_PRODUCT_TITLE = /(^mega brands$|^fisher-price$|^mattel games$|^barbie$|^list of sets and cases$|^lionchief$|^kinder joy$|video game|\(game\)|\(film\)|\(tv series\)|episode|acceleracers|battle force 5|world race|collector'?s? guide|price guide|\(book\)|wheel types?$|^list of hot wheels (wheel|designers|video)|track builder unleashed|unleashed|mario kart$)/i;
 
 function titleYear(title) {
-  let m = /^(?:List of )?((?:19[6-9]|20[0-2])\d)\b/.exec(title) || /\(((?:19[6-9]|20[0-2])\d)\)\s*$/.exec(title) || /\b((?:19[6-9]|20[0-2])\d)\b/.exec(title);
+  let m = RE_TITLE_START.exec(title) || RE_TITLE_PAREN.exec(title) || RE_YEAR.exec(title);
   return m ? Number(m[1]) : null;
 }
 function linkTarget(raw) {
@@ -201,7 +218,7 @@ const CODE3 = /\bcode[ -]?3\b/i;
 function headingYear(t) {
   for (let i = t.headings.length - 1; i >= 0; i--) {
     const h = t.headings[i];
-    if (/^\D{0,20}(19[6-9]\d|20[0-2]\d)\D{0,30}$/.test(h)) return yearOf(h);
+    if (RE_HEADING_YEAR.test(h)) return yearOf(h);
   }
   return null;
 }
@@ -218,6 +235,7 @@ async function build() {
 
   // ---- pass 1: casting pages
   for (const page of allPages) {
+    setPageTitle(page.title);
     const info = castingInfo(page);
     if (!info) continue;
     stats.castingPages++;
@@ -297,14 +315,16 @@ async function build() {
   const fbSeen = new Set();
   const listCheck = { rows: 0, covered: 0, byYear: {} };
   for (const page of allPages) {
+    setPageTitle(page.title);
     const isCastingPage = castings.has(page.title);
     if (isCastingPage && !deferred.has(page.title)) continue;
     if (NON_PRODUCT_TITLE.test(page.title)) continue;
     if (/\{\{\s*(disambig|designer|company tem|video_game_tem|game tep|episode tem|tv_tem|hw book tem)/i.test(page.text)) continue;
-    const isYearList = /^List of (19|20)\d\d Hot Wheels( \(by Series\))?$/i.test(page.title);
+    const isYearList = RE_YEAR_LIST.test(page.title);
     const ty = titleYear(page.title);
     const sourceUrl = pageUrl(page.title);
-    const pageSeries = page.title.replace(/\s*\((?:19|20)\d\d\)\s*$/, '');
+    // Una página «List of …» es un índice, no una serie: sus filas se quedan sin serie.
+    const pageSeries = /^list of\b/i.test(page.title) ? null : page.title.replace(/\s*\((?:19|20)\d\d\)\s*$/, '');
     const cand = isCastingPage ? deferred.get(page.title) : extractTables(page.text).map((t) => ({ t, pt: parseProductTable(t) }));
     for (const { t, pt } of cand) {
       if (!pt || !pt.cols.name) continue;

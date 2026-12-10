@@ -6,7 +6,7 @@ export const SITE = {
   shortName: 'MiniCar',
   tagline: 'El garaje del coleccionista de coches a escala',
   description:
-    'Catálogo completo de Hot Wheels, tu colección ordenada en un garaje digital y compraventa entre coleccionistas.',
+    'Catálogo de coches en miniatura (Hot Wheels, Matchbox, Tomica, Mini GT y más marcas), tu colección ordenada en un garaje digital y compraventa entre coleccionistas.',
 };
 
 // Coches de portada: deportivos elegidos a mano por la calidad de su foto. Rota uno por día.

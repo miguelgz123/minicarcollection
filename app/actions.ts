@@ -94,7 +94,7 @@ export async function logout() {
 export async function addToGarage(fd: FormData) {
   const carId = str(fd, 'car_id');
   const user = await requireUser(carUrl(carId));
-  if (!get('SELECT 1 FROM cars WHERE id = ?', carId)) redirect('/catalogo');
+  if (!get('SELECT 1 FROM cars WHERE id = ?', carId)) redirect('/descubrir');
   const qty = Math.min(99, Math.max(1, parseInt(str(fd, 'qty') || '1', 10) || 1));
   if (!canAdd(user.id)) redirect(`/vender?error=${encodeURIComponent('Has llegado al límite del garaje. Espera un rato y vuelve a probar.')}`);
   run(

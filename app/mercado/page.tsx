@@ -4,6 +4,7 @@ import { Filtros } from '@/components/Filtros';
 import { FilterForm } from '@/components/client';
 import { ShopCard } from '@/components/ShopCard';
 import { MorePages } from '@/components/ui';
+import { PageHead } from '@/components/estilos/PageHead';
 import { currentUser } from '@/lib/auth';
 import { CONDITIONS, PACKAGINGS, TIER_LABEL, carUrl } from '@/lib/format';
 import { i18n } from '@/lib/i18n';
@@ -11,9 +12,10 @@ import { browse, facet, upTo, type Browse } from '@/lib/market';
 import { own } from '@/lib/own';
 import { marks } from '@/lib/queries';
 import { flat } from '@/lib/safe';
+import { marcaPorSlug, slugDeMarca } from '@/lib/marcas.mjs';
 
 type SP = Promise<Record<string, string | undefined>>;
-type Query = Partial<Record<'q' | 'tier' | 'marca' | 'pack' | 'estado' | 'max' | 'orden' | 'pag', string>>;
+type Query = Partial<Record<'q' | 'tier' | 'fab' | 'marca' | 'pack' | 'estado' | 'max' | 'orden' | 'pag', string>>;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await i18n();
@@ -35,16 +37,18 @@ export default async function Mercado({ searchParams }: { searchParams: SP }) {
   const user = await currentUser();
   const max = Number((sp.max ?? '').replace(',', '.'));
   const f: Browse = {
-    q: sp.q?.trim().slice(0, 80) || undefined, tier: own(TIER_LABEL, sp.tier) ? sp.tier : undefined, marca: sp.marca?.slice(0, 60) || undefined,
+    q: sp.q?.trim().slice(0, 80) || undefined, tier: own(TIER_LABEL, sp.tier) ? sp.tier : undefined, fab: marcaPorSlug(sp.fab)?.name, marca: sp.marca?.slice(0, 60) || undefined,
     pack: PACKAGINGS.find((p) => p === sp.pack), estado: CONDITIONS.find((c) => c === sp.estado), max: max > 0 && Number.isFinite(max) ? max : undefined,
   };
   const orden = own({ barato: 'barato', caro: 'caro' } as const, sp.orden);
-  const q: Query = { ...f, max: f.max ? String(f.max) : undefined, orden };
+  // En la URL el fabricante va por su slug (?fab=matchbox), como en Descubrir.
+  const q: Query = { ...f, fab: slugDeMarca(f.fab) ?? undefined, max: f.max ? String(f.max) : undefined, orden };
   const r = browse(f, orden ?? 'nuevo', Math.trunc(Number(sp.pag)) || 1, 48);
   const m = marks(user?.id, r.items.map((c) => c.id));
   const euros = (n: number) => money(n).replace(/[.,]00(?!\d)/, '');
 
   const brands = facet(f, 'marca');
+  const fabs = facet(f, 'fab').map((x) => ({ ...x, slug: slugDeMarca(x.v) })).filter((x) => x.slug);
   const group = (key: 'tier' | 'marca' | 'pack' | 'estado', rows: { v: string; n: number }[], label = (v: string) => v) => rows.map((x) => ({
     key: x.v, label: label(x.v), n: x.n, on: f[key] === x.v, to: href({ ...q, [key]: f[key] === x.v ? undefined : x.v }),
   }));
@@ -54,7 +58,8 @@ export default async function Mercado({ searchParams }: { searchParams: SP }) {
     { name: t('Formato'), rows: group('pack', sorted(facet(f, 'pack'), PACKAGINGS), (v) => t(v)) },
     { name: t('Precio'), price: true, rows: upTo(f, [5, 15, 50]).map((x) => ({ key: String(x.v), label: t('Hasta {price}', { price: euros(x.v) }), n: x.n, on: f.max === x.v, to: href({ ...q, max: f.max === x.v ? undefined : String(x.v) }) })) },
     { name: t('Estado'), rows: group('estado', sorted(facet(f, 'estado'), CONDITIONS), (v) => t(v)) },
-    { name: t('Marca'), rows: group('marca', brands.filter((b, i) => i < 10 || b.v === f.marca)) },
+    { name: t('Fabricante'), rows: fabs.map((x) => ({ key: x.v, label: x.v, n: x.n, on: f.fab === x.v, to: href({ ...q, fab: f.fab === x.v ? undefined : x.slug! }) })) },
+    { name: t('Marca del coche'), rows: group('marca', brands.filter((b, i) => i < 10 || b.v === f.marca)) },
   ];
   const active = [
     f.q && { label: `«${f.q}»`, to: href({ ...q, q: undefined }) },
@@ -62,16 +67,14 @@ export default async function Mercado({ searchParams }: { searchParams: SP }) {
     f.pack && { label: t(f.pack), to: href({ ...q, pack: undefined }) },
     f.max && { label: t('Hasta {price}', { price: euros(f.max) }), to: href({ ...q, max: undefined }) },
     f.estado && { label: t(f.estado), to: href({ ...q, estado: undefined }) },
+    f.fab && { label: f.fab, to: href({ ...q, fab: undefined }) },
     f.marca && { label: f.marca, to: href({ ...q, marca: undefined }) },
   ].filter((x) => !!x);
   const nFilters = active.length - (f.q ? 1 : 0);
 
   return (
     <div className="mq">
-      <header className="ma-head">
-        <h1>{t('Mercado')}</h1>
-        <p role="status">{tn(r.cars, '{n} coche', '{n} coches')} · {tn(r.ads, '{n} anuncio', '{n} anuncios')}</p>
-      </header>
+      <PageHead title={t('Mercado')} live line={<>{tn(r.cars, '{n} coche', '{n} coches')} · {tn(r.ads, '{n} anuncio', '{n} anuncios')}</>} />
 
       <div className="ma-grid">
         <div className="ma-bar">
@@ -118,10 +121,9 @@ export default async function Mercado({ searchParams }: { searchParams: SP }) {
 
         <div className="ma-list">
           {r.items.length > 0
-            ? <div className="ma-cards">{r.items.map((c, i) => <ShopCard key={c.id} c={c} wished={!!m.wished[c.id]} eager={i < 8} href={`${carUrl(c.id)}${f.pack ? `?formato=${encodeURIComponent(f.pack)}` : ''}`} />)}</div>
+            ? <div className="ma-cards">{r.items.map((c, i) => <ShopCard key={c.id} c={c} wished={!!m.wished[c.id]} eager={i < 8} referencia href={`${carUrl(c.id)}${f.pack ? `?formato=${encodeURIComponent(f.pack)}` : ''}`} />)}</div>
             : <p className="empty">{t('No hay anuncios con esos filtros.')} <Link href="/mercado">{t('Ver todos los anuncios')}</Link>.</p>}
           <MorePages page={r.page} pages={r.pages} href={(n) => href({ ...q, pag: n > 1 ? String(n) : undefined })} />
-          <p className="ma-sell"><span>{t('¿Tienes alguno repetido?')}</span> <Link href="/vender" className="btn">{t('Vender un coche')}</Link></p>
         </div>
       </div>
     </div>

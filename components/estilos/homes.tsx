@@ -9,8 +9,8 @@ import { Slider } from './Slider';
 
 // Portadas de los estilos desarrollados. La cabecera y el pie los pone el marco del sitio (chrome.tsx),
 // porque son los mismos en todas las páginas.
-const brandUrl = (b: string) => `/catalogo?marca=${encodeURIComponent(b)}`;
-const tierUrl = (x: string) => `/catalogo?tier=${x}&vista=versiones&sort=recientes`;
+const brandUrl = (b: string) => `/descubrir?marca=${encodeURIComponent(b)}`;
+const tierUrl = (x: string) => `/descubrir?tier=${x}&vista=versiones&sort=recientes`;
 const sub = (c: { year: number | null; series: string | null }) => [c.year, c.series].filter(Boolean).join(' · ');
 
 function figs(d: Demo) {
@@ -45,7 +45,7 @@ function AstonMartin({ d }: { d: Demo }) {
 
       <section className="am-intro">
         <span>{d.site}</span>
-        <p>{t('{n} Hot Wheels catalogados desde {year}. Guarda los tuyos, descubre los que te faltan y encuentra a quien los vende.', { n: d.num(d.s.cars), year: d.s.miny })}</p>
+        <p>{t('{n} coches en miniatura catalogados desde {year}. Guarda los tuyos, descubre los que te faltan y encuentra a quien los vende.', { n: d.num(d.s.cars), year: d.s.miny })}</p>
       </section>
 
       <Slider className="am-models" label={t('Coches con vendedor ahora mismo')}>
@@ -135,7 +135,7 @@ function AstonMartin({ d }: { d: Demo }) {
       <section className="am-band">
         <h2>{t('Cada coche tiene su sitio')}</h2>
         <div>{figs(d).map(([n, l]) => <div key={l}><strong>{n}</strong><span>{l}</span></div>)}</div>
-        <Link href="/catalogo" className="am-btn white">{t('Explorar el catálogo')}</Link>
+        <Link href="/descubrir" className="am-btn white">{t('Explorar el catálogo')}</Link>
       </section>
     </div>
   );
@@ -150,7 +150,7 @@ function McLaren({ d }: { d: Demo }) {
         <div className="mc-stage"><Hero h={H[0]} eager /></div>
         <div className="mc-hero-txt">
           <h1>{t('Cada coche')}<br />{t('tiene su sitio')}</h1>
-          <Link href="/catalogo" className="mc-btn">{t('Catálogo')}</Link>
+          <Link href="/descubrir" className="mc-btn">{t('Catálogo')}</Link>
         </div>
         <Link href={carUrl(H[0].car.id)} className="mc-hero-tag"><span>{t('Pieza del día')}</span>{H[0].car.name}</Link>
       </section>
@@ -233,7 +233,7 @@ function McLaren({ d }: { d: Demo }) {
 function Bugatti({ d }: { d: Demo }) {
   const { t, tn, num, heroes: H } = d;
   const maison = [
-    { h: t('Catálogo'), s: t('{n} coches catalogados', { n: num(d.s.cars) }), href: '/catalogo', shot: H[1] },
+    { h: t('Catálogo'), s: t('{n} coches catalogados', { n: num(d.s.cars) }), href: '/descubrir', shot: H[1] },
     { h: t('Novedades {year}', { year: d.year }), s: t('Recién salidos'), href: '/novedades', shot: H[2] },
     { h: t('Mi garaje'), s: t('Tu colección, expuesta como se merece'), href: d.garage, shot: H[3] },
   ];
@@ -352,7 +352,7 @@ function Pagani({ d }: { d: Demo }) {
         <div className="pa-stage"><Hero h={H[0]} eager /></div>
         <div className="pa-mid">
           <h1>{t('Acto primero, escena una')}:<br />{H[0].car.name}.</h1>
-          <div className="pa-links"><Link href={carUrl(H[0].car.id)}>{t('Descubrir')}</Link><i /><Link href="/catalogo">{t('Catálogo')}</Link></div>
+          <div className="pa-links"><Link href={carUrl(H[0].car.id)}>{t('Descubrir')}</Link><i /><Link href="/descubrir">{t('Catálogo')}</Link></div>
         </div>
         <span className="pa-scroll"><i />{t('Desliza')}</span>
       </section>
@@ -360,7 +360,7 @@ function Pagani({ d }: { d: Demo }) {
       <section className="pa-scene dim">
         <div className="pa-stage"><Hero h={H[1]} /></div>
         <div className="pa-three">
-          <Link href="/catalogo">{t('Catálogo')}</Link><i />
+          <Link href="/descubrir">{t('Catálogo')}</Link><i />
           <Link href={d.garage}>{t('Garaje')}</Link><i />
           <Link href="/mercado">{t('Mercado')}</Link>
         </div>
@@ -371,7 +371,7 @@ function Pagani({ d }: { d: Demo }) {
         <div className="pa-stage"><Hero h={H[2]} /></div>
         <div className="pa-mid">
           <h2>{t('Acto segundo')}:<br />{t('{n} coches, desde {year}', { n: num(d.s.cars), year: d.s.miny })}.</h2>
-          <div className="pa-links"><Link href="/novedades">{t('Novedades {year}', { year: d.year })}</Link><i /><Link href="/catalogo">{t('Todas las marcas')}</Link></div>
+          <div className="pa-links"><Link href="/novedades">{t('Novedades {year}', { year: d.year })}</Link><i /><Link href="/descubrir">{t('Todas las marcas')}</Link></div>
         </div>
       </section>
 

@@ -58,9 +58,9 @@ const unesc = (s) => s.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/
 
 /** Visitante con sus cookies. `send` rellena el formulario de la página que contiene `mark` y lo envía como un navegador sin JavaScript. */
 class Visitor {
-  constructor(ip = '9.9.9.9') { this.jar = new Map(); this.ip = ip; }
+  constructor(ip = '9.9.9.9', base = URL_) { this.jar = new Map(); this.ip = ip; this.base = base; }
   async req(p, init = {}) {
-    const r = await fetch(URL_ + p, { redirect: 'manual', ...init, headers: { 'accept-language': 'es', 'x-forwarded-for': this.ip, cookie: [...this.jar].map(([k, v]) => `${k}=${v}`).join('; '), ...init.headers } });
+    const r = await fetch(this.base + p, { redirect: 'manual', ...init, headers: { 'accept-language': 'es', 'x-forwarded-for': this.ip, cookie: [...this.jar].map(([k, v]) => `${k}=${v}`).join('; '), ...init.headers } });
     for (const c of r.headers.getSetCookie()) { const [kv] = c.split(';'); const i = kv.indexOf('='); if (/max-age=0|1970/i.test(c)) this.jar.delete(kv.slice(0, i)); else this.jar.set(kv.slice(0, i), kv.slice(i + 1)); }
     return r;
   }
@@ -76,8 +76,8 @@ class Visitor {
   async post(p, fields) {
     const fd = new FormData();
     for (const [k, v] of Object.entries(fields)) fd.append(k, v);
-    const r = await this.req(p, { method: 'POST', body: fd, headers: { origin: URL_ } });
-    return (r.headers.get('location') ?? `(${r.status})`).replace(URL_, '');
+    const r = await this.req(p, { method: 'POST', body: fd, headers: { origin: this.base } });
+    return (r.headers.get('location') ?? `(${r.status})`).replace(this.base, '');
   }
   async send(p, mark, fields = {}) { return this.post(p, { ...(await this.form(p, mark)), ...fields }); }
 }
@@ -110,7 +110,9 @@ let car, listing, deal;
 test('páginas públicas con la base vacía; las de trabajo no existen', async () => {
   car = db.prepare('SELECT id FROM cars LIMIT 1').get().id;
   const v = new Visitor();
-  for (const p of ['/', '/catalogo', '/mercado', '/usuarios', '/novedades', '/login', '/registro', '/recuperar', '/legal/privacidad', `/coche/${encodeURIComponent(car)}`, '/robots.txt', '/manifest.webmanifest']) assert.equal((await v.html(p)).status, 200, p);
+  for (const p of ['/', '/descubrir', '/mercado', '/usuarios', '/novedades', '/login', '/registro', '/recuperar', '/legal/privacidad', `/coche/${encodeURIComponent(car)}`, '/robots.txt', '/manifest.webmanifest']) assert.equal((await v.html(p)).status, 200, p);
+  // El catálogo antiguo lleva a Descubrir sin perder la búsqueda.
+  { const r = await v.html('/catalogo?q=skyline&year=2024'); assert.equal(r.status, 308); assert.match(r.to ?? '', /\/descubrir\?q=skyline&year=2024$/); }
   for (const p of ['/estilos', '/estilos/usar?e=pagani', '/dev/hero', '/tendencias']) assert.equal((await v.html(p)).status, 404, p);
   for (const p of ['/garaje', '/cuenta', '/tratos', '/vender', '/admin/denuncias']) assert.match((await v.html(p)).to ?? '', /\/login/, p);
   assert.doesNotMatch((await v.html('/legal/privacidad')).text, /PENDIENTE|Borrador/);
@@ -302,7 +304,7 @@ test('desestimar una denuncia devuelve al trato el tiempo en pausa', async () =>
 
 test('parámetros raros no rompen la web ni cuelan mensajes', async () => {
   const v = new Visitor();
-  for (const p of ['/catalogo?color=constructor&sort=toString&tier=constructor&pais=valueOf&clase=constructor', '/catalogo?vista=versiones&clase=todo&page=100000', '/mercado?orden=constructor&tier=constructor&pack=x&estado=toString&marca=%25&max=1e999&pag=-4', '/mercado?q=a&q=b&max=5&pag=999', '/registro?error=a&error=b', '/novedades?anio=1&anio=2', '/usuarios?q=a&q=b', `/coche/${encodeURIComponent(car)}?ok=constructor&ok=a`]) assert.equal((await v.html(p)).status, 200, p);
+  for (const p of ['/descubrir?color=constructor&sort=toString&tier=constructor&pais=valueOf&clase=constructor', '/descubrir?vista=versiones&clase=todo&page=100000', '/mercado?orden=constructor&tier=constructor&pack=x&estado=toString&marca=%25&max=1e999&pag=-4', '/mercado?q=a&q=b&max=5&pag=999', '/registro?error=a&error=b', '/novedades?anio=1&anio=2', '/usuarios?q=a&q=b', `/coche/${encodeURIComponent(car)}?ok=constructor&ok=a`]) assert.equal((await v.html(p)).status, 200, p);
   for (const p of ['/garaje?orden=constructor&q=a&q=b&pag=9999', '/vender?coche=a&coche=b', '/u/bea_prueba?tipo=constructor&pag=-3', '/cuenta?correo=constructor']) assert.equal((await ana.html(p)).status, 200, p);
   assert.doesNotMatch((await v.html('/login?error=Llama%20al%20900')).text, /class="flash err"[^>]*>Llama/);
   assert.equal(await new Visitor('7.7.7.7').send('/login?next=/.//malo.example', 'name="password"', { username: 'bea_prueba', password: 'clave-larga-1' }), '/garaje');
@@ -323,6 +325,135 @@ test('portada: una versión para visitantes, otra para cuentas vacías y otra co
   assert.match(text, /Te pueden gustar/);
   assert.match(text, /Porque te gustan los/);
   assert.doesNotMatch(text.slice(text.indexOf('Te pueden gustar')).split('</section>')[0], new RegExp(`href="/coche/${owned.id}"`));
+});
+
+test('añadir a mano un coche de una marca sin catálogo: ficha, garaje y precio «sin datos», nunca 0 €', async () => {
+  const v = new Visitor('8.8.4.4');
+  await join(v, 'kaido_prueba');
+  const uid = db.prepare(`SELECT id FROM users WHERE username = 'kaido_prueba'`).get().id;
+  assert.equal(db.prepare(`SELECT COUNT(*) n FROM cars WHERE maker = 'Kaido House'`).get().n, 0, 'la marca no tiene catálogo');
+  const fields = { marca: 'Kaido House', nombre: 'Datsun 510 Wagon', referencia: 'KHMG999', anio: '2021', escala: '1:64', condition: 'Como nuevo', packaging: 'Suelto' };
+  const to = await v.send('/garaje/nuevo?marca=kaido-house', 'name="nombre"', fields);
+  assert.match(to, /^\/coche\/[^?]+\?ok=add$/, to);
+  const c = db.prepare(`SELECT id, maker, name, maker_ref, scale, added_by FROM cars WHERE maker = 'Kaido House'`).get();
+  assert.deepEqual([c.maker, c.name, c.maker_ref, c.scale, c.added_by], ['Kaido House', 'Datsun 510 Wagon', 'KHMG999', '1:64', uid]);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM garage WHERE user_id = ? AND car_id = ?').get(uid, c.id).n, 1);
+  // La misma referencia otra vez: va al garaje sin duplicar la ficha; y desde «vender» vuelve a /vender.
+  assert.match(await v.send('/garaje/nuevo?marca=kaido-house&desde=vender', 'name="nombre"', fields), /^\/vender\?garaje=\d+$/);
+  assert.equal(db.prepare(`SELECT COUNT(*) n FROM cars WHERE maker = 'Kaido House'`).get().n, 1);
+  const { APP_UA } = await import('../../lib/codigo.mjs');
+  for (const p of [to.split('?')[0], `/m${to.split('?')[0]}`]) {
+    const r = await v.req(p, p.startsWith('/m/') ? { headers: { 'user-agent': `Mozilla/5.0 ${APP_UA}` } } : {});
+    const status = r.status, text = await r.text();
+    assert.equal(status, 200, p);
+    assert.match(text, /Kaido House/, p);
+    assert.match(text, /Sin datos suficientes/, p);
+    assert.doesNotMatch(text, /eBay · precio pedido/, `${p}: sin el interruptor no sale eBay`);
+    assert.doesNotMatch(text, />\s*0(,00)?\s*€|€\s*0(\.00)?\b/, `${p}: nunca 0 €`);
+  }
+  const g = (await v.html('/garaje')).text;
+  assert.match(g, /Valor de referencia/);
+  assert.match(g, /Datsun 510 Wagon/);
+  // Una marca sin coches no rompe su página.
+  for (const p of ['/marcas', '/descubrir?fab=tomica', '/descubrir?fab=kaido-house']) assert.equal((await v.html(p)).status, 200, p);
+  // En el mercado no se escribe «sin datos» en cada tarjeta: eso queda en la ficha.
+  assert.doesNotMatch((await v.html('/mercado')).text, /Referencia: sin datos suficientes/);
+});
+
+test('fichas de coleccionista: aviso de duplicado, denuncia, «Retirar la ficha» y tope de 10 por hora', async () => {
+  const autor = new Visitor('8.8.2.2'), otro = new Visitor('8.8.2.3');
+  await join(autor, 'fichas_prueba');
+  await join(otro, 'denuncia_prueba');
+  const uid = db.prepare(`SELECT id FROM users WHERE username = 'fichas_prueba'`).get().id;
+  const base = { marca: 'Kaido House', anio: '2022', escala: '1:64', condition: 'Como nuevo', packaging: 'Suelto' };
+  const nueva = (nombre, extra = {}) => autor.send('/garaje/nuevo?marca=kaido-house', 'name="nombre"', { ...base, nombre, ...extra });
+  const to = await nueva('Nissan Sunny Truck');
+  assert.match(to, /^\/coche\/[^?]+\?ok=add$/, to);
+  const c = db.prepare(`SELECT id, rid FROM cars WHERE added_by = ? AND name = 'Nissan Sunny Truck'`).get(uid);
+  // Sin referencia y con la misma marca, nombre y año: se ofrece la que hay en vez de crear otra.
+  const dup = await nueva('nissan sunny truck');
+  assert.equal(dup, `/garaje/nuevo?marca=kaido-house&existe=${encodeURIComponent(c.id)}`);
+  assert.equal(db.prepare(`SELECT COUNT(*) n FROM cars WHERE added_by = ?`).get(uid).n, 1, 'no se duplica');
+  const aviso = (await autor.html(dup)).text;
+  assert.match(aviso, /Ya hay una ficha de Kaido House con ese nombre y año/);
+  assert.match(aviso, new RegExp(`href="/coche/${c.id}"`));
+  // Con referencia ya es otro coche y sí se crea.
+  assert.match(await nueva('Nissan Sunny Truck', { referencia: 'KH-DUP-2' }), /\?ok=add$/);
+
+  // La ficha dice de dónde sale; el enlace para denunciarla lo ve otro usuario, no su autor.
+  const href = `/denunciar?tipo=car&amp;id=${c.rid}`;
+  const propia = (await autor.html(`/coche/${c.id}`)).text;
+  assert.match(propia, /Ficha añadida por un coleccionista, sin foto de catálogo\./);
+  assert.ok(!propia.includes(href), 'el autor no se denuncia a sí mismo');
+  assert.ok((await otro.html(`/coche/${c.id}`)).text.includes(href), 'otro usuario ve «Denunciar esta ficha»');
+  assert.equal((await autor.html(`/denunciar?tipo=car&id=${c.rid}`)).status, 404);
+  const ok = await otro.send(`/denunciar?tipo=car&id=${c.rid}`, 'name="reason"', { reason: 'Spam o publicidad', details: 'La ficha no corresponde a ningún coche real.', truth: '1' });
+  assert.match(ok, /^\/denunciar\?ok=1/, ok);
+  const rep = db.prepare(`SELECT id, kind, target_id, about_user_id, status FROM reports WHERE kind = 'car' AND target_id = ?`).get(c.rid);
+  assert.deepEqual([rep.kind, rep.about_user_id, rep.status], ['car', uid, 'open']);
+
+  // Moderación: «Retirar la ficha». Nadie más la usa, así que desaparece con su entrada del garaje.
+  assert.match((await eva.html('/admin/denuncias')).text, /Retirar la ficha/);
+  assert.equal(await eva.send('/admin/denuncias', `name="id" value="${rep.id}"`, { action: 'removecar', note: 'Ficha sin coche real' }), '/admin/denuncias?ok=1');
+  assert.deepEqual({ ...db.prepare('SELECT status, action FROM reports WHERE id = ?').get(rep.id) }, { status: 'actioned', action: 'removecar' });
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM cars WHERE rid = ?').get(c.rid).n, 0);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM garage WHERE car_id = ?').get(c.id).n, 0);
+  assert.equal((await otro.html(`/coche/${c.id}`)).status, 404);
+
+  // Tope: 10 fichas nuevas por hora (ya lleva 2; la retirada también cuenta). La 11.ª no se crea.
+  for (let i = 3; i <= 10; i++) assert.match(await nueva(`Coche de prueba ${i}`), /\?ok=add$/, `ficha ${i}`);
+  const tope = await nueva('Coche de prueba 11');
+  assert.equal(tope, '/garaje/nuevo?marca=kaido-house&error=tope');
+  assert.match((await autor.html(tope)).text, /como mucho 10 por hora y 30 al día/);
+  assert.equal(db.prepare(`SELECT COUNT(*) n FROM cars WHERE added_by = ?`).get(uid).n, 9);
+  // Una referencia que ya está en el catálogo no crea ficha, así que no cuenta para el tope.
+  assert.match(await nueva('Datsun 510 Wagon', { referencia: 'KHMG999', anio: '2021' }), /\?ok=add$/);
+});
+
+test('eBay solo en la ficha: con el interruptor encendido, ni el mercado ni el garaje lo enseñan (contrato §8.1.2 y §9.3)', async () => {
+  // Segundo servidor sobre la misma base, con el interruptor encendido, claves de mentira y tope diario 0: si falta
+  // la caché no se pide nada a eBay (no sale ninguna llamada). La caché lleva datos ficticios (mediana 77,77 €).
+  const PORT2 = 3292, URL2 = `http://127.0.0.1:${PORT2}`;
+  const s2 = spawn(process.execPath, [NEXT, 'start', '-p', String(PORT2)], {
+    cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...ENV, PRECIOS_EBAY_AGREGADOS: '1', EBAY_CLIENT_ID: 'prueba-ficticia', EBAY_CLIENT_SECRET: 'prueba-ficticia', PRECIOS_EBAY_TOPE_DIA: '0', PRECIOS_EBAY_MERCADO: 'EBAY_ES' },
+  });
+  s2.log = ''; s2.stdout.on('data', (d) => (s2.log += d)); s2.stderr.on('data', (d) => (s2.log += d));
+  try {
+    await until(() => fetch(`${URL2}/salud`).then((r) => r.ok, () => false), 'arranque del segundo servidor', 40000).catch((e) => { throw new Error(`${e.message}\n${s2.log}`); });
+    const v = new Visitor('8.8.3.3', URL2);
+    await join(v, 'ebay_prueba');
+    const uid = db.prepare(`SELECT id FROM users WHERE username = 'ebay_prueba'`).get().id;
+    const enVenta = db.prepare(`SELECT DISTINCT car_id id FROM listings WHERE status = 'active'`).all().map((r) => r.id);
+    assert.ok(enVenta.length > 0, 'hay anuncios en el mercado');
+    const coche = enVenta[0];
+    const nombre = db.prepare('SELECT name FROM cars WHERE id = ?').get(coche).name;
+    db.prepare('INSERT INTO garage (user_id, car_id) VALUES (?, ?)').run(uid, coche);
+    const cache = db.prepare(`INSERT INTO price_cache (car_id, source, market, status, min, median, max, n, url, fetched_at) VALUES (?, 'ebay', 'EBAY_ES', 'ok', 66.66, 77.77, 88.88, 12, NULL, ?)
+      ON CONFLICT (car_id, source, market) DO UPDATE SET status = 'ok', min = 66.66, median = 77.77, max = 88.88, n = 12, fetched_at = excluded.fetched_at`);
+    const ahora = new Date().toISOString();
+    for (const id of enVenta) cache.run(id, ahora);
+    const { APP_UA } = await import('../../lib/codigo.mjs');
+    const app = { headers: { 'user-agent': `Mozilla/5.0 ${APP_UA}` } };
+    const get = async (p, init = {}) => { const r = await v.req(p, init); return { status: r.status, text: await r.text() }; };
+    // La ficha (web y app) sí lleva su bloque de eBay, aparte.
+    for (const [p, init] of [[`/coche/${encodeURIComponent(coche)}`, {}], [`/m/coche/${encodeURIComponent(coche)}`, app]]) {
+      const { status, text } = await get(p, init);
+      assert.equal(status, 200, p);
+      assert.match(text, /pr-ebay/, `${p}: la ficha enseña el bloque de eBay`);
+      assert.match(text, /77,77/, `${p}: con la mediana de la caché`);
+    }
+    // Mercado y garaje, web y app: nada con origen eBay, aunque la caché lo tenga.
+    for (const [p, init] of [['/mercado', {}], ['/m/mercado', app], ['/garaje', {}], ['/m/garaje', app]]) {
+      const { status, text } = await get(p, init);
+      assert.equal(status, 200, p);
+      if (p.endsWith('garaje')) assert.ok(unesc(text).includes(nombre), `${p}: el coche está en el garaje`);
+      assert.doesNotMatch(text, /pr-ebay|precio pedido|77,77|66,66|88,88/, `${p}: sin datos de eBay`);
+    }
+  } finally {
+    s2.kill(); await new Promise((r) => (s2.exitCode != null ? r() : s2.on('exit', r)));
+    db.exec(`DELETE FROM price_cache WHERE source = 'ebay'`);
+  }
 });
 
 test('copia de seguridad con la web en marcha, y restauración', () => {

@@ -219,6 +219,9 @@ db.exec(`
   DELETE FROM wishlist WHERE user_id IN (${inList});
   DELETE FROM follows WHERE follower_id IN (${inList}) OR followed_id IN (${inList});
   DELETE FROM list_items WHERE list_id IN (SELECT id FROM lists WHERE user_id IN (${inList}));
+  DELETE FROM post_likes WHERE user_id IN (${inList}) OR post_id IN (SELECT id FROM posts WHERE user_id IN (${inList}));
+  DELETE FROM post_comments WHERE user_id IN (${inList}) OR post_id IN (SELECT id FROM posts WHERE user_id IN (${inList}));
+  DELETE FROM posts WHERE user_id IN (${inList});
 `);
 // Perfiles: ciudad, «sobre mí» y una fecha de alta anterior a todo lo que han hecho. Los vendedores
 // enseñan su garaje; la cuenta «demo» empieza privada para poder probar el cambio.
@@ -542,10 +545,36 @@ db.exec(`DELETE FROM lists WHERE user_id IN (${inList}) AND id NOT IN (${keep.jo
 for (const [a, b] of [[demo, rafa], [demo, iker], [demo, lola], [lola, demo], [sth, demo], [rafa, paco], [paco, rafa], [iker, sth], [lola, rafa], [sth, iker]]) {
   addFollow.run(a, b, fmt(at(10 + Math.floor(r() * 180))));
 }
+
+// ---------- comunidad: unas pocas publicaciones de ejemplo (solo en esta base; producción sale sin ninguna) ----------
+// Textos genéricos de coleccionista, sin precios ni datos de nadie. El coche enlazado sale del garaje de quien publica.
+const addPost = db.prepare('INSERT INTO posts (user_id, body, car_id, garage_id, created_at) VALUES (?,?,?,?,?)');
+const addComment = db.prepare('INSERT INTO post_comments (post_id, user_id, body, created_at) VALUES (?,?,?,?)');
+const addLike = db.prepare('INSERT OR IGNORE INTO post_likes (post_id, user_id, created_at) VALUES (?,?,?)');
+const fromGarage = (u) => db.prepare('SELECT id, car_id FROM garage WHERE user_id = ? ORDER BY created_at DESC, id LIMIT 1').get(u);
+const POSTS = [
+  { user: rafa, days: 12, car: true, body: 'Hoy ha entrado este en la vitrina. Llevaba tiempo detrás de él.',
+    comments: [[demo, 'Qué buena pieza. ¿Lo tienes en blíster o suelto?'], [rafa, 'Suelto, pero en muy buen estado.']], likes: [demo, lola, paco] },
+  { user: lola, days: 7, car: false, body: '¿Cómo guardáis los blísteres para que no se doblen las esquinas? Acepto ideas.',
+    comments: [[sth, 'Protectores de plástico y en vertical, nunca apilados.'], [iker, 'Yo uso cajas de archivo con separadores.']], likes: [demo, sth] },
+  { user: iker, days: 4, car: true, body: 'Ordenando la colección por años. Este es de los que más me gustan.',
+    comments: [], likes: [sth] },
+  { user: demo, days: 2, car: true, body: 'Primera publicación desde la cuenta de demostración. Este es uno de mis favoritos.',
+    comments: [[lola, '¡Bienvenido a la comunidad!']], likes: [lola, rafa] },
+];
+for (const P of POSTS) {
+  const g = P.car ? fromGarage(P.user) : undefined;
+  const when = at(P.days);
+  const id = gid(addPost.run(P.user, P.body, g ? g.car_id : null, g ? g.id : null, fmt(when)));
+  P.comments.forEach(([u, text], k) => addComment.run(id, u, text, fmt(when + (k + 1) * 3 * H)));
+  P.likes.forEach((u, k) => addLike.run(id, u, fmt(when + (k + 1) * 2 * H)));
+  if (P.user === demo) key.publicacion = id;
+}
 db.exec('COMMIT');
 
 // ---------- resumen ----------
 const c = (t, w = '') => db.prepare(`SELECT COUNT(*) c FROM ${t} ${w}`).get().c;
 console.log(`Demo lista: ${c('users')} usuarios, ${c('garage')} coches en garajes, ${c('listings')} anuncios (${c('listings', "WHERE status = 'active'")} activos), `
-  + `${c('deals')} tratos, ${c('messages')} mensajes, ${c('ratings')} valoraciones, ${c('wishlist')} deseos, ${c('lists')} listas, ${c('follows')} seguidos.`);
+  + `${c('deals')} tratos, ${c('messages')} mensajes, ${c('ratings')} valoraciones, ${c('wishlist')} deseos, ${c('lists')} listas, ${c('follows')} seguidos, `
+  + `${c('posts')} publicaciones, ${c('post_comments')} comentarios, ${c('post_likes')} me gusta.`);
 console.log('Recorridos de la cuenta demo (ids):', JSON.stringify(key));

@@ -8,6 +8,8 @@ import { Menu, NavA } from './Menu';
 import { ModoSwitch } from './Modo';
 import { Buscador } from './Buscador';
 import { Arrow, Burger, Mark } from './parts';
+import { UserMenu } from './UserMenu';
+import { guestLinks, peopleLinks, userLinks } from './cuenta-links';
 
 /** Lo que necesitan la cabecera y el pie de un estilo para pintarse en cualquier página. */
 export type Chrome = {
@@ -17,15 +19,12 @@ export type Chrome = {
   /** El diseño de la web tiene modo noche; los ejemplos no. */
   modo: boolean;
 };
-const LEGAL = 'Proyecto independiente de coleccionistas. Hot Wheels es una marca de Mattel, Inc.; este sitio no está afiliado ni patrocinado por Mattel. Datos e imágenes de catálogo aportados por la comunidad (Hot Wheels Wiki, CC BY-SA).';
-const brandUrl = (b: string) => `/catalogo?marca=${encodeURIComponent(b)}`;
-const tierUrl = (x: string) => `/catalogo?tier=${x}&vista=versiones`;
+const LEGAL = 'Proyecto independiente de coleccionistas. Hot Wheels y Matchbox son marcas de Mattel, Inc.; las demás marcas pertenecen a sus titulares. Este sitio no está afiliado ni patrocinado por Mattel ni por los demás fabricantes. Datos e imágenes de catálogo de wikis de coleccionistas en Fandom (CC BY-SA); el detalle de la fuente está en cada ficha.';
+const brandUrl = (b: string) => `/descubrir?marca=${encodeURIComponent(b)}`;
+const tierUrl = (x: string) => `/descubrir?tier=${x}&vista=versiones`;
 
-const mainNav = (c: Chrome): [string, string][] => {
-  const n: [string, string][] = [['/mercado', 'Mercado'], ['/catalogo', 'Explorar'], ['/novedades', 'Novedades'], ['/garaje', 'Mi garaje']];
-  if (c.user) n.push(['/tratos', 'Chat']);
-  return n;
-};
+/** Menú principal (Miguel, 9 dic): estas cuatro y en este orden. Lo personal va en el menú del usuario (cuenta-links.ts). */
+const mainNav = (): [string, string][] => [['/', 'Inicio'], ['/novedades', 'Novedades'], ['/descubrir', 'Descubrir'], ['/mercado', 'Mercado']];
 const Search = () => <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>;
 const Person = () => <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1-4 3.5-6 7-6s6 2 7 6" /></svg>;
 
@@ -35,34 +34,27 @@ function Panel({ c }: { c: Chrome }) {
   return (
     <>
       <nav className="e-menu-nav" aria-label={t('Principal')}>
-        {mainNav(c).map(([h, l], i) => (
-          <NavA key={h} href={h}><small>{String(i + 1).padStart(2, '0')}</small><span>{t(l)}</span>{h === '/tratos' && c.unread > 0 && <b>{c.unread > 9 ? '9+' : c.unread}</b>}</NavA>
+        {mainNav().map(([h, l], i) => (
+          <NavA key={h} href={h}><small>{String(i + 1).padStart(2, '0')}</small><span>{t(l)}</span></NavA>
         ))}
       </nav>
       <div className="e-menu-side">
-        <form action="/catalogo" role="search" className="e-menu-search">
+        <form action="/descubrir" role="search" className="e-menu-search">
           <input name="q" type="search" placeholder={t('Buscar coches…')} aria-label={t('Buscar en el catálogo')} />
           <button aria-label={t('Buscar')}><Search /></button>
         </form>
         <nav className="e-menu-more" aria-label={t('Secciones')}>
-          <Link href="/usuarios">{t('Coleccionistas')}</Link>
           <Link href="/vender">{t('Vender un coche')}</Link>
-          {user && <Link href="/listas">{t('Mis listas')}</Link>}
-          {user && <Link href="/ventas">{t('Mis ventas')}</Link>}
+          {peopleLinks(t, !!user).map(([h, l]) => <Link key={h} href={h}>{l}</Link>)}
+          <Link href="/sugerir">{t('Sugerir un coche')}</Link>
         </nav>
         <div className="e-menu-acct">
           {user ? (
             <>
-              <Link href={`/u/${encodeURIComponent(user.username)}`}>@{user.username}</Link>
-              <Link href="/cuenta">{t('Mi cuenta')}</Link>
+              {userLinks(t, user.username).map(([h, l]) => <Link key={h} href={h}>{l}{h === '/tratos' && c.unread > 0 && <b>{c.unread > 9 ? '9+' : c.unread}</b>}</Link>)}
               <form action={logout}><button>{t('Salir')}</button></form>
             </>
-          ) : (
-            <>
-              <Link href="/login">{t('Entrar')}</Link>
-              <Link href="/registro">{t('Crear garaje')}</Link>
-            </>
-          )}
+          ) : guestLinks(t).map(([h, l]) => <Link key={h} href={h}>{l}</Link>)}
         </div>
         <PrefsSwitch />
         {c.modo && <ModoSwitch label={t('Cambiar entre modo día y modo noche')} />}
@@ -82,14 +74,13 @@ export function ThemeHeader({ slug, c }: { slug: Tema; c: Chrome }) {
         <header className="fe-top">
           <Link href="/" className="fe-logo" aria-label={c.site}><Mark /><span className="fe-word">{c.site}</span></Link>
           <nav aria-label={t('Principal')}>
-            {mainNav(c).map(([h, l]) => <NavA key={h} href={h}>{t(l)}{h === '/tratos' && c.unread > 0 && <b aria-label={t('{n} sin leer', { n: c.unread })}>{c.unread > 9 ? '9+' : c.unread}</b>}</NavA>)}
+            {mainNav().map(([h, l]) => <NavA key={h} href={h}>{t(l)}</NavA>)}
           </nav>
           <span className="fe-tools">
             <Buscador className="fe-field"><Search /><span>{t('Busca un coche, una serie o un número')}</span><kbd>/</kbd></Buscador>
             <Link href="/vender" className="fe-sell">{t('Vender')}</Link>
-            <ModoSwitch label={t('Cambiar entre modo día y modo noche')} />
-            <Link href={acct(c)} className="fe-acct">{c.user ? `@${c.user.username}` : t('Entrar')}</Link>
-            {menu('fe-burger', <Burger />)}
+            {/* En el móvil el menú del usuario está en la barra inferior (TabBar); aquí se oculta por CSS. */}
+            <UserMenu className="fe-user" user={c.user?.username ?? null} unread={c.unread} modo={c.modo} />
           </span>
         </header>
       );
@@ -99,7 +90,7 @@ export function ThemeHeader({ slug, c }: { slug: Tema; c: Chrome }) {
           {menu('am-menu', <Burger />)}
           <Link href="/" className="am-logo"><Mark />{c.site}</Link>
           <span className="am-acts">
-            <Link href="/catalogo" className="am-btn white">{t('Explorar')}</Link>
+            <Link href="/descubrir" className="am-btn white">{t('Explorar')}</Link>
             <Link href={c.garage} className="am-btn glass">{t('Mi garaje')}</Link>
           </span>
         </header>
@@ -109,7 +100,7 @@ export function ThemeHeader({ slug, c }: { slug: Tema; c: Chrome }) {
         <header className="mc-top">
           {menu('mc-menu', <><i /><i /></>)}
           <Link href="/" className="mc-logo">{c.site}</Link>
-          <Link href="/catalogo" className="mc-find">{t('Buscar un coche')}</Link>
+          <Link href="/descubrir" className="mc-find">{t('Buscar un coche')}</Link>
         </header>
       );
     case 'bugatti':
@@ -125,7 +116,7 @@ export function ThemeHeader({ slug, c }: { slug: Tema; c: Chrome }) {
         <header className="pa-top">
           <Link href="/" className="pa-logo">{c.site}</Link>
           <span className="pa-tools">
-            <Link href="/catalogo" aria-label={t('Buscar')}><Search /></Link>
+            <Link href="/descubrir" aria-label={t('Buscar')}><Search /></Link>
             <Link href={acct(c)} aria-label={c.user ? t('Mi perfil') : t('Entrar')}><Person /></Link>
           </span>
           {menu('pa-menu', <Burger />)}
@@ -138,7 +129,7 @@ function Cols({ c, cls }: { c: Chrome; cls: string }) {
   const { t } = c;
   return (
     <div className={cls}>
-      <div><h4>{t('Explorar')}</h4>{mainNav(c).map(([h, l]) => <Link key={h} href={h}>{t(l)}</Link>)}<Link href="/usuarios">{t('Coleccionistas')}</Link><Link href="/vender">{t('Vender un coche')}</Link></div>
+      <div><h4>{t('Explorar')}</h4>{mainNav().map(([h, l]) => <Link key={h} href={h}>{t(l)}</Link>)}<Link href="/usuarios">{t('Coleccionistas')}</Link><Link href="/vender">{t('Vender un coche')}</Link><Link href="/sugerir">{t('Sugerir un coche')}</Link></div>
       <div><h4>{t('Por marca')}</h4>{c.brands.slice(0, 6).map((b) => <Link key={b.brand} href={brandUrl(b.brand)}>{b.brand}</Link>)}</div>
       <div><h4>{t('Los más buscados')}</h4>{c.tiers.map((x) => <Link key={x.tier} href={tierUrl(x.tier)}>{t(TIER_LABEL[x.tier])}</Link>)}</div>
     </div>
@@ -183,13 +174,13 @@ export function ThemeFooter({ slug, c }: { slug: Tema; c: Chrome }) {
       return (
         <footer className="mc-foot">
           <div className="mc-cols">
-            <div><h4>{t('Explorar')}</h4>{mainNav(c).map(([h, l]) => <Link key={h} href={h}>{t(l)}</Link>)}<Link href="/usuarios">{t('Coleccionistas')}</Link></div>
+            <div><h4>{t('Explorar')}</h4>{mainNav().map(([h, l]) => <Link key={h} href={h}>{t(l)}</Link>)}<Link href="/usuarios">{t('Coleccionistas')}</Link></div>
             <div><h4>{t('Por marca')}</h4>{c.brands.slice(0, 5).map((b) => <Link key={b.brand} href={brandUrl(b.brand)}>{b.brand}</Link>)}</div>
             <div><h4>{t('Los más buscados')}</h4>{c.tiers.map((x) => <Link key={x.tier} href={tierUrl(x.tier)}>{t(TIER_LABEL[x.tier])}</Link>)}</div>
-            <form action="/catalogo" role="search">
+            <form action="/descubrir" role="search">
               <h4>{t('Buscar')}</h4>
               <label><input name="q" type="search" placeholder={t('Busca un modelo: Skyline, 911, Bone Shaker…')} aria-label={t('Buscar en el catálogo')} /><button aria-label={t('Buscar')}><Arrow /></button></label>
-              <small>{t('{n} Hot Wheels catalogados desde {year}.', { n: c.cars, year: c.miny })}</small>
+              <small>{t('{n} coches en miniatura catalogados desde {year}.', { n: c.cars, year: c.miny })}</small>
             </form>
           </div>
           <p className="mc-legal">{t(LEGAL)}</p>
@@ -213,7 +204,7 @@ export function ThemeFooter({ slug, c }: { slug: Tema; c: Chrome }) {
     case 'pagani':
       return (
         <footer className="pa-foot">
-          <nav className="pa-three">{mainNav(c).slice(0, 3).map(([h, l], i) => <span key={h}>{i > 0 && <i />}<Link href={h}>{t(l)}</Link></span>)}</nav>
+          <nav className="pa-three">{mainNav().slice(1, 4).map(([h, l], i) => <span key={h}>{i > 0 && <i />}<Link href={h}>{t(l)}</Link></span>)}</nav>
           <nav className="pa-foot-legal"><Legals c={c} /></nav>
           <PrefsSwitch />
           <small>{t(LEGAL)}</small>

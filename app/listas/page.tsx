@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CarImage } from '@/components/CarImage';
 import { SubmitButton } from '@/components/client';
+import { PageHead } from '@/components/estilos/PageHead';
 import { requireUser } from '@/lib/auth';
 import { i18n } from '@/lib/i18n';
 import { flat } from '@/lib/safe';
@@ -20,11 +21,8 @@ export default async function Listas({ searchParams }: { searchParams: Promise<R
   const lists = listsOf(user.id);
   return (
     <>
-      <div className="sec-head">
-        <h1>{t('Mis listas')}</h1>
-        <Link href="/garaje" className="link-arrow">{t('Mi garaje')}</Link>
-      </div>
-      <p className="muted">{t('Agrupa coches como quieras: los que buscas para un proyecto, los que llevas a una feria, tus favoritos de una marca… Cada lista es privada salvo que la hagas pública.')}</p>
+      <PageHead title={t('Mis listas')} line={t('Agrupa coches como quieras. Cada lista es privada salvo que la hagas pública.')}
+        action={<Link href="/garaje" className="link-arrow">{t('Mi garaje')}</Link>} />
       {sp.ok === 'borrada' && <p className="flash ok" role="status">{t('Lista borrada.')}</p>}
       {sp.error && <p className="flash err" role="alert">{sp.error === 'limite' ? t('Has llegado al máximo de {n} listas.', { n: MAX_LISTS }) : t('Ponle un nombre a la lista.')}</p>}
 

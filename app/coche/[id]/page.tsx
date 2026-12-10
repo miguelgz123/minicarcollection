@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CarImage } from '@/components/CarImage';
+import { PrecioRef } from '@/components/PrecioRef';
+import { preciosDe } from '@/lib/precios';
 import { PriceChart, Stars, TierBadge } from '@/components/ui';
 import { scores } from '@/lib/deals';
 import { flat, decode } from '@/lib/safe';
@@ -16,6 +18,8 @@ import { CONDITIONS, KIND_LABEL, PACKAGINGS, carUrl } from '@/lib/format';
 import { currentUser } from '@/lib/auth';
 import { addToGarage } from '@/app/actions';
 import { i18n } from '@/lib/i18n';
+import { fichaDenunciaHref } from '@/lib/moderation';
+import { MARCA_POR_DEFECTO, slugDeMarca, wikiDeUrl } from '@/lib/marcas.mjs';
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; orden?: string; lista?: string; formato?: string }> };
 
@@ -50,11 +54,13 @@ export default async function CarPage({ params, searchParams }: Props) {
   const buy = lowest(forSale.filter((l) => l.seller_id !== user?.id));
   const sold = listings({ where: `l.status = 'sold' AND l.car_id = ?${fmt ? ' AND l.packaging = ?' : ''}`, params: fmt ? [car.id, fmt] : [car.id], order: 'l.sold_at DESC', limit: 8 });
   const sales = salesOf(car.id, fmt);
+  // Precio de referencia: la fuente propia y la de eBay por separado (eBay solo con el interruptor encendido).
+  const ref = await preciosDe(car, { packaging: fmt });
   // Las demás versiones del modelo; primero las que se pueden comprar.
   const others = car.casting ? all<Car>(
-    `SELECT * FROM cars c WHERE casting = ? AND id != ?
+    `SELECT * FROM cars c WHERE casting = ? AND maker = ? AND id != ?
      ORDER BY EXISTS (SELECT 1 FROM listings l WHERE l.car_id = c.id AND l.status = 'active') DESC, (image_url IS NULL), year DESC LIMIT 14`,
-    car.casting, car.id,
+    car.casting, car.maker, car.id,
   ) : [];
   const m = marks(user?.id, [car.id, ...others.map((c) => c.id)]);
   const ctx = seriesContext(user?.id, car);
@@ -65,10 +71,18 @@ export default async function CarPage({ params, searchParams }: Props) {
   };
   const orden = sp.orden === 'recientes' ? 'recientes' : undefined;
   const sell = `/vender?coche=${encodeURIComponent(car.id)}`;
+  // Fabricante del juguete (Hot Wheels, Matchbox…): su página y el enlace al modelo dentro de esa marca.
+  const fab = slugDeMarca(car.maker);
+  const modelHref = `/descubrir?casting=${encodeURIComponent(car.casting ?? '')}${fab ? `&fab=${fab}` : ''}`;
+  const wiki = wikiDeUrl(car.source_url);
+  // Denuncia de fichas de usuario: no a sí mismo (reportTarget no lo admite).
+  const denunciaHref = car.added_by != null && !car.source_url && car.added_by !== user?.id ? fichaDenunciaHref(car.id) : undefined;
   // Las etiquetas se quedan en español aquí y se traducen al pintarlas.
   const specs: [string, string | null | number][] = [
-    ['Clase', car.kind !== 'car' && KIND_LABEL[car.kind] ? t(KIND_LABEL[car.kind]) : null], ['Marca', car.brand], ['Año', car.year], ['Serie', car.series],
-    ['Nº en la serie', car.series_number], ['Nº de colección', car.collector_number], ['Toy #', car.toy_number],
+    ['Fabricante', car.maker], ['Escala', car.scale],
+    ['Clase', car.kind !== 'car' && KIND_LABEL[car.kind] ? t(KIND_LABEL[car.kind]) : null], ['Marca del coche', car.brand], ['Año', car.year], ['Serie', car.series],
+    ['Nº en la serie', car.series_number], ['Nº de colección', car.collector_number],
+    [car.maker === MARCA_POR_DEFECTO ? 'Toy #' : 'Referencia', car.toy_number ?? car.maker_ref],
     ['Color', car.color], ['Decoración', car.tampo], ['Base', car.base_color], ['Cristales', car.window_color],
     ['Interior', car.interior_color], ['Ruedas', car.wheel_type], ['Fabricado en', car.country], ['Notas', car.notes],
   ];
@@ -76,9 +90,10 @@ export default async function CarPage({ params, searchParams }: Props) {
   return (
     <div className="ficha fc">
       <p className="crumbs">
-        <Link href="/catalogo">{t('Explorar')}</Link>
-        {car.brand && <> › <Link href={`/catalogo?marca=${encodeURIComponent(car.brand)}`}>{car.brand}</Link></>}
-        {car.casting && <> › <Link href={`/catalogo?casting=${encodeURIComponent(car.casting)}`}>{car.casting}</Link></>}
+        <Link href="/descubrir">{t('Descubrir')}</Link>
+        {fab && <> › <Link href={`/descubrir?fab=${fab}`}>{car.maker}</Link></>}
+        {car.brand && <> › <Link href={`/descubrir?marca=${encodeURIComponent(car.brand)}`}>{car.brand}</Link></>}
+        {car.casting && <> › <Link href={modelHref}>{car.casting}</Link></>}
       </p>
 
       <div className="fc-grid">
@@ -97,14 +112,14 @@ export default async function CarPage({ params, searchParams }: Props) {
                   <b>{m.offers[c.id] ? money(m.offers[c.id].from) : ' '}</b>
                 </Link>
               ))}
-              <Link href={`/catalogo?casting=${encodeURIComponent(car.casting ?? '')}`} className="fc-all">{t('Ver todas')}</Link>
+              <Link href={modelHref} className="fc-all">{t('Ver todas')}</Link>
             </nav>
           )}
         </div>
 
         <aside className="fc-buy">
           <p className="fc-kind">
-            {car.series ? <Link href={seriesUrl({ series: car.series, year: car.year })}>{[car.series, car.year].filter(Boolean).join(' · ')}</Link> : [car.brand, car.year].filter(Boolean).join(' · ') || 'Hot Wheels'}
+            {car.series ? <Link href={seriesUrl({ series: car.series, year: car.year })}>{[car.series, car.year].filter(Boolean).join(' · ')}</Link> : [car.brand, car.year].filter(Boolean).join(' · ') || car.maker}
           </p>
           <h1>{car.name}</h1>
           <p className="fc-sub">{[car.color, car.toy_number].filter(Boolean).join(' · ')}</p>
@@ -154,10 +169,10 @@ export default async function CarPage({ params, searchParams }: Props) {
             </p>
           )}
 
+          <PrecioRef propio={ref.propio} ebay={ref.ebay} />
           {sales.n > 0 && (
             <dl className="fc-figs">
               <div><dt>{t('Última venta')}</dt><dd>{sold[0] ? money(sold[0].price) : '—'}</dd></div>
-              <div><dt>{t('Venta media')}</dt><dd>{sales.avg != null ? money(sales.avg) : '—'}</dd></div>
               <div><dt>{t('Ventas')}</dt><dd>{sales.n}</dd></div>
             </dl>
           )}
@@ -286,7 +301,9 @@ export default async function CarPage({ params, searchParams }: Props) {
               </p>
             )}
             <p className="small muted fc-src">
-              {car.source_url && <span>{t('Datos y foto:')} <a href={car.source_url} target="_blank" rel="noreferrer">Hot Wheels Wiki</a>{t(', licencia CC BY-SA.')}</span>}
+              {car.source_url && <span>{t('Datos y foto:')} <a href={car.source_url} target="_blank" rel="noreferrer">{wiki ?? t('la fuente')}</a>{car.licence ? t(', licencia {licence}.', { licence: car.licence }) : '.'}</span>}
+              {car.added_by != null && !car.source_url && <span>{t('Ficha añadida por un coleccionista, sin foto de catálogo.')}</span>}
+              {denunciaHref && <Link href={denunciaHref} className="report-link">{t('Denunciar esta ficha')}</Link>}
               <Link href={`/sugerir?coche=${encodeURIComponent(car.id)}`} className="report-link">{t('¿Falta una versión o hay un dato mal? Avísanos')}</Link>
             </p>
           </section>

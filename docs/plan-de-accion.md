@@ -69,6 +69,22 @@ Quedan para enero: Google Play público (12 probadores durante 14 días), App St
 
 **Límite:** a la IA solo se le manda la foto del usuario, sin datos de localización. Las fotos de la wiki no se envían ni se descargan (no habrá abogado que lo revise por ahora, así que el límite sigue).
 
+### Cambio del 9 de diciembre (noche): responder a Diecarz
+
+Encargo de Miguel tras ver al competidor diecarz.com (análisis en `trabajo/investigacion/diecarz-2026-12-09.md`): es un gestor de colección con comunidad y 13 marcas, sin compraventa. Se hace ya, sin mover el jueves 17:
+
+| Qué | Termina cuando | Estado (10 dic) |
+|---|---|---|
+| Menú: a la izquierda Inicio, Novedades, Descubrir, Mercado; a la derecha lo del usuario (perfil, garaje, chat…) | Visto en escritorio y móvil | **Hecha**: `/catalogo` pasa a `/descubrir` (308); visto en Chrome headless a 375 y 1440 px. Sin probar en móvil real ni con lector de pantalla (`trabajo/imagen/entrega.md`) |
+| Limpieza breve de la imagen en las páginas que no son la portada | Visto en día y noche; la portada no cambia | **Hecha**: 60 combinaciones (15 páginas × 2 anchos × día/noche) sin desborde; la portada no se ha tocado. Las capturas no se miraron una a una (`trabajo/imagen/entrega.md`) |
+| Comunidad ligera en Novedades: publicaciones con foto, comentarios, me gusta y seguir | Pruebas en verde; revisada | **Hecha**: `comunidad.test` 13/13 y `npm test` 121/121; revisada (`revision.md`, cambios) y corregida en la ronda 2, que no ha tenido segunda pasada del revisor. Sin probar en navegador ni con fotos de cámara reales (`trabajo/comunidad/entrega.md`) |
+| Todas las marcas que tiene Diecarz, por fases según haya fuente con licencia | Cada marca importada lleva su fuente y licencia | **Hecha la primera fase**: 9 marcas con catálogo (91.994 fichas en la base de producción de prueba), cada una con `FUENTE.md` y licencia CC BY-SA 3.0 comprobada; otras 8 «en construcción» con ficha de usuario, sin wiki con licencia (`trabajo/marcas/entrega.md`) |
+| Precios reales de eBay y otras fuentes permitidas: mínimo, mediana y máximo | Se ve en la ficha con fecha y número de muestras; sin dato, se dice | **Hecha con datos propios; eBay construido y apagado** (`PRECIOS_EBAY_AGREGADOS`, solo en la ficha). «Sin datos suficientes» cuando faltan muestras. eBay sin probar con datos reales (faltan las claves, T-5014) (`trabajo/precios/entrega.md`, `trabajo/union/entrega.md`) |
+
+Con esto queda decidida la parte de eBay de T-5008. Lo que necesite cuenta o clave de Miguel va a `estado/para_miguel.csv`.
+
+**eBay (D-5002, 10 dic):** Miguel decide no pedir permiso a eBay y usar sus datos por la API oficial. El correo no se envía y queda archivado en `_archivo/2026-12-10/correo-ebay-borrador.md`. El contrato de la API (3 sep 2025, §8.1.4 y §9.3) prohíbe sin permiso escrito mostrar estadísticas derivadas de sus datos; el riesgo lo asume Miguel y eBay puede retirar las claves. Los datos se presentan como «precio pedido en anuncios activos», con enlace a eBay, y solo en la ficha. Si retiran las claves, la web sigue con los datos propios.
+
 ### Fase 1. Diseño (lunes 7)
 
 Qué falla hoy, visto en pantalla:
@@ -227,11 +243,12 @@ Nada de esto me detiene; cuando una tarea depende de un punto de esta lista, la 
 | Fase D | Alta fiscal y cuenta en la pasarela de pago | Pendiente |
 | E2, E3 | Cuentas de desarrollador de Google (25 $) y Apple (99 $/año) | Pendiente; urgente para el 17 dic |
 | Prueba de Google | 12–20 coleccionistas con Android y su Gmail (T-5012, Nacho) | Pendiente; antes del 15 dic |
-| — | Decidir cómo se cierra el trato sin pasarela y si se muestran anuncios de eBay | Pendiente |
+| — | Decidir cómo se cierra el trato sin pasarela y si se muestran anuncios de eBay | Pendiente el trato sin pasarela; lo de eBay, decidido en D-5002 (10/12) |
 | C1, C4 | Cuenta en fal.ai con saldo (10–20 USD) y la clave en `.env.local` como `FAL_KEY` (T-5009; prioridad del 6/12: mejorar el 3D) | Hecho el 6/12: fal conectado como plugin |
 | C9–C11 | 100–200 fotos de coches propios (sueltos y en blíster) en `trabajo/foto/muestra/` (T-5010) | A medias: 20 fotos de 10 coches en blíster el 9/12; faltan sueltos |
 | C9–C11 | Activar los 100 $ de API al mes de Claude Max y poner la clave en `.env.local` como `ANTHROPIC_API_KEY` (T-5011) | Hecho el 9/12 |
 | I4, I5, E1 | Crear el proyecto de Firebase (avisos) y la cuenta de Codemagic (compila Android e iPhone en la nube: este equipo no tiene JDK ni SDK de Android) (T-5013). Identificador de la app: `com.minicarcollection.app`, que sale del nombre decidido el 9/12 | Pendiente; antes del 14 dic |
+| Precios | Cuenta de desarrollador de eBay (developer.ebay.com, alta gratuita), aceptar el contrato de la API y pedir el keyset de producción; las claves van en `.env.local` como `EBAY_CLIENT_ID` y `EBAY_CLIENT_SECRET` (T-5014). Sin claves no hay datos de eBay. D-5002 (10/12): Miguel decidió no pedir permiso a eBay; el correo está archivado en `_archivo/2026-12-10/`. Con las claves se enciende `PRECIOS_EBAY_AGREGADOS=1` | Pendiente |
 
 ## 7. Avance
 
@@ -254,3 +271,4 @@ Nada de esto me detiene; cuando una tarea depende de un punto de esta lista, la 
 | 2026-12-09 | **Nombre: «Mini Car Collection»** (decisión de Miguel) aplicado en la web, la app (`com.minicarcollection.app`, nombre corto «MiniCar»), el servidor (`deploy/`) y los documentos. Los ids internos (`garaje164` en `estado/`, `launch.json`, cookies) no cambian. Comprobación de marca en `trabajo/nombre/comprobacion-nombre.md`: el nombre exacto no está registrado en TMview, pero «Minicar» sí lo está en juguetes (Alemania y Francia) y «MINI» es de BMW. Riesgo de oposición medio-alto si se registra la marca. Lo revisa el abogado (T-5005). Dominios .com y .shop probablemente libres (sin confirmar en un registrador); el usuario de Instagram ya está cogido. |
 | 2026-12-09 | Miguel decide salir como «Mini Car Collection» **sin registrar la marca** y sin que el abogado revise el nombre (presupuesto). Riesgo aceptado y anotado en `estado/decisiones.md`. T-5005 no cambia: sigue cubriendo los datos del titular y los textos legales. |
 | 2026-12-09 | Miguel decide que los **textos legales salen el 17 sin revisión de abogado** (presupuesto). T-5005 queda solo en los datos del titular (nombre, NIF, domicilio, correo), que la ley exige igualmente. El aviso de borrador de `/legal` ya no pide abogado. Las fotos de la wiki siguen sin enviarse ni descargarse. |
+| 2026-12-10 | **Respuesta a Diecarz: las cinco tareas hechas, sin commit.** **Menú e imagen:** menú nuevo (Inicio, Novedades, Descubrir, Mercado a la izquierda; buscador, Vender y desplegable del usuario a la derecha; «Tú» en la barra del móvil), `/catalogo` pasa a `/descubrir` y una sola cabecera de página; la portada no cambia. **Comunidad ligera** en `/novedades` (publicaciones con foto, comentarios, me gusta, seguir, denuncias y borrado de cuenta), revisada y corregida. **Marcas:** 9 con catálogo (Hot Wheels, Matchbox, Tomica, Mini GT, Maisto, Tarmac Works, M2 Machines, Inno Models, Majorette) con 91.994 fichas en la base de producción de prueba, cada una con su fuente y licencia CC BY-SA; 8 «en construcción» (Kaido House, BBR, Pop Race, Bburago, Jada, Greenlight, Johnny Lightning, Auto World) con ficha de usuario. **Precios** mínimo, mediana y máximo con datos propios (rango solo con 10 o más vendedores; con 5 a 9, solo la mediana); el bloque de eBay está construido y **apagado** (`PRECIOS_EBAY_AGREGADOS`), solo en la ficha, en bloque aparte. **D-5002:** Miguel decide no pedir permiso a eBay; el correo se archiva en `_archivo/2026-12-10/`; nueva T-5014 (cuenta de desarrollador y claves). **Comprobación final:** `npm test` 121/121, `tsc` sin errores, `i18n` 1465 frases y 0 sin traducir, `next build` correcto. **Pendiente:** eBay sin probar con datos reales; app sin probar en un móvil real; licencia del texto de las fichas de usuario (decisión de Miguel, sin abrir aún); años de Majorette (pueden ser los de la página índice); tipos de anuncio nuevos (busco, intercambio, lote) para después; `.env.example` sin los cinco nombres de variables de precios (`EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`, `PRECIOS_EBAY_AGREGADOS`, `PRECIOS_EBAY_TOPE_DIA`, `PRECIOS_EBAY_MERCADO`; ver `trabajo/precios/entrega.md`); sin commit. |

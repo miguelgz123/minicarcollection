@@ -6,14 +6,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const SECTION: Record<string, string[]> = {
-  '/catalogo': ['/catalogo', '/coche', '/usuarios', '/u/'],
+  '/descubrir': ['/descubrir', '/coche', '/modelo', '/usuarios', '/u/'],
   '/mercado': ['/mercado', '/anuncio', '/vender'],
-  '/tratos': ['/tratos', '/ventas'],
 };
-/** Enlace de navegación que se marca cuando estás en su sección. */
+/** Enlace de navegación que se marca cuando estás en su sección. Inicio solo se marca en la portada. */
 export function NavA({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
   const path = usePathname();
-  const on = (SECTION[href] ?? [href]).some((p) => path.startsWith(p));
+  const on = href === '/' ? path === '/' : (SECTION[href] ?? [href]).some((p) => path.startsWith(p));
   return <Link href={href} className={className} aria-current={on ? 'page' : undefined}>{children}</Link>;
 }
 

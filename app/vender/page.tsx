@@ -10,6 +10,9 @@ import { CONDITIONS, PACKAGINGS } from '@/lib/format';
 import { requireUser } from '@/lib/auth';
 import { createListing } from '@/app/actions';
 import { i18n } from '@/lib/i18n';
+// Solo la fuente propia: el contrato con eBay (§9.5) no deja usar sus datos para fijar el precio de un anuncio.
+import { precioPropioDe } from '@/lib/precios';
+import { PrecioLinea } from '@/components/PrecioRef';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await i18n();
@@ -39,7 +42,7 @@ export default async function Vender({ searchParams }: { searchParams: SP }) {
     return (
       <>
         <h1>{t('Vender un coche')}</h1>
-        <p className="muted">{t('Elige qué coche de tu garaje quieres anunciar. ¿No lo tienes guardado? Búscalo en el')} <Link href="/catalogo">{t('catálogo')}</Link> {t('y pulsa «Vender este coche».')}</p>
+        <p className="muted">{t('Elige qué coche de tu garaje quieres anunciar. ¿No lo tienes guardado? Búscalo en el')} <Link href="/descubrir">{t('catálogo')}</Link> {t('y pulsa «Vender este coche».')} {t('¿Es de una marca sin catálogo o no lo encuentras?')} <Link href="/garaje/nuevo?desde=vender">{t('Añádelo a mano')}</Link>.</p>
         <div className="grid">
           {items.map((it, i) => (
             <CarCard key={it.gid} car={it} eager={i < 8} href={`/vender?garaje=${it.gid}`}>
@@ -52,7 +55,7 @@ export default async function Vender({ searchParams }: { searchParams: SP }) {
           <div className="empty">
             <p><strong>{t('No tienes coches libres para vender.')}</strong></p>
             <p>{t('Añade coches a tu garaje desde el catálogo, o revisa los que ya tienes anunciados en')} <Link href="/ventas">{t('Ventas')}</Link>.</p>
-            <p><Link href="/catalogo" className="btn">{t('Ir al catálogo')}</Link></p>
+            <p><Link href="/descubrir" className="btn">{t('Ir al catálogo')}</Link></p>
           </div>
         )}
       </>
@@ -63,6 +66,7 @@ export default async function Vender({ searchParams }: { searchParams: SP }) {
   const lastSale = get<{ price: number }>(`SELECT price FROM listings WHERE car_id = ? AND status = 'sold' ORDER BY sold_at DESC LIMIT 1`, car.id);
   // El precio se escribe y se guarda siempre en euros; solo cambia el separador decimal según el idioma.
   const suggested = (cheapest?.p ?? lastSale?.price)?.toFixed(2) ?? '';
+  const ref = precioPropioDe(car, { packaging: g?.packaging });
 
   return (
     <>
@@ -73,10 +77,11 @@ export default async function Vender({ searchParams }: { searchParams: SP }) {
         <div className="detail-img"><CarImage src={car.image_url} alt={car.name} color={car.color} width={900} eager /></div>
         <form action={createListing} className="panel form-col">
           <h2>{car.name}</h2>
-          <p className="muted">{[car.year, car.series, car.color].filter(Boolean).join(' · ')}</p>
+          <p className="muted">{[car.maker, car.year, car.series, car.color].filter(Boolean).join(' · ')}</p>
           <ul className="guide">
             <li><span className="muted">{t('Más barato a la venta')}</span> <strong>{cheapest?.n ? `${money(cheapest.p)} (${tn(cheapest.n, '{n} anuncio', '{n} anuncios')})` : t('nadie lo vende ahora')}</strong></li>
             {lastSale && <li><span className="muted">{t('Última venta aquí')}</span> <strong>{money(lastSale.price)}</strong></li>}
+            <li><PrecioLinea p={ref} /></li>
           </ul>
           {g ? <input type="hidden" name="gid" value={g.id} /> : <input type="hidden" name="car_id" value={car.id} />}
           <PhotoField />

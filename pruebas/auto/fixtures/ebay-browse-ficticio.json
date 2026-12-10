@@ -1,0 +1,24 @@
+{
+  "_aviso": "DATOS FICTICIOS para pruebas. Imitan la forma de una respuesta de item_summary/search de la Browse API de eBay; ningún anuncio, precio, id ni enlace es real. La referencia ZZZ01 no existe.",
+  "total": 17,
+  "limit": 200,
+  "itemSummaries": [
+    { "itemId": "v1|ficticio-01|0", "title": "Hot Wheels '67 Camaro 2020 blue ZZZ01", "price": { "value": "3.00", "currency": "EUR" }, "conditionId": "1000", "buyingOptions": ["FIXED_PRICE"] },
+    { "itemId": "v1|ficticio-02|0", "title": "Hot Wheels 1967 Camaro 2020 azul", "price": { "value": "4.00", "currency": "EUR" }, "conditionId": "1000", "buyingOptions": ["FIXED_PRICE"] },
+    { "itemId": "v1|ficticio-03|0", "title": "Hotwheels 67 Camaro blue 2020 mainline", "price": { "value": "3.50", "currency": "EUR" }, "conditionId": "3000", "buyingOptions": ["FIXED_PRICE", "BEST_OFFER"] },
+    { "itemId": "v1|ficticio-04|0", "title": "Hot Wheels '67 Camaro 2020 Blue", "price": { "value": "4.50", "currency": "USD" }, "conditionId": "1000", "buyingOptions": ["FIXED_PRICE"] },
+    { "itemId": "v1|ficticio-05|0", "title": "Hot Wheels '67 Camaro 2020 blue", "price": { "value": "5.00", "currency": "EUR" }, "conditionId": "1000", "buyingOptions": ["FIXED_PRICE"] },
+    { "itemId": "v1|ficticio-06|0", "title": "Hot Wheels '67 Camaro 2020 blue RARE!!", "price": { "value": "60.00", "currency": "EUR" }, "conditionId": "1000", "buyingOptions": ["FIXED_PRICE"] },
+    { "itemId": "v1|ficticio-07|0", "title": "Lot of 10 Hot Wheels '67 Camaro 2020 blue", "price": { "value": "20.00", "currency": "EUR" }, "conditionId": "1000", "buyingOptions": ["FIXED_PRICE"] },
+    { "itemId": "v1|ficticio-08|0", "title": "Hot Wheels '67 Camaro 2020 blue custom real riders", "price": { "value": "25.00", "currency": "EUR" }, "conditionId": "1000", "buyingOptions": ["FIXED_PRICE"] },
+    { "itemId": "v1|ficticio-09|0", "title": "Hot Wheels '67 Camaro 2020 blue", "price": { "value": "1.00", "currency": "EUR" }, "conditionId": "7000", "buyingOptions": ["FIXED_PRICE"] },
+    { "itemId": "v1|ficticio-10|0", "title": "Hot Wheels '67 Camaro 2020 red", "price": { "value": "3.00", "currency": "EUR" }, "conditionId": "1000", "buyingOptions": ["FIXED_PRICE"] },
+    { "itemId": "v1|ficticio-11|0", "title": "Hot Wheels '67 Camaro 2020 blue ZZZ02", "price": { "value": "3.00", "currency": "EUR" }, "conditionId": "1000", "buyingOptions": ["FIXED_PRICE"] },
+    { "itemId": "v1|ficticio-12|0", "title": "Matchbox '67 Camaro 2020 blue", "price": { "value": "3.00", "currency": "EUR" }, "conditionId": "1000", "buyingOptions": ["FIXED_PRICE"] },
+    { "itemId": "v1|ficticio-13|0", "title": "Hot Wheels '67 Camaro 2020 blue", "price": { "value": "300", "currency": "XYZ" }, "conditionId": "1000", "buyingOptions": ["FIXED_PRICE"] },
+    { "itemId": "v1|ficticio-14|0", "title": "Hot Wheels '67 Camaro 2020 blue", "price": { "value": "0.99", "currency": "EUR" }, "conditionId": "1000", "buyingOptions": ["AUCTION"] },
+    { "itemId": "v1|ficticio-15|0", "title": "Hot Wheels '67 Camaro 2020 blue 5 pack", "price": { "value": "12.00", "currency": "EUR" }, "conditionId": "1000", "buyingOptions": ["FIXED_PRICE"] },
+    { "itemId": "v1|ficticio-16|0", "title": "Hot Wheels Camaro 2020 blue", "price": { "value": "3.00", "currency": "EUR" }, "conditionId": "1000", "buyingOptions": ["FIXED_PRICE"] },
+    { "itemId": "v1|ficticio-17|0", "title": "Hot Wheels '67 Camaro 2020 blue (varios colores)", "price": { "value": "3.00", "currency": "EUR" }, "conditionId": "1000", "buyingOptions": ["FIXED_PRICE"], "itemGroupType": "SELLER_DEFINED_VARIATIONS" }
+  ]
+}

@@ -34,7 +34,7 @@ export default async function MvMercado({ searchParams }: { searchParams: MvSP }
       </nav>
       {r.items.length ? (
         <div className="mv-grid" style={{ paddingTop: 14 }}>
-          {r.items.map((c, i) => <ShopCard key={c.id} c={c} wished={!!m.wished[c.id]} href={mvCar(c.id)} i={i} eager={i < 4} />)}
+          {r.items.map((c, i) => <ShopCard key={c.id} c={c} wished={!!m.wished[c.id]} href={mvCar(c.id)} i={i} eager={i < 4} referencia />)}
         </div>
       ) : (
         <section className="mv-empty"><p>{q ? t('Nadie vende «{q}» ahora mismo.', { q }) : t('No hay nada a la venta todavía.')}</p></section>

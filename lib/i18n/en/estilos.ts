@@ -60,14 +60,14 @@ export const ESTILOS_UI: Record<string, string> = {
   '{name}: arrastra para girarlo': '{name}: drag to rotate it',
   'Secciones': 'Sections', 'Vender': 'Sell', 'Entrar': 'Sign in',
   'Buscar un coche': 'Find a car',
-  '{n} Hot Wheels catalogados desde {year}.': '{n} Hot Wheels catalogued since {year}.',
+  '{n} coches en miniatura catalogados desde {year}.': '{n} miniature cars catalogued since {year}.',
   // Portadas de ejemplo (/estilos)
   'Cada coche tiene su sitio.': 'Every car has its place.',
   'Tu colección empieza aquí.': 'Your collection starts here.',
   'Encuentra el tuyo.': 'Find yours.',
   'Recién salidos, ya catalogados': 'Just released, already catalogued',
   'El catálogo, cada día': 'The catalogue, every day',
-  '{n} Hot Wheels catalogados desde {year}': '{n} Hot Wheels catalogued since {year}',
+  '{n} coches en miniatura catalogados desde {year}': '{n} miniature cars catalogued since {year}',
   'Una gama': 'An extraordinary', 'extraordinaria': 'range',
   'De la vitrina': 'From the display case', 'a tu colección': 'to your collection',
   'El catálogo': 'The catalogue', 'en cifras': 'in numbers',
@@ -75,4 +75,8 @@ export const ESTILOS_UI: Record<string, string> = {
   'Añade un coche con un toque, mira qué te falta en cada serie y enséñala solo si quieres.':
     'Add a car with one tap, see what you are missing in each series and show it off only if you want to.',
   'Con vendedor': 'With a seller',
+  // Menú del usuario (9 de diciembre)
+  'Perfil': 'Profile', 'Cuenta': 'Account', 'Crear cuenta': 'Sign up', 'Menú de {name}': 'Menu for {name}',
+  'Entrar o crear cuenta': 'Log in or sign up', 'Modo noche': 'Dark mode', 'Sugerir un coche': 'Suggest a car',
+  'Agrupa coches como quieras. Cada lista es privada salvo que la hagas pública.': 'Group cars however you like. Each list is private unless you make it public.',
 };

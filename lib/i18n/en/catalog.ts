@@ -53,8 +53,8 @@ export const CATALOG: Record<string, string> = {
   'Cada coche': 'Every car',
   'tiene su': 'has its',
   'sitio': 'place',
-  '{n} Hot Wheels catalogados desde {year}. Guarda los tuyos, descubre los que te faltan y encuentra a quien los vende.':
-    '{n} Hot Wheels cataloged since {year}. Save yours, discover the ones you are missing and find who is selling them.',
+  '{n} coches en miniatura catalogados desde {year}. Guarda los tuyos, descubre los que te faltan y encuentra a quien los vende.':
+    '{n} miniature cars cataloged since {year}. Save yours, discover the ones you are missing and find who is selling them.',
   'Busca un modelo: Skyline, 911, Bone Shaker…': 'Search for a model: Skyline, 911, Bone Shaker…',
   'Buscar': 'Search',
   'Mis series': 'My series',
@@ -101,7 +101,7 @@ export const CATALOG: Record<string, string> = {
   'Busca el primero que tengas a mano y guárdalo. El resto de tu colección viene detrás.':
     'Find the first one you have at hand and save it. The rest of your collection will follow.',
   'Antes quiero mirar': 'Let me look around first',
-  '{name} es un proyecto independiente, sin relación con Mattel.': '{name} is an independent project, not connected to Mattel.',
+  '{name} es un proyecto independiente, sin relación con Mattel ni con los demás fabricantes.': '{name} is an independent project, not connected to Mattel or to the other manufacturers.',
 
   // ── Catálogo ──
   'Catálogo': 'Catalog',
@@ -204,8 +204,8 @@ export const CATALOG: Record<string, string> = {
   'Ver los {n}': 'See all {n}',
   'Para completarlas': 'To complete',
   'tienes {n}': 'you have {n}',
-  'Datos del catálogo de la comunidad (Hot Wheels Wiki). Solo se conoce el año de cada coche, no la fecha exacta de salida, así que no hay calendario por meses.':
-    'Data from the community catalog (Hot Wheels Wiki). Only the year of each car is known, not the exact release date, so there is no month-by-month calendar.',
+  'Datos del catálogo de la comunidad (las wikis de Fandom de cada marca). Solo se conoce el año de cada coche, no la fecha exacta de salida, así que no hay calendario por meses.':
+    'Data from the community catalog (the Fandom wiki of each brand). Only the year of each car is known, not the exact release date, so there is no month-by-month calendar.',
 
   // ── Ficha del coche ──
   'Coche no encontrado': 'Car not found',

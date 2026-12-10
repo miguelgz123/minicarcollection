@@ -58,7 +58,7 @@ export async function demoData(first: string) {
     tiers: tierTiles(['sth', 'th', 'rlc', 'redline']).filter((x) => x.car),
     site: SITE.name,
     garage: user ? '/garaje' : '/registro',
-    nav: [['/catalogo', 'Explorar'], ['/novedades', 'Novedades'], ['/mercado', 'Mercado'], ['/garaje', 'Mi garaje'], ['/tratos', 'Chat']] as [string, string][],
+    nav: [['/descubrir', 'Explorar'], ['/novedades', 'Novedades'], ['/mercado', 'Mercado'], ['/garaje', 'Mi garaje'], ['/tratos', 'Chat']] as [string, string][],
   };
 }
 export type Demo = Awaited<ReturnType<typeof demoData>>;

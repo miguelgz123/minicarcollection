@@ -4,8 +4,8 @@ import type { Demo } from './data';
 import { Arrow, Burger, Hero, Mark, Pic } from './parts';
 import { Slider } from './Slider';
 
-const brandUrl = (b: string) => `/catalogo?marca=${encodeURIComponent(b)}`;
-const LEGAL = 'Proyecto independiente de coleccionistas. Hot Wheels es una marca de Mattel, Inc.; este sitio no está afiliado ni patrocinado por Mattel. Datos e imágenes de catálogo aportados por la comunidad (Hot Wheels Wiki, CC BY-SA).';
+const brandUrl = (b: string) => `/descubrir?marca=${encodeURIComponent(b)}`;
+const LEGAL = 'Proyecto independiente de coleccionistas. Hot Wheels y Matchbox son marcas de Mattel, Inc.; las demás marcas pertenecen a sus titulares. Este sitio no está afiliado ni patrocinado por Mattel ni por los demás fabricantes. Datos e imágenes de catálogo de wikis de coleccionistas en Fandom (CC BY-SA); el detalle de la fuente está en cada ficha.';
 
 /* ----------------------------------------------------------------- MASERATI */
 export function Maserati({ d }: { d: Demo }) {
@@ -15,12 +15,12 @@ export function Maserati({ d }: { d: Demo }) {
     <div className="ma">
       <header className="ma-top">
         <span className="ma-left">
-          <Link href="/catalogo" className="ma-menu" aria-label={t('Menú')}><Burger /></Link>
+          <Link href="/descubrir" className="ma-menu" aria-label={t('Menú')}><Burger /></Link>
           {d.nav.slice(0, 4).map(([h, l]) => <Link key={h} href={h}>{t(l)}</Link>)}
         </span>
         <Link href="/" className="ma-logo" aria-label={d.site}><Mark /></Link>
         <span className="ma-right">
-          <Link href="/catalogo">{t('Buscar un coche')}</Link>
+          <Link href="/descubrir">{t('Buscar un coche')}</Link>
           <Link href={d.garage} className="ma-btn">{d.user ? t('Mi garaje') : t('Crear mi garaje')}</Link>
         </span>
       </header>
@@ -39,11 +39,11 @@ export function Maserati({ d }: { d: Demo }) {
 
       <section className="ma-title">
         <h2>{t('El catálogo, cada día')}</h2>
-        <span>{t('{n} Hot Wheels catalogados desde {year}', { n: num(d.s.cars), year: d.s.miny })}</span>
+        <span>{t('{n} coches en miniatura catalogados desde {year}', { n: num(d.s.cars), year: d.s.miny })}</span>
       </section>
       <section className="ma-film">
         <div className="ma-stage film"><Hero h={H[4]} /></div>
-        <Link href="/catalogo">{t('Explorar el catálogo')}</Link>
+        <Link href="/descubrir">{t('Explorar el catálogo')}</Link>
       </section>
 
       <section className="ma-range">
@@ -90,7 +90,7 @@ export function Koenigsegg({ d }: { d: Demo }) {
     <div className="ko">
       <header className="ko-top">
         <Link href="/" className="ko-logo"><Mark />{d.site}</Link>
-        <Link href="/catalogo" className="ko-menu" aria-label={t('Menú')}><Burger /></Link>
+        <Link href="/descubrir" className="ko-menu" aria-label={t('Menú')}><Burger /></Link>
       </header>
 
       <Slider className="ko-hero" label={t('Piezas destacadas')} labels={H.slice(0, 5).map((h) => h.car.name)}>
@@ -110,8 +110,8 @@ export function Koenigsegg({ d }: { d: Demo }) {
         <span className="ko-label">{t('El catálogo')}<br />{t('en cifras')}</span>
         <h2><span>{num(d.s.cars)}</span><span>{t('coches')}</span></h2>
         <div className="ko-copy">
-          <p>{t('{n} Hot Wheels catalogados desde {year}. Guarda los tuyos, descubre los que te faltan y encuentra a quien los vende.', { n: num(d.s.cars), year: d.s.miny })}</p>
-          <Link href="/catalogo" className="ko-btn">{t('Explorar el catálogo')}<Arrow /></Link>
+          <p>{t('{n} coches en miniatura catalogados desde {year}. Guarda los tuyos, descubre los que te faltan y encuentra a quien los vende.', { n: num(d.s.cars), year: d.s.miny })}</p>
+          <Link href="/descubrir" className="ko-btn">{t('Explorar el catálogo')}<Arrow /></Link>
         </div>
         <div className="ko-shot"><Hero h={H[5]} /></div>
       </section>

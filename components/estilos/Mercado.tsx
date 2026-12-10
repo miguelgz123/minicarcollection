@@ -35,11 +35,11 @@ function Mosaic({ d }: { d: Demo }) {
   const any = d.s.active > 0;
   return (
     <section className="mk-mos" aria-label={t('Colecciones')}>
-      <Link href={any ? '/mercado?tier=sth' : '/catalogo?tier=sth&vista=versiones'} className="m-foil"><span><b>Super Treasure Hunt</b>{t('La caza más difícil')}</span></Link>
-      <Link href="/catalogo?tier=rlc&vista=versiones" className="m-rlc"><img src={small('21-pagani-huayra-r-2024-hwf21-spectraflame-indigo-blue')} alt="" loading="lazy" /><span><b>Red Line Club</b>{t('Tiradas limitadas')}</span></Link>
-      <Link href="/catalogo?marca=Nissan" className="m-jdm"><img src={small('nissan-skyline-gt-r-bnr34-2023-hnt21-silver')} alt="" loading="lazy" /><span><b>Nissan</b>{t('Skyline, Silvia, Fairlady…')}</span></Link>
-      <Link href={any ? '/mercado?max=5&orden=barato' : '/catalogo'} className="m-five"><em>{t('5 €')}</em><span><b>{t('Por 5 € o menos')}</b>{t('Para empezar')}</span></Link>
-      <Link href="/catalogo?marca=Porsche" className="m-por"><img src={small('porsche-carrera-gt-2025-jbk91-fayence-yellow')} alt="" loading="lazy" /><span><b>Porsche</b>{t('911, 917, Carrera GT…')}</span></Link>
+      <Link href={any ? '/mercado?tier=sth' : '/descubrir?tier=sth&vista=versiones'} className="m-foil"><span><b>Super Treasure Hunt</b>{t('La caza más difícil')}</span></Link>
+      <Link href="/descubrir?tier=rlc&vista=versiones" className="m-rlc"><img src={small('21-pagani-huayra-r-2024-hwf21-spectraflame-indigo-blue')} alt="" loading="lazy" /><span><b>Red Line Club</b>{t('Tiradas limitadas')}</span></Link>
+      <Link href="/descubrir?marca=Nissan" className="m-jdm"><img src={small('nissan-skyline-gt-r-bnr34-2023-hnt21-silver')} alt="" loading="lazy" /><span><b>Nissan</b>{t('Skyline, Silvia, Fairlady…')}</span></Link>
+      <Link href={any ? '/mercado?max=5&orden=barato' : '/descubrir'} className="m-five"><em>{t('5 €')}</em><span><b>{t('Por 5 € o menos')}</b>{t('Para empezar')}</span></Link>
+      <Link href="/descubrir?marca=Porsche" className="m-por"><img src={small('porsche-carrera-gt-2025-jbk91-fayence-yellow')} alt="" loading="lazy" /><span><b>Porsche</b>{t('911, 917, Carrera GT…')}</span></Link>
     </section>
   );
 }
@@ -144,7 +144,7 @@ export function HomeMercado({ d, children }: { d: Demo; children?: React.ReactNo
           </div>
           <p className="mk-hot">
             <span>{t('Busca por marca')}</span>
-            {d.brands.slice(0, 6).map((b) => <Link key={b.brand} href={`/catalogo?marca=${encodeURIComponent(b.brand)}`}>{b.brand}</Link>)}
+            {d.brands.slice(0, 6).map((b) => <Link key={b.brand} href={`/descubrir?marca=${encodeURIComponent(b.brand)}`}>{b.brand}</Link>)}
           </p>
         </div>
         {trio.length === 3 && <Trio items={trio} label={t('Piezas destacadas')} />}
@@ -154,7 +154,7 @@ export function HomeMercado({ d, children }: { d: Demo; children?: React.ReactNo
 
       {tabs.length > 0 && (
         <section className="mk-sec mk-show">
-          <header><h2>{t('Escaparate')}</h2><Link href={d.s.active ? '/mercado' : '/catalogo'}>{d.s.active ? tn(d.s.active, 'Ver {n} a la venta', 'Ver los {n} a la venta') : t('Explorar el catálogo')} →</Link></header>
+          <header><h2>{t('Escaparate')}</h2><Link href={d.s.active ? '/mercado' : '/descubrir'}>{d.s.active ? tn(d.s.active, 'Ver {n} a la venta', 'Ver los {n} a la venta') : t('Explorar el catálogo')} →</Link></header>
           <Escaparate label={t('Escaparate')} tabs={tabs.map(([id, name, list]) => ({
             id, name, panel: <div className="es-grid">{list.map((c, i) => <ShopCard key={c.id} c={c} wished={!!wished[c.id]} i={i} big={i === 0} foot={id === 'parati' ? why.get(c.id) : undefined} />)}</div>,
           }))} />

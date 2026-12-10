@@ -9,7 +9,7 @@ export default async function MvBienvenida() {
   return (
     <section className="mv-welcome">
       <h1>{t('Tu colección,')} <em>{t('a golpe de foto')}</em></h1>
-      <p>{t('Mini Car Collection reconoce tus Hot Wheels con la cámara para que no tengas que buscarlos uno a uno.')}</p>
+      <p>{t('Mini Car Collection reconoce tus coches en miniatura con la cámara para que no tengas que buscarlos uno a uno.')}</p>
       <MvDemo>{t('Versión de pruebas: el escáner ya lee el código del cartón y reconoce coches sueltos por foto. Los coches y precios que ves son los reales de la web.')}</MvDemo>
       <ol className="mv-steps">
         <li><i>1</i><div><b>{t('Escanea')}</b><span>{t('Un coche suelto o en su blíster, o la colección entera seguida.')}</span></div></li>

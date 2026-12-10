@@ -1,0 +1,39 @@
+/* Comunidad (Novedades): feed, publicaciones y comentarios. Solo clases cm-*; usa las variables de color del tema. */
+.cm-tabs { margin: 6px 0 14px; }
+.cm-head h1 { margin-bottom: 4px; }
+.cm-form textarea { width: 100%; resize: vertical; min-height: 4.5em; }
+.cm-form { margin: 0 0 18px; }
+.cm-extra > summary { cursor: pointer; color: var(--muted); padding: 4px 0; }
+.cm-extra[open] { display: flex; flex-direction: column; gap: 12px; }
+.cm-invite { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 18px; }
+.cm-invite > span { flex: 1 1 260px; }
+
+.cm-list { list-style: none; margin: 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 14px; max-width: 720px; }
+.cm-post { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 90px; }
+.cm-detail { max-width: 720px; }
+.cm-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 0; }
+.cm-meta form { display: inline; }
+.cm-av { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line-2); font-weight: 700; font-size: .85rem; }
+.cm-author { font-weight: 600; }
+.cm-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5; }
+.cm-photo { display: block; align-self: flex-start; max-width: 100%; }
+.cm-photo img { display: block; max-width: 100%; max-height: 520px; height: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.cm-car { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); color: var(--text); max-width: 420px; }
+.cm-car:hover { border-color: var(--line-2); text-decoration: none; }
+.cm-car > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cm-car-img { flex: 0 0 72px; width: 72px; height: 48px; display: grid; place-items: center; overflow: hidden; }
+.cm-car-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.cm-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.cm-actions form { display: inline; margin: 0; }
+.cm-grow { flex: 1; }
+.cm-like { background: none; border: 1px solid var(--line-2); border-radius: 999px; color: var(--text); font: inherit; font-size: .9rem; padding: 4px 12px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.cm-like:hover { border-color: var(--text); text-decoration: none; }
+.cm-like.on { border-color: var(--down); color: var(--down); }
+.cm-empty { max-width: 720px; }
+
+.cm-comments { max-width: 720px; margin-top: 22px; }
+.cm-clist { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; }
+.cm-clist > li { padding: 10px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; scroll-margin-top: 90px; }
+.cm-clist > li:target { background: var(--surface-2); }
+.cm-back { margin: 0 0 12px; }
+.cm-follow { margin: 12px 0 0; }

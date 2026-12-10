@@ -52,7 +52,7 @@ async function Visitor() {
       <Section eyebrow={t('Gratis para coleccionistas')} title={t('Así funciona')}>
         <Steps items={[
           { href: '/registro', title: t('Guarda tu colección'), text: t('Busca cada coche y añádelo a tu garaje. Verás qué te falta de cada serie.'), go: t('Crear mi garaje gratis') },
-          { href: '/catalogo', title: t('Marca los que buscas'), text: t('Pulsa el corazón y te avisamos cuando alguien lo ponga a la venta.'), go: t('Explorar el catálogo') },
+          { href: '/descubrir', title: t('Marca los que buscas'), text: t('Pulsa el corazón y te avisamos cuando alguien lo ponga a la venta.'), go: t('Explorar el catálogo') },
           { href: '/mercado', title: t('Compra y vende'), text: t('Trata directamente con otros coleccionistas, con chat y valoraciones.'), go: t('Ir al mercado') },
         ]} />
       </Section>
@@ -66,7 +66,7 @@ async function Starters({ userId }: { userId: number }) {
   const cars = starters(10);
   const m = marks(userId, cars.map((c) => c.id));
   return (
-    <Section eyebrow={t('Empieza con un toque')} title={t('¿Tienes alguno de estos?')} more={['/catalogo', t('Buscar otro')]}>
+    <Section eyebrow={t('Empieza con un toque')} title={t('¿Tienes alguno de estos?')} more={['/descubrir', t('Buscar otro')]}>
       <p className="muted mine-help">{t('Pulsa + si lo tienes o el corazón si lo quieres. Con un par ya podemos recomendarte otros.')}</p>
       <div className="rail">{cars.map((c) => <CarCard key={c.id} car={c} marks={m} />)}</div>
     </Section>
@@ -91,8 +91,8 @@ async function Mine({ userId, username }: { userId: number; username: string }) 
         <Starters userId={userId} />
         <Section eyebrow={t('Hola, @{name}', { name: username })} title={t('Tu garaje está esperando el primer coche')}>
           <Steps items={[
-            { href: '/catalogo', title: t('Añade un coche'), text: t('Búscalo por nombre, año o color y pulsa +.'), go: t('Buscar mi coche') },
-            { href: '/novedades', title: t('Marca los que buscas'), text: t('Pulsa el corazón y te avisamos cuando alguien lo ponga a la venta.'), go: t('Ver novedades') },
+            { href: '/descubrir', title: t('Añade un coche'), text: t('Búscalo por nombre, año o color y pulsa +.'), go: t('Buscar mi coche') },
+            { href: '/novedades?ver=lanzamientos', title: t('Marca los que buscas'), text: t('Pulsa el corazón y te avisamos cuando alguien lo ponga a la venta.'), go: t('Ver novedades') },
             { href: '/vender', title: t('Vende los repetidos'), text: t('Publica un anuncio con tu foto y tu precio. Sin comisiones.'), go: t('Vender un coche') },
           ]} />
         </Section>

@@ -30,6 +30,7 @@ export default async function MvVender({ searchParams }: { searchParams: MvSP })
           <p>{t('Haz una foto del coche que quieres vender: lo identificamos y la misma foto sirve para el anuncio.')}</p>
           <Link className="mv-btn block" href="/m/escanear">{t('Escanear el coche')}</Link>
           <Link className="mv-link" href="/vender">{t('Prefiero elegirlo de mi garaje (web)')}</Link>
+          <Link className="mv-link" href="/garaje/nuevo?desde=vender">{t('¿No está en el catálogo? Añádelo a mano')}</Link>
         </section>
       </>
     );

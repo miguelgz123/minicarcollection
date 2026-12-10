@@ -3,6 +3,7 @@ node_modules/
 data/app.db*
 data/uploads/
 data/catalog/raw/
+data/catalog/*/raw/
 next-env.d.ts
 *.tsbuildinfo
 public/ort/

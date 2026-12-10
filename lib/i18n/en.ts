@@ -11,5 +11,9 @@ import { ACCOUNT } from './en/account';
 import { ESTILOS_UI } from './en/estilos';
 import { MOVIL } from './en/movil';
 import { ESCANER } from './en/escaner';
+import { COMUNIDAD } from './en/comunidad';
+import { PRECIOS } from './en/precios';
+import { MARCAS } from './en/marcas';
 
-export const EN: Record<string, string> = { ...BASE, ...CATALOG, ...GARAGE, ...DEALS, ...LEGAL_UI, ...SOCIAL, ...ESTILOS_UI, ...ACCOUNT, ...HOME_UI, ...MOVIL, ...ESCANER };
+// COMUNIDAD y PRECIOS van primero: si una frase ya estaba traducida en otra zona, manda la traducción de siempre.
+export const EN: Record<string, string> = { ...COMUNIDAD, ...PRECIOS, ...BASE, ...CATALOG, ...GARAGE, ...DEALS, ...LEGAL_UI, ...SOCIAL, ...ESTILOS_UI, ...ACCOUNT, ...HOME_UI, ...MOVIL, ...ESCANER, ...MARCAS };

@@ -60,7 +60,7 @@ export const SOCIAL: Record<string, string> = {
   'Un dato está mal (año, serie, color…)': 'A detail is wrong (year, series, color…)',
   'Otra cosa': 'Something else',
   'Detalles': 'Details',
-  'Nombre, año, serie, color, número de Toy… todo lo que sepas.': 'Name, year, series, color, Toy number… everything you know.',
+  'Nombre, año, serie, color, referencia… todo lo que sepas.': 'Name, year, series, color, reference number… everything you know.',
   'Enlace donde se pueda comprobar (opcional)': 'Link where it can be checked (optional)',
   'Enviar aviso': 'Send note',
   '¿Falta una versión o hay un dato mal? Avísanos': 'Missing a version or a wrong detail? Let us know',

@@ -59,11 +59,11 @@ body.t-ferrari main .ch-car h1 { margin: 14px 0 4px; font-size: 1.25rem; } .ch-c
 .ch .steps li span { box-sizing: border-box; } .ch .steps li.done { color: var(--text); } .ch .steps li.done span { background: var(--text); border-color: var(--text); color: var(--bg); } .ch .steps li.now { color: var(--text); font-weight: 600; } .ch .steps li.now span { background: #da291c; border-color: #da291c; color: #fff; }
 .ch-next { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); } .ch-next p { margin: 0; } .ch-do { display: grid; gap: 8px; margin: 0; } .ch-do .btn, .ch-rate .btn { width: 100%; justify-content: center; text-align: center; } .ch-rate { padding-top: 16px; border-top: 1px solid var(--line); } .ch-help { margin: 16px 0 0; }
 
-@media (max-width: 1240px) { .ch:not(.index) { grid-template: "talk deal" minmax(0, 1fr) / minmax(0, 1fr) 350px; } .ch:not(.index) .ch-side { display: none; } .ch-back { display: block; margin-bottom: 12px; } .pe-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ma-list .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .va { grid-template-columns: 1fr; gap: 0; } .va-id { padding-bottom: 14px; } }
+@media (max-width: 1240px) { .ch:not(.index) { grid-template: "talk deal" minmax(0, 1fr) / minmax(0, 1fr) 350px; } .ch:not(.index) .ch-side { display: none; } .ch-back { display: block; margin-bottom: 12px; } .pe-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ma-list .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .va { grid-template-columns: minmax(0, 1fr); gap: 0; } .va-id { padding-bottom: 14px; } }
 @media (max-width: 860px) {
   body.t.t-ferrari main.wrap:not(:has(.e-home, .ch)) { padding: calc(var(--head) + 20px) 16px 40px; }
   .ma-list .grid, .pe-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .ma-head { flex-wrap: wrap; } .ma-quick { grid-column: 1 / -1; } .ma-side .ma-cols { grid-template-columns: repeat(auto-fill, 40px); } .ma-side .ma-cols a { width: 40px; height: 40px; }
-  .va { margin: -20px -16px 14px; padding: 26px 16px 0; } .va-cars { grid-template-columns: repeat(4, 46%); margin-inline: -16px; overflow-x: auto; scrollbar-width: none; } .va-img { height: 140px; } .va-figs { gap: 12px 24px; } .va-figs dd { font-size: 18px; } .va .va-btns .btn { flex: 1; text-align: center; justify-content: center; }
+  .va { margin: -20px -16px 14px; padding: 26px 16px 0; } .va-cars { grid-template-columns: repeat(4, 46%); margin-inline: -16px; overflow-x: auto; scrollbar-width: none; } .va-img { height: 140px; } .va-figs { gap: 12px 24px; } .va-figs dd { font-size: 18px; } .va .va-btns { flex-wrap: wrap; } .va .va-btns .btn { flex: 1; text-align: center; justify-content: center; }
   .ga-bar { display: block; } .ga-form { grid-template-columns: 1fr 1fr; } .ga-form input { grid-column: 1 / -1; } .ga-form select:last-of-type { grid-column: 1 / -1; } .ga-bar .seg { display: flex; margin: 10px 0 0; } .ga-bar .seg a { flex: 1; text-align: center; } .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .ch, .ch.index { display: block; height: auto; min-height: 60vh; border: 0; } .ch-side { border: 0; } .ch-pick { display: none; } .ch-list ul { overflow: visible; } .ch-head, .ch-it { padding-inline: 16px; }
   .ch-deal { padding: 14px 16px; border: 0; border-bottom: 1px solid var(--line); overflow: visible; } .ch-car { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: center; } body.t-ferrari main .ch-car h1 { margin: 0 0 2px; font-size: 1.1rem; } .ch-price { margin-top: 4px; font-size: 24px; }
@@ -73,3 +73,79 @@ body.t-ferrari main .ch-car h1 { margin: 14px 0 4px; font-size: 1.25rem; } .ch-c
 }
 html body.t.t-ferrari .badge.own { color: #fff; }
 @media (max-width: 860px) { .va-figs .main { flex-basis: auto; } .va-figs .main dd { font-size: 34px; } .va-figs { align-items: flex-end; } .ch-do span { display: none; } }
+
+/* ---------- Limpieza de imagen de las páginas interiores (9 de diciembre) ----------
+   Mucho aire, títulos grandes, poco texto y la foto como protagonista. Solo fuera de la portada (.e-home), que no se toca. */
+/* cabecera común: título grande + una línea + una acción (components/estilos/PageHead.tsx) */
+.pg-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 14px 32px; margin: 12px 0 40px; }
+.pg-t { min-width: 0; } .pg-act { display: flex; align-items: center; gap: 12px; } .pg-sub { grid-column: 1 / -1; min-width: 0; }
+.pg-head p { margin: 10px 0 0; max-width: 62ch; font-size: 17px; line-height: 1.45; color: var(--muted); }
+body.t-ferrari main :is(.pg-head h1, .settings > h1, .pub-head h1, .ch-head h1) { margin: 0; font-size: clamp(2.2rem, 4.2vw, 3.5rem); font-weight: 500; line-height: 1.04; letter-spacing: -.035em; overflow-wrap: anywhere; }
+body.t-ferrari main .ch-head h1 { font-size: clamp(1.9rem, 2.6vw, 2.4rem); }
+.pg-sub .tabs { margin: 8px 0 0; } .pg-act .seg { margin: 0; } .pg-head .seg { margin-left: 0; }
+.settings > h1 { margin-bottom: 16px !important; } .pub-head { margin-bottom: 32px; } .pub-head .eyebrow { margin-bottom: 8px; color: var(--muted); }
+
+/* tarjetas: sin marco, la foto sobre su fondo plano y el texto alineado con ella */
+body.t-ferrari main.wrap:not(:has(.e-home)) :is(.sp, .card, .tile) { border: 0; background: none; box-shadow: none; }
+body.t-ferrari main.wrap:not(:has(.e-home)) .sp > a { padding-bottom: 0; }
+body.t-ferrari main.wrap:not(:has(.e-home)) .sp > a > :not(.sp-img) { margin-inline: 0; }
+body.t-ferrari main.wrap:not(:has(.e-home)) .sp-img { margin-bottom: 12px; }
+body.t-ferrari main.wrap:not(:has(.e-home)) .sp-price { margin-top: 8px; }
+body.t-ferrari main.wrap:not(:has(.e-home)) .card-body { padding: 12px 0 0; }
+body.t-ferrari main.wrap:not(:has(.e-home)) .card-foot { padding: 8px 0 0; } body.t-ferrari main.wrap:not(:has(.e-home)) .card-foot:empty { display: none; }
+body.t-ferrari main.wrap:not(:has(.e-home)) .tile-cap { padding: 10px 0 0; }
+body.t-ferrari main.wrap:not(:has(.e-home)) :is(.series-card, .person) { border: 0; background: var(--panel); }
+body.t-ferrari main.wrap:not(:has(.e-home)) :is(.series-card, .person):hover { border: 0; background: var(--surface-2); }
+.sp-img img, .card-img img, .tile-img img { transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { body.t-ferrari main.wrap:not(:has(.e-home)) :is(.sp:hover .sp-img img, .card:hover .card-img img, .tile:hover .tile-img img) { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { body.t-ferrari main.wrap:not(:has(.e-home)) :is(.card, .tile):hover { transform: none; } }
+/* rejillas con aire */
+.ma-cards, .ma-list .grid, .pe-cards, .an-more { gap: 44px 24px; } .wall { gap: 36px 20px; } .people { gap: 12px; } .series-grid { gap: 12px; }
+
+/* mercado y descubrir: filtros sin rayas entre grupos */
+.ma-side section { border-bottom: 0; padding-bottom: 6px; } .ma-grid { column-gap: 56px; }
+.ma-quick a { border: 0; background: var(--panel); } .ma-quick a:hover { background: var(--surface-2); }
+
+/* vitrina del garaje y del perfil: color plano, sin sombras */
+.va { background: #1e1e1d; } .va-img { border-bottom: 1px solid #5a5a58; background: none; box-shadow: none; }
+.va-img img.cut { filter: none; }
+
+/* ficha y anuncio: menos cajas, un solo botón que destaca */
+.fc-vers a { border: 0; background: var(--panel); } .fc-vers a:hover { background: var(--surface-2); }
+body.t-ferrari .fc .fc-acts .btn { border: 0; background: var(--panel); color: var(--text); } body.t-ferrari .fc .fc-acts .btn:hover { background: var(--surface-2); color: var(--text); }
+.fc-figs { border-block: 0; padding: 0; margin-top: 24px; grid-template-columns: repeat(2, auto); justify-content: start; column-gap: 48px; }
+.an-state div { border: 0; background: var(--panel); }
+.fc section { margin-top: 72px; } .fc .sec-head { margin-bottom: 20px; }
+.fc-stage img.cut { filter: drop-shadow(0 18px 14px rgba(0, 0, 0, .22)); }
+
+/* precio de referencia (components/PrecioRef.tsx): la fuente propia y la de eBay en cajas separadas, nunca juntas */
+.pr-ref { display: grid; gap: 10px; margin-top: 22px; }
+.pr-box { padding: 14px 16px; background: var(--panel); min-width: 0; }
+.pr-box.pr-ebay { background: none; border: 1px dashed var(--line-2, var(--line)); }
+.pr-k { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.pr-n { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 6px 0 2px; font-size: 15px; }
+.pr-n small { font-size: 12px; color: var(--muted); } .pr-n b { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+.pr-n.none { font-size: 16px; font-weight: 600; }
+.pr-d { margin: 2px 0 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; } .pr-d a { color: inherit; text-decoration: underline; }
+.pr-line { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 13px; color: var(--muted); }
+.pr-line-n { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pr-line-n b { font-weight: 600; }
+.pr-line-d { font-size: 12px; overflow-wrap: anywhere; } /* se parte en líneas: el origen («datos de ejemplo») no se puede cortar */
+.pr-line.none { font-size: 12px; }
+.sp .pr-line { margin-top: 8px; } .sp > a > .pr-line { margin-inline: 14px; }
+.sp > .pr-ebay-line { margin: 6px 14px 14px; padding-top: 6px; border-top: 1px dashed var(--line); } .pr-ebay-line a { color: inherit; text-decoration: underline; }
+body.t-ferrari main.wrap:not(:has(.e-home)) .sp > a > .pr-line, body.t-ferrari main.wrap:not(:has(.e-home)) .sp > .pr-ebay-line { margin-inline: 0; }
+.g-foot .pr-line, .mv-mini .pr-line { margin-top: 4px; }
+.pr-ref.mv-ref { margin: 4px 16px 14px; }
+.va-figs .va-ref { min-width: 0; max-width: 100%; } @media (max-width: 860px) { .va-figs .va-ref { flex-basis: 100%; } } .va-figs dd.va-ref-d { font-size: 12px; font-weight: 400; letter-spacing: 0; color: #b5b5b5; }
+
+/* chat y secciones de las páginas de cuenta */
+body.t-ferrari main.wrap:not(:has(.e-home, .fc)) > section { margin-top: 56px; }
+body.t-ferrari main.wrap:not(:has(.e-home)) .sec-head h2 { font-size: clamp(1.35rem, 1.9vw, 1.7rem); }
+
+@media (max-width: 860px) {
+  .pg-head { grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 4px 0 28px; } .pg-act { justify-content: flex-start; }
+  .pg-head p { font-size: 15px; margin-top: 6px; }
+  body.t-ferrari main :is(.pg-head h1, .settings > h1, .pub-head h1) { font-size: clamp(2rem, 9vw, 2.6rem); }
+  .ma-cards, .ma-list .grid, .pe-cards, .an-more, .wall { gap: 30px 12px; }
+  .fc section { margin-top: 52px; }
+}

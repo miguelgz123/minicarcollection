@@ -279,7 +279,8 @@ export function PhotoUpload({ gid, action, has }: { gid: number; action: (fd: Fo
  * Foto real del artículo que se vende. Se reduce en el navegador y viaja con el propio formulario
  * (campo `photo`). No se le quita el fondo: el comprador quiere ver la pieza tal cual es.
  */
-export function PhotoField({ name = 'photo' }: { name?: string }) {
+/** Foto que se reduce en el navegador antes de enviarla. Los textos se pueden cambiar (ya traducidos) para usarla fuera de los anuncios. */
+export function PhotoField({ name = 'photo', alt, title, help }: { name?: string; alt?: string; title?: string; help?: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState('');
   const [error, setError] = useState('');
@@ -319,14 +320,14 @@ export function PhotoField({ name = 'photo' }: { name?: string }) {
       <input ref={input} type="file" name={name} className="sr" tabIndex={-1} aria-hidden="true" />
       {preview ? (
         <div className="photo-prev">
-          <img src={preview} alt={t('Foto de tu coche para el anuncio')} />
+          <img src={preview} alt={alt ?? t('Foto de tu coche para el anuncio')} />
           <button type="button" className="link" onClick={clear}>{t('Quitar la foto')}</button>
         </div>
       ) : (
-        <DropZone onFile={pick} title={t('Sube una foto de la pieza que vendes')} hint={t('Arrastra aquí la imagen o haz clic para elegirla')} />
+        <DropZone onFile={pick} title={title ?? t('Sube una foto de la pieza que vendes')} hint={t('Arrastra aquí la imagen o haz clic para elegirla')} />
       )}
       {error && <p className="flash err" role="alert">{error}</p>}
-      <span className="small muted">{t('Una foto real de la pieza que vendes. Los anuncios con foto generan más confianza.')}</span>
+      <span className="small muted">{help ?? t('Una foto real de la pieza que vendes. Los anuncios con foto generan más confianza.')}</span>
     </div>
   );
 }

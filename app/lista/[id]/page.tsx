@@ -72,7 +72,7 @@ export default async function Lista({ params, searchParams }: Props) {
       {cars.length === 0 ? (
         <div className="empty">
           <p><strong>{t('Esta lista está vacía.')}</strong></p>
-          {mine && <p>{t('Abre la ficha de un coche y pulsa «Guardar en una lista».')} <Link href="/catalogo">{t('Explorar el catálogo')}</Link></p>}
+          {mine && <p>{t('Abre la ficha de un coche y pulsa «Guardar en una lista».')} <Link href="/descubrir">{t('Explorar el catálogo')}</Link></p>}
         </div>
       ) : (
         <div className="grid">

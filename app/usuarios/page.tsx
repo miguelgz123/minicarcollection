@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FilterForm } from '@/components/client';
 import { Stars } from '@/components/ui';
+import { PageHead } from '@/components/estilos/PageHead';
 import { scores, searchUsers } from '@/lib/deals';
 import { i18n } from '@/lib/i18n';
 import { flat } from '@/lib/safe';
@@ -19,12 +20,13 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
   const rep = scores(users.map((u) => u.id));
   return (
     <>
-      <h1>{t('Coleccionistas')}</h1>
-      <nav className="tabs search-tabs" aria-label={t('Qué buscar')}>
-        <Link href={q ? `/catalogo?q=${encodeURIComponent(q)}` : '/catalogo'}>{t('Coches')}</Link>
-        <Link href="/usuarios" className="on" aria-current="page">{t('Coleccionistas')}</Link>
-        <Link href="/siguiendo">{t('Siguiendo')}</Link>
-      </nav>
+      <PageHead title={t('Coleccionistas')}>
+        <nav className="tabs search-tabs" aria-label={t('Qué buscar')}>
+          <Link href={q ? `/descubrir?q=${encodeURIComponent(q)}` : '/descubrir'}>{t('Coches')}</Link>
+          <Link href="/usuarios" className="on" aria-current="page">{t('Coleccionistas')}</Link>
+          <Link href="/siguiendo">{t('Siguiendo')}</Link>
+        </nav>
+      </PageHead>
       <FilterForm action="/usuarios">
         <input name="q" type="search" defaultValue={q} placeholder={t('Nombre de usuario o ciudad…')} aria-label={t('Buscar coleccionistas')} />
         <label className="check"><input type="checkbox" name="venden" value="1" defaultChecked={sp.venden === '1'} /> {t('Con coches a la venta')}</label>

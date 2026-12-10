@@ -2,6 +2,7 @@ import { flat } from '@/lib/safe';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Flash } from '@/components/ui';
+import { PageHead } from '@/components/estilos/PageHead';
 import { listings, type Listing } from '@/lib/queries';
 import { requireUser } from '@/lib/auth';
 import { cancelListing } from '@/app/actions';
@@ -58,8 +59,8 @@ export default async function Ventas({ searchParams }: { searchParams: Promise<{
   const income = sold.reduce((a, l) => a + l.price, 0);
   return (
     <>
-      <div className="sec-head"><h1>{t('Mis ventas y compras')}</h1><Link href="/vender" className="btn">{t('Vender un coche')}</Link></div>
-      <p className="muted">{t('Las conversaciones con compradores y vendedores están en')} <Link href="/tratos">{t('Chat')}</Link>.</p>
+      <PageHead title={t('Mis ventas y compras')} line={<>{t('Las conversaciones con compradores y vendedores están en')} <Link href="/tratos">{t('Chat')}</Link>.</>}
+        action={<Link href="/vender" className="btn">{t('Vender un coche')}</Link>} />
       <Flash ok={flat(await searchParams).ok} />
       <section><h2>{t('Anuncios activos ({n})', { n: active.length })}</h2><Rows items={active} kind="active" /></section>
       {reserved.length > 0 && (

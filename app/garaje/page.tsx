@@ -10,6 +10,9 @@ import { TIER_ORDER, Vitrina, best } from '@/components/Vitrina';
 import { setGaragePublic } from '@/app/actions';
 import { i18n } from '@/lib/i18n';
 import { flat } from '@/lib/safe';
+import { PrecioLinea } from '@/components/PrecioRef';
+import { precioPropioDe } from '@/lib/precios';
+import type { Precio } from '@/lib/precios-core.mjs';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await i18n();
@@ -79,6 +82,20 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
   const paid = paidItems.reduce((a, i) => a + (i.paid ?? 0) * i.qty, 0);
   const models = new Set(items.map((i) => i.casting)).size;
   const selling = items.filter((i) => i.listing_id).length;
+  // Precio de referencia de cada coche: SOLO la fuente propia (SQL), sin llamar a nadie. Nada de eBay en el garaje,
+  // ni con el interruptor encendido: sus datos solo van en la ficha del coche (contrato §8.1.2 y §9.3; decisión del
+  // gestor del 10 de diciembre). El valor de la colección suma solo la fuente propia.
+  const refMemo = new Map<string, { propio: Precio }>();
+  const refOf = (it: GarageItem) => {
+    const k = `${it.id}|${it.packaging}`;
+    let r = refMemo.get(k);
+    if (!r) refMemo.set(k, (r = { propio: precioPropioDe(it, { packaging: it.packaging }) }));
+    return r;
+  };
+  const withRef = items.filter((i) => refOf(i).propio.origen === 'propio');
+  const refValue = withRef.reduce((a, i) => a + (refOf(i).propio.mediana ?? 0) * i.qty, 0);
+  const refExample = withRef.some((i) => refOf(i).propio.datosDeEjemplo);
+  if (sp.orden === 'valor') items.sort((a, b) => (refOf(b).propio.mediana ?? -1) - (refOf(a).propio.mediana ?? -1));
 
   // ----- colección: filtro, agrupación y vista -----
   const q = (sp.q ?? '').trim().toLowerCase();
@@ -105,7 +122,7 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
     : groupBy === 'tipo' ? TIER_ORDER.indexOf(a[1][0].tier) - TIER_ORDER.indexOf(b[1][0].tier)
     : b[1].length - a[1].length || a[0].localeCompare(b[0]),
   );
-  const sorts = [['recientes', t('Recientes')], ['valor', t('Valor')], ['anio', t('Año')], ['nombre', t('Nombre')], ['sube', t('Tendencia')]];
+  const sorts = [['recientes', t('Recientes')], ['valor', t('Valor')], ['anio', t('Año')], ['nombre', t('Nombre')]];
   const filtered = !!(q || sp.tipo);
   let seen = 0;
 
@@ -120,10 +137,18 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
             <div><dt>{t('Modelos distintos')}</dt><dd>{num(models)}</dd></div>
             <div><dt>{t('A la venta')}</dt><dd>{num(selling)}</dd></div>
             <div><dt>{t('Has pagado (lo que anotaste)')}</dt><dd>{paidItems.length ? money(paid) : '—'}</dd></div>
+            <div className="va-ref">
+              <dt>{t('Valor de referencia')}</dt>
+              <dd>{withRef.length ? money(refValue) : t('Sin datos suficientes')}</dd>
+              <dd className="va-ref-d">
+                {t('{n} de {total} coches con datos', { n: num(withRef.length), total: num(items.length) })} · {refExample ? t('En Mini Car Collection · datos de ejemplo') : t('En Mini Car Collection')}
+              </dd>
+            </div>
           </dl>
         )}
         <p className="va-btns">
-          <Link href="/catalogo" className="btn">{t('+ Añadir coches')}</Link>
+          <Link href="/descubrir" className="btn">{t('+ Añadir coches')}</Link>
+          <Link href="/garaje/nuevo" className="btn ghost">{t('Añadir a mano')}</Link>
           <Link href="/vender" className="btn ghost">{t('Vender')}</Link>
         </p>
       </Vitrina>
@@ -165,7 +190,8 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
         <div className="empty">
           <p><strong>{t('Tu garaje está vacío.')}</strong></p>
           <p>{t('Busca tus coches en el catálogo y pulsa')} <strong>+</strong> {t('en cada uno: se guardan aquí al momento.')}</p>
-          <p><Link href="/catalogo" className="btn">{t('Buscar mis coches')}</Link></p>
+          <p><Link href="/descubrir" className="btn">{t('Buscar mis coches')}</Link></p>
+          <p className="small">{t('¿Es de una marca sin catálogo o no lo encuentras?')} <Link href="/garaje/nuevo">{t('Añádelo a mano')}</Link>.</p>
         </div>
       ) : (
         <>
@@ -214,6 +240,7 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
                           <div>
                             <p className="muted small">{it.qty > 1 && `×${it.qty} · `}{t(it.packaging)} · {t(it.condition)}</p>
                             {it.paid != null && <p className="muted small">{t('Pagado {price}', { price: money(it.paid) })}</p>}
+                            <PrecioLinea p={refOf(it).propio} />
                           </div>
                           <div className="g-actions">
                             {it.listing_id ? (
@@ -232,7 +259,7 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
             </section>
           ))}
           <MorePages page={page} pages={pages} href={(n) => url({ pag: String(n) })} />
-          <p className="ga-foot"><span className="muted small">{t('El valor de la colección se mostrará cuando haya ventas reales suficientes dentro de la web; no usamos precios estimados.')}</span> <a href="/garaje/exportar" download>{t('Exportar (CSV)')}</a></p>
+          <p className="ga-foot"><span className="muted small">{t('El valor de referencia suma la mediana de los anuncios de Mini Car Collection de cada coche con al menos 5 vendedores distintos, en su formato. No usamos precios estimados ni de eBay.')}</span> <a href="/garaje/exportar" download>{t('Exportar (CSV)')}</a></p>
           {shown.length === 0 && <p className="empty">{t('Ningún coche de tu garaje coincide.')} <Link href={url({ q: '', tipo: '' })}>{t('Ver todos')}</Link>.</p>}
         </>
       ))}
@@ -262,7 +289,7 @@ export default async function Garaje({ searchParams }: { searchParams: SP }) {
         <div className="empty">
           <p><strong>{t('Tu lista de deseos está vacía.')}</strong></p>
           <p>{t('Pulsa el corazón de cualquier coche del catálogo para guardarlo aquí. Te diremos si alguien lo vende y a qué precio.')}</p>
-          <p><Link href="/catalogo" className="btn">{t('Explorar el catálogo')}</Link></p>
+          <p><Link href="/descubrir" className="btn">{t('Explorar el catálogo')}</Link></p>
         </div>
       ) : (
         <>

@@ -17,6 +17,8 @@ import { toggleBlock, toggleFollow } from '@/app/social-actions';
 import { CarImage } from '@/components/CarImage';
 import { currentUser } from '@/lib/auth';
 import { updateProfile } from '@/app/actions';
+import { postsOf } from '@/lib/posts';
+import { PostCard } from '@/components/Comunidad';
 
 type Owner = { id: number; username: string; location: string | null; bio: string | null; public: number; created_at: string };
 const find = (name: string) =>
@@ -30,14 +32,14 @@ export async function generateMetadata({ params }: { params: Promise<{ name: str
 
 // Perfil: quién es, su reputación y lo que vende se ven siempre; la colección, solo si su garaje es público.
 export default async function Perfil({ params, searchParams }: {
-  params: Promise<{ name: string }>; searchParams: Promise<{ tipo?: string; ok?: string; pag?: string; ver?: string }>;
+  params: Promise<{ name: string }>; searchParams: Promise<{ tipo?: string; ok?: string; pag?: string; ver?: string; ppag?: string }>;
 }) {
   const owner = find((await params).name);
   if (!owner) notFound();
   const viewer = await currentUser();
   const { t, num, date } = await i18n();
   const mine = viewer?.id === owner.id;
-  const { tipo, ok, pag, ver } = flat(await searchParams);
+  const { tipo, ok, pag, ver, ppag } = flat(await searchParams);
 
   const showGarage = !!owner.public || mine;
   const items = showGarage ? garageOf(owner.id, 'valor') : [];
@@ -56,12 +58,15 @@ export default async function Perfil({ params, searchParams }: {
   const following = isFollowing(viewer?.id, owner.id);
   const pubLists = listsOf(owner.id, !mine);
   const m = marks(viewer?.id, selling.map((l) => l.car_id));
+  // Lo que ha publicado en la comunidad (Novedades), paginado aparte con ?ppag=.
+  const posted = postsOf(owner.id, viewer?.id, parseInt(ppag ?? '', 10) || 1);
   const tabs = [
     { id: 'venta', name: t('A la venta'), n: selling.length }, { id: 'coleccion', name: t('La colección'), n: showGarage ? units : null },
+    ...(posted.total || mine ? [{ id: 'publicaciones', name: t('Publicaciones'), n: posted.total }] : []),
     { id: 'valoraciones', name: t('Valoraciones'), n: score?.n ?? 0 }, ...(pubLists.length ? [{ id: 'listas', name: mine ? t('Mis listas') : t('Listas'), n: pubLists.length }] : []),
   ];
   // Sin nada elegido, se abre por lo que vende; si no vende, por su colección.
-  const tab = tipo || pag ? 'coleccion' : tabs.find((x) => x.id === ver)?.id ?? (selling.length ? 'venta' : 'coleccion');
+  const tab = tipo || pag ? 'coleccion' : ppag ? 'publicaciones' : tabs.find((x) => x.id === ver)?.id ?? (selling.length ? 'venta' : 'coleccion');
   // En la vitrina, lo mejor de su colección; si es privada, lo mejor de lo que vende.
   const top = items.length ? best(items).map((i) => ({ ...i, href: carUrl(i.id) })) : best(selling.map((l) => ({ ...l, id: l.car_id, href: `/anuncio/${l.id}` })));
 
@@ -132,6 +137,16 @@ export default async function Perfil({ params, searchParams }: {
             </div>
           </>
         )}
+        {tab === 'publicaciones' && (posted.total === 0 ? (
+          <p className="empty">{mine ? <>{t('Todavía no has publicado nada.')} <Link href="/novedades">{t('Publicar en Novedades')}</Link></> : t('Todavía no ha publicado nada.')}</p>
+        ) : (
+          <>
+            <ul className="cm-list">
+              {posted.posts.map((p) => <li key={p.id}><PostCard p={p} viewerId={viewer?.id} back={`${base}?ver=publicaciones${posted.page > 1 ? `&ppag=${posted.page}` : ''}`} /></li>)}
+            </ul>
+            <MorePages page={posted.page} pages={posted.pages} href={(n) => `${base}?ver=publicaciones&ppag=${n}`} />
+          </>
+        ))}
         {tab === 'valoraciones' && (reviews.length === 0 ? <p className="empty">{t('Todavía no tiene valoraciones. Se dejan al terminar un trato.')}</p> : (
           <ul className="reviews">
             {reviews.map((r) => (

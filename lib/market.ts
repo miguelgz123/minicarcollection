@@ -48,9 +48,10 @@ export const sales = memo(function (by: 'fecha' | 'precio', limit: number) {
 }, 60);
 
 // ---------- /mercado: coches en venta con filtros ----------
-export type Browse = { q?: string; tier?: string; marca?: string; pack?: string; estado?: string; max?: number };
-export type Facet = 'tier' | 'marca' | 'pack' | 'estado';
-const FACET: Record<Facet, string> = { tier: 'c.tier', marca: 'c.brand', pack: 'l.packaging', estado: 'l.condition' };
+// `fab` es el fabricante de la miniatura (cars.maker: Hot Wheels, Matchbox…); `marca`, la del coche real (cars.brand).
+export type Browse = { q?: string; tier?: string; fab?: string; marca?: string; pack?: string; estado?: string; max?: number };
+export type Facet = 'tier' | 'fab' | 'marca' | 'pack' | 'estado';
+const FACET: Record<Facet, string> = { tier: 'c.tier', fab: 'c.maker', marca: 'c.brand', pack: 'l.packaging', estado: 'l.condition' };
 const ORDER = { nuevo: 'latest DESC', barato: 'low ASC, latest DESC', caro: 'low DESC, latest DESC' };
 
 function cond(f: Browse, skip?: Facet | 'max') {

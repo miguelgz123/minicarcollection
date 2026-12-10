@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CarCard, Stars } from '@/components/ui';
+import { PageHead } from '@/components/estilos/PageHead';
 import { requireUser } from '@/lib/auth';
 import { scores } from '@/lib/deals';
 import { i18n } from '@/lib/i18n';
@@ -19,12 +20,13 @@ export default async function Siguiendo() {
   const rep = scores(people.map((p) => p.id));
   return (
     <>
-      <h1>{t('Coleccionistas')}</h1>
-      <nav className="tabs search-tabs" aria-label={t('Qué buscar')}>
-        <Link href="/catalogo">{t('Coches')}</Link>
-        <Link href="/usuarios">{t('Coleccionistas')}</Link>
-        <Link href="/siguiendo" className="on" aria-current="page">{t('Siguiendo')} <span>{people.length}</span></Link>
-      </nav>
+      <PageHead title={t('Coleccionistas')}>
+        <nav className="tabs search-tabs" aria-label={t('Qué buscar')}>
+          <Link href="/descubrir">{t('Coches')}</Link>
+          <Link href="/usuarios">{t('Coleccionistas')}</Link>
+          <Link href="/siguiendo" className="on" aria-current="page">{t('Siguiendo')} <span>{people.length}</span></Link>
+        </nav>
+      </PageHead>
       {people.length === 0 ? (
         <div className="empty">
           <p><strong>{t('Aún no sigues a nadie.')}</strong></p>

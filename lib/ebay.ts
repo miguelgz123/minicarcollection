@@ -14,9 +14,9 @@ const campaign = () => (/^\d{10}$/.test(process.env.EBAY_CAMPAIGN_ID ?? '') ? pr
 
 export const ebayAffiliate = () => !!campaign();
 
-export function ebayUrl(car: { id: string; name: string; year: number | null }, locale: Locale) {
+export function ebayUrl(car: { id: string; name: string; year: number | null; maker?: string | null }, locale: Locale) {
   const site = SITES[locale];
-  const p = new URLSearchParams({ _nkw: ['Hot Wheels', car.name, car.year ?? ''].filter(Boolean).join(' ') });
+  const p = new URLSearchParams({ _nkw: [car.maker || 'Hot Wheels', car.name, car.year ?? ''].filter(Boolean).join(' ') });
   const camp = campaign();
   if (camp) {
     p.set('mkevt', '1');       // clic

@@ -8,6 +8,7 @@ import { carUrl } from '@/lib/format';
 import { isAdmin } from '@/lib/moderation';
 import { allow, safePath } from '@/lib/safe';
 import { MAX_LISTS, MAX_LIST_ITEMS, SUGGEST_KINDS } from '@/lib/social';
+import { marcaValida } from '@/lib/marcas.mjs';
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 const myList = (id: number, userId: number) => get<{ id: number }>('SELECT id FROM lists WHERE id = ? AND user_id = ?', id, userId);
@@ -102,7 +103,10 @@ export async function suggest(fd: FormData) {
   const here = `/sugerir${carId ? `?coche=${encodeURIComponent(carId)}` : ''}`;
   const user = await requireUser(here);
   const kind = str(fd, 'kind');
-  const details = str(fd, 'details').slice(0, 1500);
+  // La tabla de avisos no tiene columna de marca: el fabricante elegido va delante del texto.
+  const marca = carId ? null : marcaValida(str(fd, 'marca'));
+  const texto = str(fd, 'details');
+  const details = (marca && texto.length >= 10 ? `[${marca}] ${texto}` : texto).slice(0, 1500);
   const url = str(fd, 'url').slice(0, 300);
   const sep = carId ? '&' : '?';
   if (!SUGGEST_KINDS.includes(kind) || details.length < 10 || (carId && !get('SELECT 1 FROM cars WHERE id = ?', carId))) redirect(`${here}${sep}error=1`);

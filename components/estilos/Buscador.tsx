@@ -7,9 +7,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import { CarImage } from '@/components/CarImage';
 import { useI18n } from '@/components/i18n';
 
-type Hit = { casting: string; n: number; miny: number | null; maxy: number | null; image_url: string | null; color: string | null; offers: number };
-const modelUrl = (casting: string) => `/catalogo?casting=${encodeURIComponent(casting)}`;
-const allUrl = (q: string) => `/catalogo?q=${encodeURIComponent(q)}`;
+type Hit = { casting: string; maker: string | null; fab: string | null; n: number; miny: number | null; maxy: number | null; image_url: string | null; color: string | null; offers: number };
+/** El modelo dentro de SU marca: dos modelos con el mismo nombre y distinta marca no se mezclan. */
+const modelUrl = (m: Pick<Hit, 'casting' | 'fab'>) => `/descubrir?casting=${encodeURIComponent(m.casting)}${m.fab ? `&fab=${encodeURIComponent(m.fab)}` : ''}`;
+const allUrl = (q: string) => `/descubrir?q=${encodeURIComponent(q)}`;
 
 /** Buscador de la cabecera: se abre bajo la barra, sugiere modelos mientras escribes y se maneja con el teclado. */
 export function Buscador({ className, children }: { className?: string; children: React.ReactNode }) {
@@ -85,8 +86,8 @@ export function Buscador({ className, children }: { className?: string; children
   };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (sel >= 0 && hits[sel]) go(modelUrl(hits[sel].casting));
-    else go(term ? allUrl(term) : '/catalogo');
+    if (sel >= 0 && hits[sel]) go(modelUrl(hits[sel]));
+    else go(term ? allUrl(term) : '/descubrir');
   };
 
   return (
@@ -99,17 +100,17 @@ export function Buscador({ className, children }: { className?: string; children
             <form onSubmit={submit} role="search">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
               <input ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} autoComplete="off" spellCheck={false}
-                placeholder={t('Busca un modelo: Skyline, 911, Bone Shaker…')} aria-label={t('Buscar en el catálogo')}
+                placeholder={t('Busca un modelo o una marca: Skyline, 911, Matchbox…')} aria-label={t('Buscar en el catálogo')}
                 role="combobox" aria-autocomplete="list" aria-expanded={hits.length > 0} aria-controls="e-find-list" aria-activedescendant={sel >= 0 ? `e-find-${sel}` : undefined} />
               <button type="button" className="e-find-x" onClick={() => setOpen(false)}>{t('Cerrar')}</button>
             </form>
             <div id="e-find-list" role="listbox" aria-label={t('Sugerencias')}>
               {hits.map((m, i) => (
-                <Link key={m.casting} id={`e-find-${i}`} role="option" aria-selected={i === sel} href={modelUrl(m.casting)} className={`e-find-hit${i === sel ? ' on' : ''}`} onMouseEnter={() => setSel(i)}>
+                <Link key={`${m.maker}|${m.casting}`} id={`e-find-${i}`} role="option" aria-selected={i === sel} href={modelUrl(m)} className={`e-find-hit${i === sel ? ' on' : ''}`} onMouseEnter={() => setSel(i)}>
                   <span className="e-find-img"><CarImage src={m.image_url} alt="" color={m.color} width={160} eager /></span>
                   <strong>{m.casting}</strong>
                   <span>
-                    {tn(m.n, '{n} versión', '{n} versiones')}
+                    {m.maker ? `${m.maker} · ` : ''}{tn(m.n, '{n} versión', '{n} versiones')}
                     {m.miny ? ` · ${m.miny === m.maxy ? m.miny : `${m.miny}–${m.maxy}`}` : ''}
                     {m.offers > 0 ? ` · ${tn(m.offers, '{n} a la venta', '{n} a la venta')}` : ''}
                   </span>

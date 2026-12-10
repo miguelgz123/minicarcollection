@@ -86,13 +86,20 @@ export function bareFile(s) {
   return m ? normFile(m[1]) : null;
 }
 
+// Título de la página que se está leyendo, para las palabras mágicas {{PAGENAME}} y familia.
+// Sin título, se quedan vacías (nunca se deja el nombre de la variable como texto).
+let PAGE_TITLE = null;
+export function setPageTitle(title) { PAGE_TITLE = title ? String(title).replace(/_/g, ' ') : null; }
+const MAGIC_TITLE = /^(pagename|pagenamee|fullpagename|fullpagenamee|basepagename|rootpagename|subpagename|articlepagename)$/;
+
 function expandTemplates(s) {
   // innermost-first replacement, bounded
   for (let guard = 0; guard < 30 && s.includes('{{'); guard++) {
     const before = s;
     s = s.replace(/\{\{([^{}]*)\}\}/g, (m, inner) => {
       const parts = inner.split('|');
-      const name = parts[0].trim().toLowerCase();
+      const name = parts[0].trim().toLowerCase().replace(/:$/, '');
+      if (MAGIC_TITLE.test(name)) return PAGE_TITLE || '';
       if (/^(nowrap|nobr|small|big|center|c|color|colour|font color|fontcolor|font|abbr|tooltip|tt|lang|nihongo|sic|uc|lc|ucfirst)$/.test(name)) {
         const args = parts.slice(1).filter((p) => !/^\s*(style|class|size|title)\s*=/.test(p));
         if (/^(abbr|tooltip|tt)$/.test(name)) return args[0] || '';
