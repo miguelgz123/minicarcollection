@@ -25,6 +25,9 @@ export const BASE: Record<string, string> = {
   '{n} mensajes sin leer': '{n} unread messages',
   'Proyecto independiente de coleccionistas. Hot Wheels y Matchbox son marcas de Mattel, Inc.; las demás marcas pertenecen a sus titulares. Este sitio no está afiliado ni patrocinado por Mattel ni por los demás fabricantes. Datos e imágenes de catálogo de wikis de coleccionistas en Fandom (CC BY-SA); el detalle de la fuente está en cada ficha.':
     'An independent project by collectors. Hot Wheels and Matchbox are trademarks of Mattel, Inc.; the other brands belong to their respective owners. This site is not affiliated with or sponsored by Mattel or by the other manufacturers. Catalog data and images come from collector wikis on Fandom (CC BY-SA); each car page names its source.',
+  'Los logotipos de fabricantes de la portada son marcas registradas de sus dueños, proceden de Wikimedia Commons y solo identifican el filtro de cada fabricante.':
+    'The manufacturer logos on the home page are registered trademarks of their owners, come from Wikimedia Commons and are used only to identify each manufacturer filter.',
+  'Autores y licencias de los logotipos': 'Logo authors and licences',
 
   // Estado y formato de una pieza (se guardan en español en la base de datos)
   'Nuevo': 'New', 'Como nuevo': 'Like new', 'Buen estado': 'Good condition', 'Con uso': 'Played with', 'Para restaurar': 'For restoration',

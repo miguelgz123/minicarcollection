@@ -1,0 +1,31 @@
+/* Buscador de «Series de {año}» en Novedades (components/BuscadorSeries.tsx). Solo clases ser-*; colores del tema. */
+.ser-head { align-items: center; }
+.ser-tit { margin-right: auto; }
+.ser-campo { display: flex; align-items: center; gap: 4px; overflow: hidden; max-width: 0; opacity: 0; visibility: hidden; margin-right: -16px;
+  transition: max-width .22s ease, opacity .18s ease, margin-right .22s ease, visibility 0s linear .22s; }
+.ser-open .ser-campo { max-width: 340px; opacity: 1; visibility: visible; margin-right: 0; padding: 3px; transition-delay: 0s; } /* el relleno deja sitio al aro de foco, que overflow recortaría */
+.ser-campo input { flex: 1 1 auto; min-width: 0; width: 260px; height: 40px; padding: 0 12px; font: inherit; -webkit-appearance: none; appearance: none; }
+.ser-campo input::-webkit-search-cancel-button, .ser-campo input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.ser-lupa, .ser-x { display: inline-grid; place-items: center; flex: 0 0 auto; width: 40px; height: 40px; padding: 0; cursor: pointer;
+  background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 50%; transition: border-color .2s, background-color .2s; }
+.ser-x { border-color: transparent; background: transparent; color: var(--muted); }
+.ser-lupa:hover, .ser-x:hover { border-color: var(--glow); color: var(--text); }
+.ser-open .ser-lupa { background: var(--surface-2); }
+.ser-lupa:focus-visible, .ser-x:focus-visible, .ser-campo input:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.ser-ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ser-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.ser-res { margin: 0 0 10px; min-height: 1.4em; }
+.ser-it { display: contents; }
+
+/* En móvil el campo ocupa su propia línea bajo el título, para que la lupa no salte de sitio al abrirlo. */
+@media (max-width: 640px) {
+  .ser-head { flex-wrap: wrap; row-gap: 0; }
+  .ser-tit { flex: 1 1 auto; }
+  .ser-campo { order: 3; flex: 1 1 100%; max-width: none; max-height: 0; margin: 0;
+    transition: max-height .22s ease, opacity .18s ease, margin-top .22s ease, visibility 0s linear .22s; }
+  .ser-open .ser-campo { max-width: none; max-height: 48px; margin: 12px -3px 0; }
+  .ser-campo input { width: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ser-campo, .ser-open .ser-campo, .ser-lupa, .ser-x { transition: none; }
+}

@@ -14,6 +14,10 @@ import { ESCANER } from './en/escaner';
 import { COMUNIDAD } from './en/comunidad';
 import { PRECIOS } from './en/precios';
 import { MARCAS } from './en/marcas';
+import { HISTORIAL } from './en/historial';
+import { CARRITO } from './en/carrito';
+import { NOVEDADES } from './en/novedades';
 
 // COMUNIDAD y PRECIOS van primero: si una frase ya estaba traducida en otra zona, manda la traducción de siempre.
-export const EN: Record<string, string> = { ...COMUNIDAD, ...PRECIOS, ...BASE, ...CATALOG, ...GARAGE, ...DEALS, ...LEGAL_UI, ...SOCIAL, ...ESTILOS_UI, ...ACCOUNT, ...HOME_UI, ...MOVIL, ...ESCANER, ...MARCAS };
+// HISTORIAL va el primero: sus frases comunes («Ventas», «Estado»…) ceden ante la traducción que ya tuvieran.
+export const EN: Record<string, string> = { ...HISTORIAL, ...COMUNIDAD, ...PRECIOS, ...BASE, ...CATALOG, ...GARAGE, ...DEALS, ...LEGAL_UI, ...SOCIAL, ...ESTILOS_UI, ...ACCOUNT, ...HOME_UI, ...MOVIL, ...ESCANER, ...MARCAS, ...CARRITO, ...NOVEDADES };

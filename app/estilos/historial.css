@@ -1,0 +1,58 @@
+/* Historial de ventas de un modelo (components/HistorialVentas.tsx). Solo variables del tema: vale para día y noche. */
+.hv-head { display: flex; gap: 18px; align-items: center; margin: 8px 0 20px; }
+.hv-head .hv-foto { flex: 0 0 auto; width: 180px; background: var(--panel, var(--surface-2)); }
+.hv-head .hv-foto img { display: block; width: 100%; height: auto; }
+.hv-head h1 { margin: 0 0 4px; font-size: clamp(1.4rem, 2.4vw, 2rem); }
+.hv-head p { margin: 0; }
+.hv-demo { margin: 0 0 14px; padding: 8px 12px; border-left: 3px solid var(--brass, var(--accent)); background: var(--surface-2); font-size: .9rem; }
+.hv-figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; padding: 12px 0; border-block: 1px solid var(--line); }
+.hv-figs dt { font-size: 13px; color: var(--muted); }
+.hv-figs dd { margin: 2px 0 0; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hv-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; align-items: center; margin: 0 0 10px; scroll-margin-top: 90px; }
+.hv-seg { display: inline-flex; margin: 0; border: 1px solid var(--line-2, var(--line)); }
+.hv-seg a { padding: 6px 12px; color: var(--muted); font-size: .86rem; font-weight: 600; white-space: nowrap; }
+.hv-seg a + a { border-left: 1px solid var(--line); }
+.hv-seg a:hover { color: var(--text); text-decoration: none; }
+.hv-seg a.on { background: var(--text); color: var(--bg); }
+.hv-chart { margin: 0 0 18px; padding: 12px 8px 8px; background: var(--panel, var(--surface-2)); }
+.hv-chart figcaption { margin: 6px 6px 0; }
+.chart-tip-box { position: relative; touch-action: pan-y; }
+.hv-svg .hv-axis { stroke: var(--line-2, var(--line)); stroke-width: 1; }
+.hv-vela.up { color: var(--up-ink); }
+.hv-vela.down { color: var(--down-ink); }
+.hv-hit.on > rect:first-child { fill: var(--text); fill-opacity: .07; }
+.hv-hit.on circle { r: 5.5; }
+.hv-narrow { display: none; }
+.chart-tip { position: absolute; z-index: 2; transform: translate(10px, -50%); pointer-events: none; display: grid; gap: 2px;
+  padding: 6px 9px; background: var(--text); color: var(--bg); font-size: 12.5px; line-height: 1.3; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.chart-tip.r { transform: translate(calc(-100% - 10px), -50%); }
+.chart-tip span:first-child { font-weight: 600; }
+.hv-table td, .hv-table th { white-space: nowrap; }
+.hv-fuente { margin-top: 12px; }
+.hv-empty { margin: 8px 0 20px; }
+@media (max-width: 640px) {
+  .hv-wide { display: none; }
+  .hv-narrow { display: block; }
+  .hv-head .hv-foto { width: 110px; }
+  .hv-figs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hv-figs dd { font-size: 15px; }
+  .hv-bar { justify-content: flex-start; }
+}
+.hv-compacto .hv-figs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hv-compacto .hv-bar { justify-content: flex-start; }
+
+/* Mercado de valores (/tendencias): pie de cada tarjeta con sus ventas y bloque «Últimas ventas». Solo variables del tema. */
+.mv-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; width: 100%; }
+.mv-fig { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mv-spark { flex: 0 0 auto; width: 84px; height: 28px; overflow: visible; }
+.mv-spark polyline { stroke: var(--accent, var(--text)); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.mv-ult { margin: 0 0 22px; }
+.mv-ult h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 10px; font-size: 1.05rem; }
+.mv-ult ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); gap: 10px; margin: 0; padding: 0 0 6px; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; }
+.mv-ult li { scroll-snap-align: start; min-width: 0; }
+.mv-ult a { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 8px; border: 1px solid var(--line); color: var(--text); font-size: .86rem; }
+.mv-ult a:hover { border-color: var(--line-2, var(--text)); text-decoration: none; }
+.mv-ult .mv-ult-img { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--panel, var(--surface-2)); }
+.mv-ult .mv-ult-img img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.mv-ult b { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+@media (max-width: 640px) { .mv-ult ol { grid-auto-columns: 42%; } }

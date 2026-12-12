@@ -53,6 +53,10 @@ STORAGE_BOX_DIR="minicarcollection-produccion"
 # Llamadas a eBay por día (por defecto 500, nunca más de 4500) y mercado (EBAY_ES, EBAY_US, EBAY_GB, EBAY_DE…):
 # PRECIOS_EBAY_TOPE_DIA="500"
 # PRECIOS_EBAY_MERCADO="EBAY_ES"
+# Llamadas del tope que el refresco programado deja para las fichas (por defecto, la mitad del tope):
+# PRECIOS_EBAY_RESERVA_FICHAS=""
+# Histórico de 30 días (una foto diaria del resumen, nunca anuncios). "1" para encenderlo; apagado se borra lo guardado:
+# PRECIOS_EBAY_HISTORICO="0"
 # Escáner de fotos (sin clave, el escáner por foto queda apagado):
 # ANTHROPIC_API_KEY=""
 # FOTO_MODELO=""

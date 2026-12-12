@@ -1,5 +1,5 @@
 /**
- * Enlaces del menú del usuario. Los usan el desplegable del avatar (UserMenu), la barra inferior del móvil
+ * Enlaces del menú del usuario. Los usan el desplegable del icono de usuario (UserMenu), la barra inferior del móvil
  * y el panel de menú de los estilos de ejemplo, para que digan lo mismo en todas partes.
  */
 type T = (s: string, v?: Record<string, string | number>) => string;
@@ -14,6 +14,9 @@ export const userLinks = (t: T, name: string): [string, string][] => [
   ['/listas', t('Listas')],
   ['/cuenta', t('Cuenta')],
 ];
+
+/** «Vender» salió de la barra de escritorio (Miguel, 10 dic): con sesión va arriba del todo en el menú del usuario. */
+export const sellLink = (t: T): [string, string] => ['/vender', t('Vender un coche')];
 
 /** Lo que salió del menú principal y es de la gente: va en un segundo bloque del menú del usuario. */
 export const peopleLinks = (t: T, logged: boolean): [string, string][] => [

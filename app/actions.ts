@@ -165,9 +165,9 @@ export async function createListing(fd: FormData) {
     redirect(`/vender?${gid ? `garaje=${gid}` : `coche=${encodeURIComponent(carId)}`}&error=${encodeURIComponent('No hemos podido preparar esa foto. Prueba con otra imagen.')}`);
   }
   const r = run(
-    'INSERT INTO listings (seller_id, car_id, garage_id, price, condition, packaging, description) VALUES (?,?,?,?,?,?,?)',
+    'INSERT INTO listings (seller_id, car_id, garage_id, price, condition, packaging, description, is_lot) VALUES (?,?,?,?,?,?,?,?)',
     user.id, carId, gid, price, oneOf(str(fd, 'condition'), CONDITIONS), oneOf(str(fd, 'packaging'), PACKAGINGS),
-    str(fd, 'description').slice(0, 600) || null,
+    str(fd, 'description').slice(0, 600) || null, fd.get('lot') === '1' ? 1 : 0,
   );
   if (photo) {
     const fs = await import('node:fs');

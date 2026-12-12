@@ -14,6 +14,9 @@ import { carUrl } from '@/lib/format';
 import { currentUser } from '@/lib/auth';
 import { cancelListing, startDeal } from '@/app/actions';
 import { ConfirmButton, SubmitButton } from '@/components/client';
+import { CartButton } from '@/components/Carrito';
+import { db } from '@/lib/db';
+import { cartIds } from '@/lib/carrito.mjs';
 import { i18n } from '@/lib/i18n';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -31,7 +34,7 @@ export default async function Anuncio({ params, searchParams }: { params: Promis
   const score = scores([l.seller_id])[l.seller_id];
   // Si ya hay un trato abierto con este comprador, se le lleva a él en vez de abrir otro.
   const myDeal = user && !mine
-    ? get<{ id: number }>(`SELECT id FROM deals WHERE listing_id = ? AND buyer_id = ? AND status NOT IN ('cancelled','declined') ORDER BY id DESC`, l.id, user.id)
+    ? get<{ id: number; status: string }>(`SELECT id, status FROM deals WHERE listing_id = ? AND buyer_id = ? AND status NOT IN ('cancelled','declined') ORDER BY id DESC`, l.id, user.id)
     : undefined;
   const shown = ['active', 'reserved', 'sold'].includes(l.status) || mine || isAdmin(user);
   const removed = get<{ removed_reason: string | null }>('SELECT removed_reason FROM listings WHERE id = ?', l.id);
@@ -43,7 +46,11 @@ export default async function Anuncio({ params, searchParams }: { params: Promis
   const sales = salesOf(l.car_id, l.packaging);
   const last = sales.points.at(-1);
   const m = marks(user?.id, [l.car_id, ...more.map((x) => x.car_id)]);
-  const canBuy = l.status === 'active' && !mine && !myDeal;
+  // Comprar o apartar: anuncio activo, no tuyo y sin un trato ya reservado (uno solo «interesado» se convierte en pedido).
+  const canBuy = l.status === 'active' && !mine && (!myDeal || myDeal.status === 'open');
+  // Contactar abre el chat del trato; si ya lo hay, el botón de arriba lleva a él.
+  const canTalk = l.status === 'active' && !mine && !myDeal;
+  const inCart = user ? cartIds(db, user.id) : new Set<number>();
   const pending = mine ? get<{ n: number }>(`SELECT COUNT(*) n FROM deals WHERE listing_id = ? AND status NOT IN ('cancelled','declined','received')`, l.id)!.n : 0;
   return (
     <div className="ficha fc">
@@ -66,6 +73,8 @@ export default async function Anuncio({ params, searchParams }: { params: Promis
           <dl className="an-state">
             <div><dt>{t('Estado')}</dt><dd>{t(l.condition)}</dd></div>
             <div><dt>{t('Formato')}</dt><dd>{t(l.packaging)}</dd></div>
+            <div><dt>{t('Anuncio')}</dt><dd>{l.is_lot ? t('Lote de varios coches') : t('Pieza suelta')}</dd></div>
+            <div><dt>{t('Vendedor')}</dt><dd>{l.seller_type === 'tienda' ? t('Tienda (profesional)') : t('Particular')}</dd></div>
           </dl>
           <p className="fc-price"><span>{t('Precio')}</span><strong>{money(l.price)}</strong></p>
 
@@ -82,12 +91,19 @@ export default async function Anuncio({ params, searchParams }: { params: Promis
             </p>
           )}
           {canBuy && (
-            <form action={startDeal} className="an-form" id="comprar">
+            <div className="an-buy" id="comprar">
+              <Link href={`/carrito/caja?l=${l.id}`} className="btn fc-go">{t('Comprar')}</Link>
+              <CartButton listing={l.id} name={l.name} on={inCart.has(l.id)} />
+              <p className="fc-note">{t('Te lo reserva y abre el trato con @{seller}. El pago y el envío se acuerdan allí: la web no cobra.', { seller: l.seller })}</p>
+            </div>
+          )}
+          {canTalk && (
+            <form action={startDeal} className="an-form" id="contactar">
               <input type="hidden" name="listing" value={l.id} />
               <label>{t('Mensaje para @{seller} (opcional)', { seller: l.seller })}
                 <textarea name="message" rows={1} maxLength={1000} placeholder={t('Hola, me interesa. ¿Haces envío a…?')} />
               </label>
-              <SubmitButton className="btn fc-go" pendingText={t('Abriendo…')}>{t('Quiero comprarlo')}</SubmitButton>
+              <SubmitButton className="btn ghost" pendingText={t('Abriendo…')}>{t('Contactar con el vendedor')}</SubmitButton>
               <p className="fc-note">{t('Abre la conversación con el vendedor. No compromete a nada hasta que acordéis el pago.')}</p>
             </form>
           )}
@@ -134,7 +150,7 @@ export default async function Anuncio({ params, searchParams }: { params: Promis
             <section>
               <header className="sec-head"><h2>{t('Cómo va la compra')}</h2></header>
               <ol className="an-steps">
-                <li><b>{t('Habláis')}</b>{t('Preguntas lo que quieras y el vendedor te lo reserva.')}</li>
+                <li><b>{t('Lo pides')}</b>{t('Con «Comprar» o desde el carrito queda reservado y se abre el trato. Antes puedes preguntar lo que quieras.')}</li>
                 <li><b>{t('Pagas')}</b>{t('Acordáis cómo. El dinero va directo al vendedor: aquí todavía no se cobra.')}</li>
                 <li><b>{t('Te lo envía')}</b>{t('Lo marca como enviado y lo ves en el trato.')}</li>
                 <li><b>{t('Lo recibes')}</b>{t('Entra en tu garaje y os valoráis.')}</li>
@@ -158,7 +174,8 @@ export default async function Anuncio({ params, searchParams }: { params: Promis
                     </Link>
                     <div className="offer-seller"><strong><Link href={`/u/${encodeURIComponent(x.seller)}`}>@{x.seller}</Link></strong><Stars score={rep[x.seller_id]} /></div>
                     <div className="offer-item"><p><strong>{t(x.condition)}</strong> · {t(x.packaging)}</p><p /></div>
-                    <div className="offer-buy"><strong className="offer-price">{money(x.price)}</strong><Link href={`/anuncio/${x.id}`} className="btn sm ghost">{t('Ver')}</Link></div>
+                    <div className="offer-buy"><strong className="offer-price">{money(x.price)}</strong><Link href={`/anuncio/${x.id}`} className="btn sm ghost">{t('Ver')}</Link>
+                      {x.seller_id !== user?.id && <CartButton listing={x.id} name={x.name} on={inCart.has(x.id)} compact />}</div>
                   </li>
                 ))}
               </ul>
@@ -171,7 +188,8 @@ export default async function Anuncio({ params, searchParams }: { params: Promis
               <div className="an-more">
                 {more.map((x) => (
                   <ShopCard key={x.id} c={{ ...x, id: x.car_id, low: x.price, sellers: 1, last: null }} exact wished={!!m.wished[x.car_id]}
-                    href={`/anuncio/${x.id}`} photo={x.photo ? listingPhoto(x.id, x.photo) : undefined} foot={`${t(x.condition)} · ${t(x.packaging)}`} />
+                    href={`/anuncio/${x.id}`} photo={x.photo ? listingPhoto(x.id, x.photo) : undefined} foot={`${t(x.condition)} · ${t(x.packaging)}`}
+                    buy={mine ? null : { listing: x.id, inCart: inCart.has(x.id) }} />
                 ))}
               </div>
             </section>
@@ -181,7 +199,7 @@ export default async function Anuncio({ params, searchParams }: { params: Promis
       {canBuy && (
         <div className="fc-bar">
           <span><small>{t(l.condition)} · {t(l.packaging)}</small><strong>{money(l.price)}</strong></span>
-          <a href="#comprar" className="btn">{t('Quiero comprarlo')}</a>
+          <Link href={`/carrito/caja?l=${l.id}`} className="btn">{t('Comprar')}</Link>
         </div>
       )}
     </div>

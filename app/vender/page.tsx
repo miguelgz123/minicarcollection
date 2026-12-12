@@ -89,6 +89,8 @@ export default async function Vender({ searchParams }: { searchParams: SP }) {
             <span id="price-help" className="small">{t('Tú decides el precio. Arriba tienes lo que piden otros vendedores y la última venta, si las hay.')}</span></label>
           <label>{t('Estado')}<select name="condition" defaultValue={g?.condition ?? 'Como nuevo'}>{CONDITIONS.map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></label>
           <label>{t('Formato')}<select name="packaging" defaultValue={g?.packaging ?? 'Suelto'}>{PACKAGINGS.map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></label>
+          <label className="check"><input type="checkbox" name="lot" value="1" aria-describedby="lot-help" /> {t('Es un lote de varios coches')}</label>
+          <span id="lot-help" className="small muted">{t('Márcalo si vendes este coche junto con otros por un solo precio. Cuenta en la descripción qué coches entran.')}</span>
           <label>{t('Descripción')}<textarea name="description" rows={4} maxLength={600} placeholder={t('Detalles del estado, del cartón, envío…')} /></label>
           <div className="row">
             <SubmitButton className="btn big-btn" pendingText={t('Publicando…')}>{t('Publicar anuncio')}</SubmitButton>

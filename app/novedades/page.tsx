@@ -2,6 +2,7 @@ import { flat } from '@/lib/safe';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CarImage } from '@/components/CarImage';
+import { BuscadorSeries } from '@/components/BuscadorSeries';
 import { CarCard, MorePages } from '@/components/ui';
 import { currentYear, debuts, marks, releaseYears, releasesByTier, seriesOfYear, seriesUrl } from '@/lib/queries';
 import { TIER_LABEL } from '@/lib/format';
@@ -96,13 +97,13 @@ export default async function Novedades({ searchParams }: { searchParams: Promis
       ))}
 
       {series.length > 0 && (
-        <section>
-          <header className="sec-head">
-            <div><p className="eyebrow">{t('Para completarlas')}</p><h2>{t('Series de {year}', { year })}</h2></div>
-          </header>
-          <div className="series-grid">
-            {series.map((s) => (
-              <Link key={s.series} href={seriesUrl({ series: s.series, year })} className="series-card">
+        <BuscadorSeries
+          eyebrow={t('Para completarlas')}
+          title={t('Series de {year}', { year })}
+          items={series.map((s) => ({
+            name: s.series,
+            card: (
+              <Link href={seriesUrl({ series: s.series, year })} className="series-card">
                 <span className="tile-img"><CarImage src={s.image_url} alt="" color={s.color} width={360} /></span>
                 <span>
                   <strong>{s.series}</strong>
@@ -112,9 +113,9 @@ export default async function Novedades({ searchParams }: { searchParams: Promis
                   {user && s.have > 0 && <span className={`bar${s.have >= s.n ? ' done' : ''}`}><i style={{ width: `${(s.have / s.n) * 100}%` }} /></span>}
                 </span>
               </Link>
-            ))}
-          </div>
-        </section>
+            ),
+          }))}
+        />
       )}
 
       <p className="muted small">

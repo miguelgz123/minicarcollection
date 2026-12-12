@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { logout } from '@/app/actions';
-import { PrefsSwitch } from '@/components/i18n';
+import { LangSwitch, PrefsSwitch } from '@/components/i18n';
 import { TIER_LABEL } from '@/lib/format';
 import type { User } from '@/lib/auth';
 import type { Tema } from '@/lib/estilo';
 import { Menu, NavA } from './Menu';
 import { ModoSwitch } from './Modo';
 import { Buscador } from './Buscador';
-import { Arrow, Burger, Mark } from './parts';
+import { Arrow, Burger, IcoCart, IcoGarage, IcoHome, IcoSearch, IcoTrend, Mark } from './parts';
 import { UserMenu } from './UserMenu';
 import { guestLinks, peopleLinks, userLinks } from './cuenta-links';
 
@@ -15,16 +15,24 @@ import { guestLinks, peopleLinks, userLinks } from './cuenta-links';
 export type Chrome = {
   t: (s: string, v?: Record<string, string | number>) => string;
   site: string; user: User | null; garage: string; unread: number; year: number;
+  /** Anuncios en el carrito (0 sin sesión). */
+  cart: number;
   brands: { brand: string }[]; tiers: { tier: string }[]; cars: string; miny: number;
   /** El diseño de la web tiene modo noche; los ejemplos no. */
   modo: boolean;
 };
 const LEGAL = 'Proyecto independiente de coleccionistas. Hot Wheels y Matchbox son marcas de Mattel, Inc.; las demás marcas pertenecen a sus titulares. Este sitio no está afiliado ni patrocinado por Mattel ni por los demás fabricantes. Datos e imágenes de catálogo de wikis de coleccionistas en Fandom (CC BY-SA); el detalle de la fuente está en cada ficha.';
+// La portada de este tema (Mercado.tsx) lleva la franja de fabricantes con logos: el aviso y el enlace a los créditos
+// (autor y licencia de cada logo, que CC BY y CC BY-SA piden citar) van en su pie.
+const LOGOS = 'Los logotipos de fabricantes de la portada son marcas registradas de sus dueños, proceden de Wikimedia Commons y solo identifican el filtro de cada fabricante.';
 const brandUrl = (b: string) => `/descubrir?marca=${encodeURIComponent(b)}`;
 const tierUrl = (x: string) => `/descubrir?tier=${x}&vista=versiones`;
 
 /** Menú principal (Miguel, 9 dic): estas cuatro y en este orden. Lo personal va en el menú del usuario (cuenta-links.ts). */
+/** Lo usan el panel de menú y los pies de página; la barra de escritorio del diseño de la web pinta Inicio y Mercado como iconos. */
 const mainNav = (): [string, string][] => [['/', 'Inicio'], ['/novedades', 'Novedades'], ['/descubrir', 'Descubrir'], ['/mercado', 'Mercado']];
+/** Lo que va como texto en la barra de escritorio (Miguel, 10 dic). Mercado pasa a texto desde que el carrito es su propio icono (11 dic). */
+const topNav: [string, string][] = [['/novedades', 'Novedades'], ['/descubrir', 'Descubrir'], ['/mercado', 'Mercado']];
 const Search = () => <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>;
 const Person = () => <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1-4 3.5-6 7-6s6 2 7 6" /></svg>;
 
@@ -71,17 +79,35 @@ export function ThemeHeader({ slug, c }: { slug: Tema; c: Chrome }) {
   switch (slug) {
     case 'ferrari':
       return (
+        // Barra de escritorio (Miguel, 10 dic), de izquierda a derecha: logo, casita, Novedades, Descubrir, lupa |
+        // Mercado de valores, carrito, Entrar y Crear cuenta o Mi garaje y el menú del usuario, día/noche.
         <header className="fe-top">
           <Link href="/" className="fe-logo" aria-label={c.site}><Mark /><span className="fe-word">{c.site}</span></Link>
           <nav aria-label={t('Principal')}>
-            {mainNav().map(([h, l]) => <NavA key={h} href={h}>{t(l)}</NavA>)}
+            <NavA href="/" className="fe-ico fe-home" label={t('Inicio')}><IcoHome /></NavA>
+            {topNav.map(([h, l]) => <NavA key={h} href={h}>{t(l)}</NavA>)}
           </nav>
+          <Buscador className="fe-ico fe-lupa"><IcoSearch /></Buscador>
           <span className="fe-tools">
-            <Buscador className="fe-field"><Search /><span>{t('Busca un coche, una serie o un número')}</span><kbd>/</kbd></Buscador>
-            <Link href="/garaje" className="fe-garage">{t('Garaje')}</Link>
+            {/* Idioma, a la izquierda del mercado de valores (Miguel, 10 dic). En el móvil sigue en el pie y en Mi cuenta. */}
+            <LangSwitch className="fe-lang fe-desk" />
+            <NavA href="/tendencias" className="fe-ico" label={t('Mercado de valores')}><IcoTrend /></NavA>
+            {/* Carrito (11 dic): lleva a /carrito con el número de anuncios apartados; también en el móvil. */}
+            <NavA href="/carrito" className="fe-ico fe-cart" label={c.cart ? t('Carrito: {n} anuncios', { n: c.cart }) : t('Carrito')}>
+              <IcoCart />{c.cart > 0 && <b aria-hidden="true">{c.cart > 9 ? '9+' : c.cart}</b>}
+            </NavA>
+            {c.user ? (
+              <>
+                <NavA href="/garaje" className="fe-ico fe-desk" label={t('Mi garaje')}><IcoGarage /></NavA>
+                {/* En el móvil el menú del usuario está en la barra inferior (TabBar); aquí se oculta por CSS. */}
+                <UserMenu className="fe-user" icon user={c.user.username} unread={c.unread} />
+              </>
+            ) : (
+              <span className="fe-guest">{guestLinks(t).map(([h, l]) => <NavA key={h} href={h} className={h === '/registro' ? 'fe-join' : undefined}>{l}</NavA>)}</span>
+            )}
+            {/* «Vender» ya no está en la barra de escritorio (va en el menú del usuario); en el móvil se queda aquí. */}
             <Link href="/vender" className="fe-sell">{t('Vender')}</Link>
-            {/* En el móvil el menú del usuario está en la barra inferior (TabBar); aquí se oculta por CSS. */}
-            <UserMenu className="fe-user" user={c.user?.username ?? null} unread={c.unread} modo={c.modo} />
+            {c.modo && <ModoSwitch className="fe-ico" label={t('Cambiar entre modo día y modo noche')} />}
           </span>
         </header>
       );
@@ -152,7 +178,7 @@ export function ThemeFooter({ slug, c }: { slug: Tema; c: Chrome }) {
         <footer className="fe-foot">
           <Cols c={c} cls="fe-foot-cols" />
           <div className="fe-prefs"><PrefsSwitch /></div>
-          <div className="fe-legal">{t(LEGAL)}</div>
+          <div className="fe-legal">{t(LEGAL)} {t(LOGOS)} <a href="/marcas/FUENTES.md">{t('Autores y licencias de los logotipos')}</a>.</div>
           <div className="fe-bar"><Legals c={c} /></div>
         </footer>
       );

@@ -4,8 +4,15 @@ import type { Car } from './queries';
 
 // Datos de mercado de la portada. Todo sale de anuncios y ventas reales de la web; si no hay, el bloque no se enseña.
 
-/** Un coche en venta: precio más bajo, cuántos lo venden y su última venta. */
-export type Shop = Car & { low: number | null; sellers: number; last: number | null };
+/** Un coche en venta: precio más bajo, cuántos lo venden y su última venta. `lots` y `shops`: de esos anuncios, cuántos
+ *  son lotes y cuántos de tiendas (la tarjeta lleva el distintivo solo si lo son todos, para que el precio le corresponda). */
+export type Shop = Car & { low: number | null; sellers: number; last: number | null; lots?: number; shops?: number };
+
+/** Tipo de anuncio (pieza suelta o lote de varios coches) y de vendedor (tienda = vendedor profesional, o particular). */
+export const TIPOS = ['lote', 'suelto'] as const;
+export const VENDEDORES = ['tienda', 'particular'] as const;
+const LOTS = `SUM(l.is_lot) lots, SUM(u.seller_type = 'tienda') shops`;
+const FROM = 'FROM listings l JOIN cars c ON c.id = l.car_id JOIN users u ON u.id = l.seller_id';
 
 const RAILS = {
   /** Lo último que se ha puesto a la venta. */
@@ -14,14 +21,20 @@ const RAILS = {
   raro: { where: `c.tier IN ('sth','rlc','redline','convention')`, order: 'low DESC' },
   /** Para empezar o completar sin gastar mucho. */
   barato: { where: 'l.price <= 5', order: 'low ASC, latest DESC' },
+  /** Lotes de varios coches. */
+  lote: { where: 'l.is_lot = 1', order: 'latest DESC' },
+  /** Lo que venden las tiendas (vendedores profesionales) y lo que venden los particulares. */
+  tienda: { where: `u.seller_type = 'tienda'`, order: 'latest DESC' },
+  particular: { where: `u.seller_type = 'particular'`, order: 'latest DESC' },
 } as const;
+export type Rail = keyof typeof RAILS;
 
-export const shop = memo(function (rail: keyof typeof RAILS, limit: number) {
+export const shop = memo(function (rail: Rail, limit: number) {
   const r = RAILS[rail];
   return all<Shop>(
-    `SELECT c.*, MIN(l.price) low, COUNT(*) sellers, MAX(l.created_at) latest,
+    `SELECT c.*, MIN(l.price) low, COUNT(*) sellers, MAX(l.created_at) latest, ${LOTS},
        (SELECT s.price FROM listings s WHERE s.car_id = c.id AND s.status = 'sold' ORDER BY s.sold_at DESC LIMIT 1) last
-     FROM listings l JOIN cars c ON c.id = l.car_id WHERE l.status = 'active' AND ${r.where}
+     ${FROM} WHERE l.status = 'active' AND ${r.where}
      GROUP BY c.id ORDER BY ${r.order} LIMIT ${Number(limit)}`,
   );
 }, 60);
@@ -49,9 +62,13 @@ export const sales = memo(function (by: 'fecha' | 'precio', limit: number) {
 
 // ---------- /mercado: coches en venta con filtros ----------
 // `fab` es el fabricante de la miniatura (cars.maker: Hot Wheels, Matchbox…); `marca`, la del coche real (cars.brand).
-export type Browse = { q?: string; tier?: string; fab?: string; marca?: string; pack?: string; estado?: string; max?: number };
-export type Facet = 'tier' | 'fab' | 'marca' | 'pack' | 'estado';
-const FACET: Record<Facet, string> = { tier: 'c.tier', fab: 'c.maker', marca: 'c.brand', pack: 'l.packaging', estado: 'l.condition' };
+// `tipo` es lote o pieza suelta (listings.is_lot); `vende`, tienda o particular (users.seller_type).
+export type Browse = { q?: string; tier?: string; fab?: string; marca?: string; pack?: string; estado?: string; tipo?: string; vende?: string; max?: number };
+export type Facet = 'tier' | 'fab' | 'marca' | 'pack' | 'estado' | 'tipo' | 'vende';
+const FACET: Record<Facet, string> = {
+  tier: 'c.tier', fab: 'c.maker', marca: 'c.brand', pack: 'l.packaging', estado: 'l.condition',
+  tipo: `CASE WHEN l.is_lot = 1 THEN 'lote' ELSE 'suelto' END`, vende: 'u.seller_type',
+};
 const ORDER = { nuevo: 'latest DESC', barato: 'low ASC, latest DESC', caro: 'low DESC, latest DESC' };
 
 function cond(f: Browse, skip?: Facet | 'max') {
@@ -60,20 +77,28 @@ function cond(f: Browse, skip?: Facet | 'max') {
   if (f.q) { where.push('(c.name LIKE ? OR c.series LIKE ? OR c.color LIKE ?)'); params.push(...Array(3).fill(`%${f.q}%`)); }
   for (const k of Object.keys(FACET) as Facet[]) if (f[k] && k !== skip) { where.push(`${FACET[k]} = ?`); params.push(f[k]!); }
   if (f.max && skip !== 'max') { where.push('l.price <= ?'); params.push(f.max); }
-  return { sql: `FROM listings l JOIN cars c ON c.id = l.car_id WHERE ${where.join(' AND ')}`, params };
+  return { sql: `${FROM} WHERE ${where.join(' AND ')}`, params };
 }
 
-/** Un coche por fila, con el anuncio más barato de los que cumplen los filtros. */
-export function browse(f: Browse, order: keyof typeof ORDER, page: number, size: number) {
+/** Un coche por fila, con el anuncio más barato de los que cumplen los filtros.
+ *  `pick` es ese anuncio (el más barato que no sea de `me`), para comprarlo o apartarlo desde la tarjeta. */
+export function browse(f: Browse, order: keyof typeof ORDER, page: number, size: number, me?: number) {
   const c = cond(f);
   const { cars, ads } = all<{ cars: number; ads: number }>(`SELECT COUNT(DISTINCT l.car_id) cars, COUNT(*) ads ${c.sql}`, ...c.params)[0];
   const pages = Math.max(1, Math.ceil(cars / size));
   const at = Math.min(Math.max(1, page), pages);
   const items = all<Shop>(
-    `SELECT c.*, MIN(l.price) low, COUNT(*) sellers, MAX(l.created_at) latest,
+    `SELECT c.*, MIN(l.price) low, COUNT(*) sellers, MAX(l.created_at) latest, ${LOTS},
        (SELECT s.price FROM listings s WHERE s.car_id = c.id AND s.status = 'sold' ORDER BY s.sold_at DESC LIMIT 1) last
      ${c.sql} GROUP BY c.id ORDER BY ${ORDER[order]}, c.id LIMIT ${Number(size)} OFFSET ${(at - 1) * size}`, ...c.params);
-  return { items, cars, ads, page: at, pages };
+  const pick = new Map<string, number>();
+  if (items.length) {
+    const ids = items.map((i) => i.id);
+    for (const r of all<{ id: number; car_id: string }>(
+      `SELECT l.id, l.car_id ${c.sql} AND l.car_id IN (${ids.map(() => '?').join(',')}) AND l.seller_id != ? ORDER BY l.price, l.id`,
+      ...c.params, ...ids, me ?? 0)) if (!pick.has(r.car_id)) pick.set(r.car_id, r.id);
+  }
+  return { items: items.map((i) => ({ ...i, pick: pick.get(i.id) ?? null })), cars, ads, page: at, pages };
 }
 
 /** Cuántos coches hay en cada opción de un filtro, contando con los demás filtros puestos. */

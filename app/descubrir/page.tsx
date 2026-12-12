@@ -10,6 +10,7 @@ import { KIND_LABEL, TIER_LABEL } from '@/lib/format';
 import { currentUser } from '@/lib/auth';
 import { i18n } from '@/lib/i18n';
 import { own } from '@/lib/own';
+import { claveModelo, preciosModelosDe, preciosTarjetasDe } from '@/lib/precios';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await i18n();
@@ -55,6 +56,9 @@ export default async function Catalogo({ searchParams }: { searchParams: SP }) {
   const flat = byModel ? null : searchCars(f);
   const res = byModel ? grouped! : flat!;
   const cars = flat?.cars ?? [];
+  // Mediana de referencia de toda la página en una lectura (caché de eBay o anuncios propios): nunca llama a eBay.
+  const precios = preciosTarjetasDe(cars.map((c) => c.id));
+  const preciosModelo = byModel ? preciosModelosDe(grouped!.models) : new Map();
   const m = marks(user?.id, cars.map((c) => c.id));
   // Sin ningún filtro, el catálogo empieza proponiendo por dónde explorar.
   const browsing = !KEYS.some((k) => one(sp[k])) && f.page === 1;
@@ -235,9 +239,9 @@ export default async function Catalogo({ searchParams }: { searchParams: SP }) {
           )}
           <div className="grid">
             {byModel && grouped!.models.map((m, i) => (
-              <ModelCard key={`${m.maker}|${m.casting}`} m={m} eager={i < 8} href={url(1, 'vista', { casting: m.casting, fab: slugDeMarca(m.maker) ?? '', q: '', sort: '' })} />
+              <ModelCard key={`${m.maker}|${m.casting}`} m={m} eager={i < 8} precio={preciosModelo.get(claveModelo(m))} href={url(1, 'vista', { casting: m.casting, fab: slugDeMarca(m.maker) ?? '', q: '', sort: '' })} />
             ))}
-            {cars.map((c, i) => <CarCard key={c.id} car={c} marks={m} eager={i < 8} />)}
+            {cars.map((c, i) => <CarCard key={c.id} car={c} marks={m} eager={i < 8} precio={precios.get(c.id)} />)}
           </div>
           {res.total === 0 && (
             <div className="empty">

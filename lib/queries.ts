@@ -72,7 +72,7 @@ function ftsQuery(q: string) {
 }
 
 /** FROM y WHERE comunes a la búsqueda por versiones y por modelos. */
-function scope(f: Filters) {
+export function scope(f: Filters) {
   const where: string[] = [];
   const params: (string | number)[] = [];
   let from = 'cars c';
@@ -233,13 +233,15 @@ export const years = memo(() =>
 
 export type Listing = {
   id: number; seller_id: number; seller: string; seller_location: string | null; seller_public: number; car_id: string;
-  garage_id: number | null; price: number; condition: string; packaging: string;
+  /** 'tienda' (vendedor profesional) o 'particular', como lo marca el vendedor en su cuenta. */
+  seller_type: string;
+  garage_id: number | null; price: number; condition: string; packaging: string; is_lot: number;
   description: string | null; status: string; buyer_id: number | null; buyer: string | null;
   created_at: string; sold_at: string | null; photo: string | null;
   name: string; year: number | null; series: string | null; color: string | null;
   image_url: string | null; est_price: number; tier: string;
 };
-const LISTING_SELECT = `SELECT l.*, u.username seller, u.location seller_location, u.public seller_public, b.username buyer,
+const LISTING_SELECT = `SELECT l.*, u.username seller, u.location seller_location, u.public seller_public, u.seller_type, b.username buyer,
   c.name, c.year, c.series, c.color, c.image_url, c.est_price, c.tier
   FROM listings l JOIN cars c ON c.id = l.car_id JOIN users u ON u.id = l.seller_id
   LEFT JOIN users b ON b.id = l.buyer_id`;

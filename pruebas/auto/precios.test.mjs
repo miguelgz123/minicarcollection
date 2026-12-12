@@ -42,7 +42,7 @@ const fuente = (env, tasas = TASAS, f = fetchFalso) => ({
 const busquedas = () => llamadas.filter((l) => l.url.includes('/item_summary/search')).length;
 beforeEach(() => {
   llamadas = []; E.olvidarToken(); P.olvidarMemoria(db);
-  db.exec('DELETE FROM price_cache; DELETE FROM price_calls; DELETE FROM deals; DELETE FROM listings; DELETE FROM garage');
+  db.exec('DELETE FROM price_cache; DELETE FROM price_calls; DELETE FROM price_history; DELETE FROM price_refresh; DELETE FROM deals; DELETE FROM listings; DELETE FROM garage');
 });
 /** Captura console.* mientras corre `fn` y devuelve lo escrito. */
 async function consola(fn) {
@@ -417,7 +417,8 @@ test('propio: el precio de un trato cerrado (privado) no se usa nunca; sí el de
   }
   const p = P.precioPropio(db, 'c1');
   assert.deepEqual([p.min, p.mediana, p.max, p.muestras], [11, 15.5, 20, 10]);
-  assert.ok(!JSON.stringify(p).includes('50') && p.min !== 2);
+  // Ni el trato a 50 € ni el de 2 € aparecen en las cifras (antes se buscaba «50» en todo el JSON, y la fecha podía llevarlo).
+  for (const v of [p.min, p.mediana, p.max]) assert.ok(v !== 50 && v !== 2, String(v));
 });
 
 test('propio: un vendedor = una muestra también en ventas (su venta más reciente)', () => {
@@ -504,10 +505,272 @@ test('vender (web y móvil) nunca lee datos de eBay: solo la fuente propia (cont
   assert.doesNotMatch(cuerpo, /ebay|leerCache|consultar/i);
 });
 
-test('eBay solo en la ficha: las tarjetas del mercado y el garaje (web y móvil) usan solo la fuente propia (§8.1.2 y §9.3)', () => {
+
+test('listados: las tarjetas del mercado y de Descubrir solo leen la caché por lote; el garaje sigue solo con la fuente propia', () => {
   const root = path.join(import.meta.dirname, '../..');
-  for (const f of ['components/ShopCard.tsx', 'app/mercado/page.tsx', 'app/m/mercado/page.tsx', 'app/garaje/page.tsx', 'app/m/garaje/page.tsx']) {
-    const src = fs.readFileSync(path.join(root, f), 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
-    assert.doesNotMatch(src, /\b(preciosDe|precioDe|preciosEnCache|PrecioEbayLinea|leerCache|ebayVisible)\b|<PrecioRef\b|lib\/ebay/, f);
+  const leer = (/** @type {string} */ f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  // Nada de lo que puede llamar a eBay (precios/preciosDe/precioDe consultan si la caché ha caducado).
+  const llamaEbay = /\b(preciosDe|precioDe|preciosEnCache|precioEbay|leerCache|consultar)\b|<PrecioRef\b|lib\/ebay/;
+  for (const f of ['components/ShopCard.tsx', 'components/ui.tsx', 'app/mercado/page.tsx', 'app/m/mercado/page.tsx', 'app/descubrir/page.tsx']) {
+    assert.doesNotMatch(leer(f), llamaEbay, f);
   }
+  for (const f of ['app/mercado/page.tsx', 'app/m/mercado/page.tsx', 'app/descubrir/page.tsx']) assert.match(leer(f), /\bpreciosTarjetasDe\(/, f);
+  for (const f of ['app/garaje/page.tsx', 'app/m/garaje/page.tsx']) {
+    assert.doesNotMatch(leer(f), /\b(preciosTarjetasDe|preciosModelosDe|preciosDe|precioDe|preciosEnCache|leerCache|ebayVisible)\b|<PrecioRef\b|lib\/ebay/, f);
+  }
+  // preciosTarjetasDe y preciosModelosDe solo leen la base (caché + anuncios propios).
+  const lib = fs.readFileSync(path.join(root, 'lib/precios.ts'), 'utf8');
+  for (const fn of ['export function preciosTarjetasDe', 'export function preciosModelosDe']) {
+    const i = lib.indexOf(fn);
+    assert.ok(i >= 0, fn);
+    assert.doesNotMatch(lib.slice(i, lib.indexOf('\n}', i)), /precioEbay|precios\(|consultar|ebay-api|buscar/, fn);
+  }
+});
+
+// ---------- tarjetas: lectura por lote ----------
+/** Cuenta las consultas preparadas mientras corre `fn`. */
+function contarConsultas(/** @type {() => any} */ fn) {
+  const orig = db.prepare;
+  let n = 0;
+  db.prepare = function (/** @type {string} */ sql) { n++; return orig.call(this, sql); };
+  try { return { valor: fn(), consultas: n }; } finally { db.prepare = orig; }
+}
+
+test('tarjetas: una consulta para la caché y otra para los anuncios de toda la página; nunca llaman a eBay ni mezclan fuentes', () => {
+  const t0 = new Date('2026-12-11T10:00:00Z');
+  P.guardarCache(db, 'c1', 'EBAY_ES', { min: 3, mediana: 4, max: 5, muestras: 5 }, 'https://www.ebay.es/sch/i.html?_nkw=ficticio', t0);
+  for (let s = 1; s <= 5; s++) anuncio(s, 10 + s, { car: 'c1' });   // c1 también tiene datos propios: gana eBay, sin mezclar
+  for (let s = 1; s <= 5; s++) anuncio(s, 20 + s, { car: 'c2' });   // c2 solo propios
+  const ids = ['c1', 'c2', 'c3', 'c1'];
+  const { valor: m, consultas } = contarConsultas(() => P.preciosTarjetas(db, ids, ENV_ON, t0));
+  assert.equal(consultas, 2, 'una consulta de caché y una de anuncios propios para toda la página');
+  assert.equal(llamadas.length, 0, 'ninguna llamada de red');
+  assert.equal(m.get('c1')?.origen, 'ebay');
+  assert.deepEqual([m.get('c1')?.mediana, m.get('c1')?.muestras], [4, 5], 'la cifra de eBay no lleva nada de los anuncios propios');
+  assert.equal(m.get('c2')?.origen, 'propio');
+  assert.equal(m.get('c2')?.mediana, 23);
+  assert.equal(m.has('c3'), false, 'sin dato, la tarjeta no enseña nada');
+  // Interruptor apagado o caché caducada (6 h): eBay no aparece; queda la propia.
+  assert.equal(P.preciosTarjetas(db, ids, {}, t0).get('c1')?.origen, 'propio');
+  assert.equal(P.preciosTarjetas(db, ids, ENV_ON, new Date(t0.getTime() + 6 * 3_600_000)).get('c1')?.origen, 'propio');
+  // Lote y uno a uno dan lo mismo.
+  assert.deepEqual(P.preciosPropiosLote(db, ['c2']).get('c2'), P.precioPropio(db, 'c2'));
+  assert.equal(P.leerCacheLote(db, ['c1', 'c2'], 'EBAY_ES', t0).size, 1);
+});
+
+test('propio a 90 días (ficha): solo cuentan los vendidos en esos días; los anuncios activos, siempre', () => {
+  for (let s = 1; s <= 5; s++) anuncio(s, 10, { status: 'sold', soldDaysAgo: 100 });
+  assert.equal(P.precioPropio(db, 'c1').origen, 'propio', 'en el último año sí cuentan');
+  assert.equal(P.precioPropio(db, 'c1', { dias: 90 }).origen, 'sin_datos');
+  for (let s = 6; s <= 10; s++) anuncio(s, 12);
+  const p = P.precioPropio(db, 'c1', { dias: 90 });
+  assert.deepEqual([p.origen, p.muestras, p.mediana], ['propio', 5, 12]);
+});
+
+// ---------- histórico de 30 días ----------
+const ENV_HIST = { ...ENV_ON, PRECIOS_EBAY_HISTORICO: '1' };
+const fotos = () => Number(/** @type {any} */ (db.prepare('SELECT COUNT(*) n FROM price_history').get()).n);
+const DIA = 86_400_000;
+
+test('histórico: solo con PRECIOS_EBAY_HISTORICO=1 exacto (y el interruptor general encendido)', () => {
+  assert.equal(P.configPrecios(ENV_HIST).ebayHistorico, true);
+  for (const v of ['', '0', 'true', ' 1', 'si']) assert.equal(P.configPrecios({ ...ENV_ON, PRECIOS_EBAY_HISTORICO: v }).ebayHistorico, false, v);
+  assert.equal(P.configPrecios({ PRECIOS_EBAY_HISTORICO: '1' }).ebayHistorico, false, 'sin PRECIOS_EBAY_AGREGADOS no hay histórico');
+});
+
+test('histórico apagado: no se guarda foto y lo guardado se borra', async () => {
+  const t0 = new Date('2026-12-11T10:00:00Z');
+  P.guardarResultado(db, M, MARCA, P.configPrecios(ENV_ON), anuncios, null, TASAS, t0);
+  assert.equal(fotos(), 0);
+  P.guardarFoto(db, 'c1', 'EBAY_ES', { min: 3, mediana: 4, max: 5, muestras: 5 }, t0);
+  assert.equal(fotos(), 1);
+  // La ficha con el histórico apagado limpia en la primera visita.
+  await P.precios({ db, modelo: M, marca: MARCA, env: ENV_ON, ebay: fuente(ENV_ON), ahora: t0 });
+  assert.equal(fotos(), 0);
+  // Con el interruptor general apagado, también.
+  P.guardarFoto(db, 'c1', 'EBAY_ES', { min: 3, mediana: 4, max: 5, muestras: 5 }, t0);
+  P.olvidarMemoria(db);
+  await P.precios({ db, modelo: M, marca: MARCA, env: {}, ebay: null, ahora: t0 });
+  assert.equal(fotos(), 0);
+});
+
+test('histórico encendido: una foto por día, mínimo y máximo con 2 días o más, y se borra lo que pasa de 30 días', () => {
+  const cfg = P.configPrecios(ENV_HIST);
+  const t0 = new Date('2026-11-01T10:00:00Z');
+  P.guardarResultado(db, M, MARCA, cfg, anuncios, null, TASAS, t0);
+  P.guardarResultado(db, M, MARCA, cfg, anuncios, null, TASAS, new Date(t0.getTime() + 3_600_000));
+  assert.equal(fotos(), 1, 'una por día aunque se consulte dos veces');
+  assert.equal(P.leerHistorico(db, 'c1', 'EBAY_ES', t0), null, 'con un solo día no se enseña');
+  // Un resultado parcial (sin tasas) no deja foto ni cuenta como refresco.
+  P.guardarResultado(db, M, MARCA, cfg, anuncios, null, null, new Date(t0.getTime() + DIA));
+  assert.equal(fotos(), 1);
+  const t29 = new Date(t0.getTime() + 29 * DIA);
+  P.guardarFoto(db, 'c1', 'EBAY_ES', { min: 2, mediana: 3, max: 9, muestras: 6 }, t29);
+  assert.deepEqual(P.leerHistorico(db, 'c1', 'EBAY_ES', t29), { min: 2, max: 9, dias: 2, desde: '2026-11-01', hasta: '2026-11-30' });
+  assert.equal(P.leerHistorico(db, 'c2', 'EBAY_ES', t29), null, 'cada coche, lo suyo');
+  assert.equal(P.leerHistorico(db, 'c1', 'EBAY_US', t29), null, 'cada mercado, lo suyo');
+  // A los 30 días la primera foto se borra (también sin que nadie guarde nada: lo hace la limpieza).
+  const t30 = new Date(t0.getTime() + 30 * DIA);
+  P.limpiarCache(db, t30, { historico: true, forzar: true });
+  assert.equal(fotos(), 1);
+  assert.equal(P.leerHistorico(db, 'c1', 'EBAY_US', t30), null);
+  assert.equal(P.leerHistorico(db, 'c1', 'EBAY_ES', t30), null, 'queda un solo día');
+  // Al apagar el histórico se borra todo.
+  P.limpiarCache(db, t30, { historico: false, forzar: true });
+  assert.equal(fotos(), 0);
+});
+
+// ---------- refresco por lotes (scripts/refrescar-precios.mjs) ----------
+const R = await import('../../lib/refresco-precios.mjs');
+
+/** Catálogo ficticio para la cola: c1 y c4 comparten nombre (misma búsqueda); c1 a la venta, c2 en un garaje, c3 en
+ * deseos, c5 en una lista, c6 en nada. */
+function conCola(/** @type {() => Promise<void> | void} */ fn) {
+  return async () => {
+    db.exec(`INSERT INTO cars (id, name, year) VALUES ('c4', '''67 Camaro', 2021), ('c5', 'Quinto', NULL), ('c6', 'Sexto', NULL);
+      INSERT INTO lists (id, user_id, name) VALUES (900, 5, 'Lista ficticia');
+      INSERT INTO list_items (list_id, car_id) VALUES (900, 'c5');
+      INSERT INTO wishlist (user_id, car_id) VALUES (3, 'c3');
+      INSERT INTO garage (user_id, car_id) VALUES (2, 'c2'), (4, 'c2')`);
+    anuncio(1, 5, { car: 'c1' });
+    try { await fn(); } finally {
+      db.exec(`DELETE FROM list_items WHERE list_id = 900; DELETE FROM lists WHERE id = 900; DELETE FROM wishlist;
+        DELETE FROM cars WHERE id IN ('c4', 'c5', 'c6')`);
+    }
+  };
+}
+const ids = (/** @type {any} */ g) => g.versiones.map((/** @type {any} */ v) => v.id);
+
+test('cola: anuncios, garajes, deseos, listas y resto; una búsqueda para las versiones con el mismo texto', conCola(() => {
+  const t0 = new Date('2026-12-11T07:00:00Z');
+  const { cola, total } = R.colaRefresco(db, { mercado: 'EBAY_ES', ahora: t0 });
+  assert.equal(total, 5);
+  assert.deepEqual(cola.map((g) => g.prioridad), ['anuncios', 'garajes', 'deseos', 'listas', 'resto']);
+  assert.deepEqual(cola.map(ids), [['c1', 'c4'], ['c2'], ['c3'], ['c5'], ['c6']]);
+  assert.equal(cola[1].peso, 2, 'dos garajes');
+}));
+
+test('cola: interés cada día; el resto cada 7 días si tuvo muestra y cada 30 si no; lo nunca refrescado entra ya', conCola(() => {
+  const t0 = new Date('2026-12-11T07:00:00Z');
+  for (const id of ['c1', 'c4', 'c2', 'c3', 'c5']) P.marcarRefresco(db, id, 'EBAY_ES', 'ok', t0);
+  P.marcarRefresco(db, 'c6', 'EBAY_ES', 'pocas', t0);
+  const cola = (/** @type {number} */ dias, mercado = 'EBAY_ES') => R.colaRefresco(db, { mercado, ahora: new Date(t0.getTime() + dias * DIA) }).cola.map(ids).flat();
+  assert.deepEqual(cola(0.5), []);
+  assert.deepEqual(cola(1 - 1 / 24), ['c1', 'c4', 'c2', 'c3', 'c5'], 'una hora antes también vale (holgura del temporizador)');
+  assert.deepEqual(cola(7), ['c1', 'c4', 'c2', 'c3', 'c5'], 'c6 no tuvo muestra: espera a los 30 días');
+  assert.deepEqual(cola(30), ['c1', 'c4', 'c2', 'c3', 'c5', 'c6']);
+  P.marcarRefresco(db, 'c6', 'EBAY_ES', 'ok', t0);
+  assert.deepEqual(cola(7), ['c1', 'c4', 'c2', 'c3', 'c5', 'c6'], 'con muestra, cada 7 días');
+  assert.equal(cola(0.5, 'EBAY_US').length, 6, 'otro mercado lleva su propio registro');
+  db.exec("DELETE FROM price_refresh WHERE car_id = 'c4'");
+  assert.deepEqual(cola(0.5), ['c1', 'c4'], 'una versión nunca refrescada hace entrar a su grupo');
+}));
+
+const ENV_LOTE = { ...ENV_ON, PRECIOS_EBAY_TOPE_DIA: '4', PRECIOS_EBAY_RESERVA_FICHAS: '2' };
+
+test('refresco: una búsqueda por grupo, resultado por versión, y para dejando la reserva para las fichas', conCola(async () => {
+  const t0 = new Date('2026-12-11T07:00:00Z');
+  const r = await R.ejecutarRefresco({ db, env: ENV_LOTE, ebay: fuente(ENV_LOTE), ahora: t0 });
+  assert.equal(r.presupuesto, 2);
+  assert.deepEqual([r.llamadas, r.parado, r.pendientes, r.versionesActualizadas], [2, 'tope', 3, 3]);
+  assert.equal(r.conMuestra + r.pocas, 3);
+  assert.equal(busquedas(), 2, 'c1 y c4 comparten una sola búsqueda');
+  assert.equal(P.llamadasHoy(db, 'ebay_browse', t0), 2);
+  const filas = /** @type {any[]} */ (db.prepare("SELECT car_id, url FROM price_cache WHERE source = 'ebay' ORDER BY car_id").all());
+  assert.deepEqual(filas.map((f) => f.car_id), ['c1', 'c2', 'c4']);
+  assert.ok(filas.every((f) => f.url?.startsWith('https://')), 'cada versión con su enlace a eBay');
+  assert.equal(Number(/** @type {any} */ (db.prepare('SELECT COUNT(*) n FROM price_refresh').get()).n), 3);
+  assert.equal(fotos(), 0, 'sin PRECIOS_EBAY_HISTORICO no se guarda histórico');
+  // La reserva queda para las fichas: abrir c3 sí consulta.
+  const c3 = await P.precios({ db, modelo: { id: 'c3', name: 'Tercero' }, marca: MARCA, env: ENV_LOTE, ebay: fuente(ENV_LOTE), ahora: t0 });
+  assert.notEqual(c3.ebay.motivo, 'tope');
+  assert.equal(P.llamadasHoy(db, 'ebay_browse', t0), 3);
+  // Segunda pasada el mismo día: el presupuesto del refresco ya se ha gastado.
+  const r2 = await R.ejecutarRefresco({ db, env: ENV_LOTE, ebay: fuente(ENV_LOTE), ahora: t0 });
+  assert.deepEqual([r2.presupuesto, r2.llamadas, r2.parado], [0, 0, 'tope']);
+  // Con el histórico encendido, cada versión refrescada deja su foto del día.
+  db.exec('DELETE FROM price_calls; DELETE FROM price_refresh');
+  const env = { ...ENV_HIST, PRECIOS_EBAY_TOPE_DIA: '100' };
+  const r3 = await R.ejecutarRefresco({ db, env, ebay: fuente(env), limite: 1, ahora: t0 });
+  assert.deepEqual([r3.llamadas, r3.parado], [1, 'limite']);
+  assert.equal(fotos(), r3.conMuestra);
+}));
+
+test('refresco: para tras 3 errores seguidos; sin claves, sin tasas o apagado no gasta cupo', conCola(async () => {
+  const t0 = new Date('2026-12-11T07:00:00Z');
+  const roto = async (/** @type {string} */ url, /** @type {any} */ init) => {
+    llamadas.push({ url: String(url), init });
+    if (String(url).includes('/oauth2/token')) return Response.json({ access_token: 'token-ficticio', expires_in: 7200 });
+    return new Response('fallo ficticio', { status: 500 });
+  };
+  const log = await consola(async () => {
+    const r = await R.ejecutarRefresco({ db, env: ENV_ON, ebay: fuente(ENV_ON, TASAS, roto), ahora: t0 });
+    assert.deepEqual([r.llamadas, r.errores, r.parado], [3, 3, 'errores']);
+    assert.ok(!R.textoResumen(r).includes(SECRETO));
+  });
+  assert.ok(!log.join(' ').includes(SECRETO) && !log.join(' ').includes('token-ficticio'));
+  assert.equal(Number(/** @type {any} */ (db.prepare("SELECT COUNT(*) n FROM price_cache WHERE status = 'error'").get()).n), 4, 'c1, c4, c2 y c3 quedan como fallo 15 min');
+  assert.equal(Number(/** @type {any} */ (db.prepare('SELECT COUNT(*) n FROM price_refresh').get()).n), 0, 'un fallo no cuenta como refresco');
+
+  db.exec('DELETE FROM price_calls'); llamadas = [];
+  const sinClaves = await R.ejecutarRefresco({ db, env: { PRECIOS_EBAY_AGREGADOS: '1' }, ebay: fuente({}), ahora: t0 });
+  assert.equal(sinClaves.parado, 'sin_fuente');
+  const sinTasas = await R.ejecutarRefresco({ db, env: ENV_ON, ebay: fuente(ENV_ON, /** @type {any} */ (null)), ahora: t0 });
+  assert.equal(sinTasas.parado, 'sin_tasas');
+  assert.equal(busquedas(), 0);
+  assert.equal(P.llamadasHoy(db, 'ebay_browse', t0), 0);
+
+  // Apagado: no consulta y borra caché, registro de refrescos e histórico.
+  P.guardarCache(db, 'c1', 'EBAY_ES', { min: 3, mediana: 4, max: 5, muestras: 5 }, null, t0);
+  P.marcarRefresco(db, 'c1', 'EBAY_ES', 'ok', t0);
+  P.guardarFoto(db, 'c1', 'EBAY_ES', { min: 3, mediana: 4, max: 5, muestras: 5 }, t0);
+  const apagado = await R.ejecutarRefresco({ db, env: {}, ebay: fuente(ENV_ON), ahora: t0 });
+  assert.equal(apagado.parado, 'apagado');
+  const n = /** @type {any} */ (db.prepare("SELECT (SELECT COUNT(*) FROM price_cache WHERE source = 'ebay') c, (SELECT COUNT(*) FROM price_refresh) r, (SELECT COUNT(*) FROM price_history) h").get());
+  assert.deepEqual([n.c, n.r, n.h], [0, 0, 0]);
+  assert.equal(busquedas(), 0);
+}));
+
+test('refresco --dry-run: no llama a nada ni escribe; dice cuántas búsquedas haría', conCola(async () => {
+  const t0 = new Date('2026-12-11T07:00:00Z');
+  const foto = () => JSON.stringify(db.prepare("SELECT (SELECT COUNT(*) FROM price_cache) c, (SELECT COUNT(*) FROM price_calls) k, (SELECT COUNT(*) FROM price_refresh) r, (SELECT COUNT(*) FROM price_history) h").get());
+  P.guardarFoto(db, 'c1', 'EBAY_ES', { min: 3, mediana: 4, max: 5, muestras: 5 }, t0);
+  const antes = foto();
+  const r = await R.ejecutarRefresco({ db, env: ENV_LOTE, ebay: fuente(ENV_LOTE), dryRun: true, ahora: t0 });
+  assert.deepEqual([r.modo, r.llamadas, r.pendientes, r.parado], ['dry-run', 2, 3, 'tope']);
+  assert.deepEqual(r.cola.porPrioridad, { anuncios: 1, garajes: 1, deseos: 1, listas: 1, resto: 1 });
+  const l = await R.ejecutarRefresco({ db, env: { ...ENV_ON, PRECIOS_EBAY_TOPE_DIA: '100' }, dryRun: true, limite: 1, ahora: t0 });
+  assert.deepEqual([l.llamadas, l.parado], [1, 'limite']);
+  const todo = await R.ejecutarRefresco({ db, env: { ...ENV_ON, PRECIOS_EBAY_TOPE_DIA: '100' }, dryRun: true, ahora: t0 });
+  assert.deepEqual([todo.llamadas, todo.pendientes, todo.parado], [5, 0, null]);
+  // Apagado en dry-run tampoco borra nada.
+  assert.equal((await R.ejecutarRefresco({ db, env: {}, dryRun: true, ahora: t0 })).parado, 'apagado');
+  assert.equal(llamadas.length, 0, 'ninguna llamada de red');
+  assert.equal(foto(), antes, 'no escribe nada');
+  assert.match(R.textoResumen(r), /Haría 2 búsquedas; quedarían 3/);
+}));
+
+test('el guion: --dry-run termina con 0 y no imprime claves; una opción desconocida sale con 1', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const otra = fs.mkdtempSync(path.join(import.meta.dirname, '../../trabajo/_pruebas/precios-guion-'));
+  try {
+    const script = path.join(import.meta.dirname, '../../scripts/refrescar-precios.mjs');
+    const env = { ...process.env, DATA_DIR: otra, ...ENV_ON };
+    const ok = spawnSync(process.execPath, [script, '--dry-run'], { env, encoding: 'utf8', timeout: 60_000 });
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.match(ok.stdout, /dry-run/);
+    assert.ok(!(ok.stdout + ok.stderr).includes(SECRETO));
+    const mal = spawnSync(process.execPath, [script, '--de-verdad'], { env, encoding: 'utf8', timeout: 60_000 });
+    assert.equal(mal.status, 1);
+  } finally {
+    fs.rmSync(otra, { recursive: true, force: true });
+  }
+});
+
+test('configuración: reserva para las fichas (por defecto la mitad del tope, nunca más que el tope)', () => {
+  assert.equal(P.configPrecios({}).reservaFichas, 250);
+  assert.equal(P.configPrecios({ PRECIOS_EBAY_RESERVA_FICHAS: '100' }).reservaFichas, 100);
+  assert.equal(P.configPrecios({ PRECIOS_EBAY_RESERVA_FICHAS: '0' }).reservaFichas, 0);
+  assert.equal(P.configPrecios({ PRECIOS_EBAY_TOPE_DIA: '40', PRECIOS_EBAY_RESERVA_FICHAS: '9999' }).reservaFichas, 40);
+  for (const v of ['abc', '-1', '']) assert.equal(P.configPrecios({ PRECIOS_EBAY_RESERVA_FICHAS: v }).reservaFichas, 250, v);
 });

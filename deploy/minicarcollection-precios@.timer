@@ -1,0 +1,15 @@
+# Mini Car Collection: refresco de precios de eBay cada mañana a las 07:00 (hora del servidor), con hasta 20 minutos
+# de margen. Antes de la copia de las 03:30 no: así la copia no coincide con escrituras y la caché (6 h) cubre la mañana.
+# No se activa en la instalación: solo cuando eBay dé permiso y haya claves (docs/arquitectura.md §4.12).
+#   systemctl enable --now minicarcollection-precios@produccion.timer
+#   systemctl list-timers 'minicarcollection*'
+[Unit]
+Description=Mini Car Collection: refresco diario de precios de eBay (%i)
+
+[Timer]
+OnCalendar=*-*-* 07:00:00
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

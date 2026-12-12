@@ -9,11 +9,14 @@ const SECTION: Record<string, string[]> = {
   '/descubrir': ['/descubrir', '/coche', '/modelo', '/usuarios', '/u/'],
   '/mercado': ['/mercado', '/anuncio', '/vender'],
 };
-/** Enlace de navegación que se marca cuando estás en su sección. Inicio solo se marca en la portada. */
-export function NavA({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
+/**
+ * Enlace de navegación que se marca cuando estás en su sección. Inicio solo se marca en la portada.
+ * `label`: para los enlaces que son solo un icono; va como nombre accesible y como texto al pasar el ratón.
+ */
+export function NavA({ href, children, className, label }: { href: string; children: ReactNode; className?: string; label?: string }) {
   const path = usePathname();
   const on = href === '/' ? path === '/' : (SECTION[href] ?? [href]).some((p) => path.startsWith(p));
-  return <Link href={href} className={className} aria-current={on ? 'page' : undefined}>{children}</Link>;
+  return <Link href={href} className={className} aria-current={on ? 'page' : undefined} aria-label={label} title={label}>{children}</Link>;
 }
 
 /** Botón de menú que abre un panel a pantalla completa; cada estilo lo viste con su CSS. */

@@ -3,10 +3,13 @@ import { notFound } from 'next/navigation';
 import { CarImage } from '@/components/CarImage';
 import { TierBadge } from '@/components/ui';
 import { PrecioRef } from '@/components/PrecioRef';
-import { preciosDe } from '@/lib/precios';
+import { preciosDe, rangosFicha } from '@/lib/precios';
 import { MvTop } from '@/components/movil/partes';
 import { AnadirGaraje } from '@/components/movil/cliente';
 import { currentUser } from '@/lib/auth';
+import { CartButton } from '@/components/Carrito';
+import { db } from '@/lib/db';
+import { cartIds } from '@/lib/carrito.mjs';
 import { getCar, listings, offersOf, ownedMap, salesOf } from '@/lib/queries';
 import { TIER_LABEL, carUrl } from '@/lib/format';
 import { modoOf, one, type MvSP } from '@/lib/movil';
@@ -29,10 +32,12 @@ export default async function MvCoche({ params, searchParams }: { params: Promis
   const sales = salesOf(car.id);
   // Referencia con las dos fuentes por separado; eBay solo con el interruptor encendido.
   const ref = await preciosDe(car);
+  const rangos = rangosFicha(car);
   // Ficha aportada por un coleccionista: se dice y se puede denunciar (no por su autor).
   const fichaUsuario = car.added_by != null && !car.source_url;
   const denunciaHref = fichaUsuario && car.added_by !== user?.id ? fichaDenunciaHref(car.id) : undefined;
   const ads = listings({ where: `l.car_id = ? AND l.status = 'active'`, params: [car.id], order: 'l.price ASC', limit: 6 });
+  const inCart = user ? cartIds(db, user.id) : new Set<number>();
   const specs: [string, string | null][] = [
     [t('Año'), car.year ? String(car.year) : null],
     [t('Serie'), car.series],
@@ -72,7 +77,8 @@ export default async function MvCoche({ params, searchParams }: { params: Promis
           {sales.n > 0 && <strong style={{ fontSize: 20 }}>{sales.n}</strong>}
         </div>
       </div>
-      <PrecioRef propio={ref.propio} ebay={ref.ebay} className="mv-ref" />
+      <PrecioRef propio={ref.propio} ebay={ref.ebay} propio90={rangos.propio90} historico={rangos.historico} className="mv-ref" />
+      <div className="mv-acts"><Link className="mv-link" href={`/m/coche/${encodeURIComponent(car.id)}/historial`}>{t('Historial de ventas')}</Link></div>
       <div className="mv-acts">
         <AnadirGaraje carId={car.id} owned={owned} />
         <Link className="mv-btn ghost block" href={`/m/vender?coche=${encodeURIComponent(car.id)}${modo ? `&modo=${modo}` : ''}`}>{t('Vender el mío')}</Link>
@@ -96,6 +102,7 @@ export default async function MvCoche({ params, searchParams }: { params: Promis
                   <span><span>@{a.seller}</span><small>{t(a.condition)} · {t(a.packaging)}{a.seller_location ? ` · ${a.seller_location}` : ''}</small></span>
                   <b>{money(a.price)}</b>
                 </Link>
+                {a.seller_id !== user?.id && <CartButton listing={a.id} name={car.name} on={inCart.has(a.id)} compact />}
               </li>
             ))}
           </ul>

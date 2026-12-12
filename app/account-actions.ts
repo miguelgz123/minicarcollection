@@ -175,6 +175,8 @@ export async function deleteAccount(fd: FormData) {
     run('UPDATE listings SET garage_id = NULL, description = NULL, photo = NULL WHERE seller_id = ?', user.id);
     run('DELETE FROM garage WHERE user_id = ?', user.id);
     run('DELETE FROM wishlist WHERE user_id = ?', user.id);
+    // Su carrito y los apartados de otros sobre sus anuncios (cancelados arriba).
+    run('DELETE FROM cart_items WHERE user_id = ? OR listing_id IN (SELECT id FROM listings WHERE seller_id = ?)', user.id, user.id);
     run('DELETE FROM list_items WHERE list_id IN (SELECT id FROM lists WHERE user_id = ?)', user.id);
     run('DELETE FROM lists WHERE user_id = ?', user.id);
     run('DELETE FROM follows WHERE follower_id = ? OR followed_id = ?', user.id, user.id);
@@ -300,6 +302,14 @@ export async function setNotify(fd: FormData) {
   const user = await requireUser('/cuenta');
   run('UPDATE users SET notify_wish = ?, notify_msgs = ? WHERE id = ?', fd.get('wish') === '1' ? 1 : 0, fd.get('msgs') === '1' ? 1 : 0, user.id);
   redirect('/cuenta?correo=guardado#avisos');
+}
+
+/** Cómo vende: como particular (por defecto) o como tienda, es decir, vendedor profesional. Lo marca cada uno. */
+export async function setSellerType(fd: FormData) {
+  const user = await requireUser('/cuenta');
+  run('UPDATE users SET seller_type = ? WHERE id = ?', fd.get('seller_type') === 'tienda' ? 'tienda' : 'particular', user.id);
+  revalidatePath('/');
+  redirect('/cuenta?vende=ok#vendo');
 }
 
 export async function removeEmail(fd: FormData) {

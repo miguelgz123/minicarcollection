@@ -12,6 +12,7 @@ export const STEP_LABEL: Record<string, string> = {
 const SYS: Record<string, string> = {
   want: '@{who} quiere este coche.',
   accept: '@{who} ha aceptado: el coche queda reservado. Acordad aquí el pago y el envío.',
+  buynow: '@{who} lo ha pedido desde la caja: el coche queda reservado para él. Acordad aquí el pago y el envío (la web no cobra).',
   decline: '@{who} ha rechazado la solicitud.',
   paid: '@{who} indica que ha pagado.',
   shipped: '@{who} indica que lo ha enviado.',

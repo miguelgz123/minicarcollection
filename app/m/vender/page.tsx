@@ -73,6 +73,7 @@ export default async function MvVender({ searchParams }: { searchParams: MvSP })
             {!sug && t('Aún no hay ventas ni anuncios de este coche en la web: pon tú el precio.')}
           </p>
         </label>
+        <label className="mv-check"><input type="checkbox" name="lot" value="1" /><span>{t('Es un lote de varios coches')}</span></label>
         <label>
           <span>{t('Descripción')} <small>{t('(opcional)')}</small></span>
           <textarea name="description" maxLength={1000} placeholder={t('Detalles que deba saber el comprador')} />

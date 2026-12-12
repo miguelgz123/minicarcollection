@@ -110,10 +110,10 @@ let car, listing, deal;
 test('páginas públicas con la base vacía; las de trabajo no existen', async () => {
   car = db.prepare('SELECT id FROM cars LIMIT 1').get().id;
   const v = new Visitor();
-  for (const p of ['/', '/descubrir', '/mercado', '/usuarios', '/novedades', '/login', '/registro', '/recuperar', '/legal/privacidad', `/coche/${encodeURIComponent(car)}`, '/robots.txt', '/manifest.webmanifest']) assert.equal((await v.html(p)).status, 200, p);
+  for (const p of ['/', '/descubrir', '/mercado', '/usuarios', '/novedades', '/tendencias', '/login', '/registro', '/recuperar', '/legal/privacidad', `/coche/${encodeURIComponent(car)}`, '/robots.txt', '/manifest.webmanifest']) assert.equal((await v.html(p)).status, 200, p);
   // El catálogo antiguo lleva a Descubrir sin perder la búsqueda.
   { const r = await v.html('/catalogo?q=skyline&year=2024'); assert.equal(r.status, 308); assert.match(r.to ?? '', /\/descubrir\?q=skyline&year=2024$/); }
-  for (const p of ['/estilos', '/estilos/usar?e=pagani', '/dev/hero', '/tendencias']) assert.equal((await v.html(p)).status, 404, p);
+  for (const p of ['/estilos', '/estilos/usar?e=pagani', '/dev/hero']) assert.equal((await v.html(p)).status, 404, p);
   for (const p of ['/garaje', '/cuenta', '/tratos', '/vender', '/admin/denuncias']) assert.match((await v.html(p)).to ?? '', /\/login/, p);
   assert.doesNotMatch((await v.html('/legal/privacidad')).text, /PENDIENTE|Borrador/);
   assert.doesNotMatch((await v.html('/login')).text, /cuenta demo/);
@@ -410,7 +410,7 @@ test('fichas de coleccionista: aviso de duplicado, denuncia, «Retirar la ficha�
   assert.match(await nueva('Datsun 510 Wagon', { referencia: 'KHMG999', anio: '2021' }), /\?ok=add$/);
 });
 
-test('eBay solo en la ficha: con el interruptor encendido, ni el mercado ni el garaje lo enseñan (contrato §8.1.2 y §9.3)', async () => {
+test('eBay con el interruptor encendido: la ficha con su bloque; las tarjetas del mercado y de Descubrir, solo la mediana marcada; el garaje, nada', async () => {
   // Segundo servidor sobre la misma base, con el interruptor encendido, claves de mentira y tope diario 0: si falta
   // la caché no se pide nada a eBay (no sale ninguna llamada). La caché lleva datos ficticios (mediana 77,77 €).
   const PORT2 = 3292, URL2 = `http://127.0.0.1:${PORT2}`;
@@ -443,13 +443,24 @@ test('eBay solo en la ficha: con el interruptor encendido, ni el mercado ni el g
       assert.match(text, /pr-ebay/, `${p}: la ficha enseña el bloque de eBay`);
       assert.match(text, /77,77/, `${p}: con la mediana de la caché`);
     }
-    // Mercado y garaje, web y app: nada con origen eBay, aunque la caché lo tenga.
-    for (const [p, init] of [['/mercado', {}], ['/m/mercado', app], ['/garaje', {}], ['/m/garaje', app]]) {
+    // Tarjetas del mercado (web y app) y de Descubrir (por modelo y por versiones): solo la mediana de la caché, marcada
+    // como precio pedido en eBay; ni mínimo ni máximo, y sin llamar a eBay (tope 0).
+    const q = encodeURIComponent(nombre);
+    for (const [p, init] of [['/mercado', {}], ['/m/mercado', app], [`/descubrir?q=${q}`, {}], [`/descubrir?q=${q}&vista=versiones`, {}]]) {
       const { status, text } = await get(p, init);
       assert.equal(status, 200, p);
-      if (p.endsWith('garaje')) assert.ok(unesc(text).includes(nombre), `${p}: el coche está en el garaje`);
+      assert.match(text, /77,77/, `${p}: la mediana de la caché`);
+      assert.match(text, /precio pedido/, `${p}: marcada como precio pedido en eBay`);
+      assert.doesNotMatch(text, /pr-ebay|66,66|88,88/, `${p}: ni el bloque de la ficha ni mínimo/máximo`);
+    }
+    // Garaje, web y app: solo la fuente propia, aunque la caché tenga eBay.
+    for (const [p, init] of [['/garaje', {}], ['/m/garaje', app]]) {
+      const { status, text } = await get(p, init);
+      assert.equal(status, 200, p);
+      assert.ok(unesc(text).includes(nombre), `${p}: el coche está en el garaje`);
       assert.doesNotMatch(text, /pr-ebay|precio pedido|77,77|66,66|88,88/, `${p}: sin datos de eBay`);
     }
+    assert.doesNotMatch(s2.log, /item_summary|oauth2/, 'no se ha llamado a eBay');
   } finally {
     s2.kill(); await new Promise((r) => (s2.exitCode != null ? r() : s2.on('exit', r)));
     db.exec(`DELETE FROM price_cache WHERE source = 'ebay'`);

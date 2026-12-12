@@ -214,6 +214,7 @@ db.exec(`
   DELETE FROM messages WHERE deal_id IN (${dealIds});
   DELETE FROM ratings WHERE deal_id IN (${dealIds}) OR from_id IN (${inList}) OR to_id IN (${inList});
   DELETE FROM deals WHERE seller_id IN (${inList}) OR buyer_id IN (${inList});
+  DELETE FROM cart_items WHERE user_id IN (${inList}) OR listing_id IN (SELECT id FROM listings WHERE seller_id IN (${inList}));
   DELETE FROM listings WHERE seller_id IN (${inList});
   DELETE FROM garage WHERE user_id IN (${inList});
   DELETE FROM wishlist WHERE user_id IN (${inList});
@@ -569,6 +570,17 @@ for (const P of POSTS) {
   P.comments.forEach(([u, text], k) => addComment.run(id, u, text, fmt(when + (k + 1) * 3 * H)));
   P.likes.forEach((u, k) => addLike.run(id, u, fmt(when + (k + 1) * 2 * H)));
   if (P.user === demo) key.publicacion = id;
+}
+
+// ---------- lotes y tienda (ejemplos de demostración) ----------
+// Para que se vean las pestañas «Lotes», «Tiendas» y «Particulares» de la portada y los filtros del mercado. Inventado
+// como todo lo de este archivo: @redline_rafa vende como tienda y cuatro anuncios activos de @garaje_lola y
+// @vintage_paco sin tratos son lotes. Los datos reales nunca se reclasifican: quedan como pieza suelta y particular.
+db.prepare(`UPDATE users SET seller_type = CASE WHEN id = ? THEN 'tienda' ELSE 'particular' END WHERE id IN (${inList})`).run(rafa);
+const LOT_TEXT = 'Lote: este coche y otros dos de la misma serie, por un solo precio. Pregunta por fotos de todos.';
+for (const { id } of db.prepare(`SELECT id FROM listings WHERE seller_id IN (?, ?) AND status = 'active'
+    AND id NOT IN (SELECT listing_id FROM deals WHERE listing_id IS NOT NULL) ORDER BY id LIMIT 4`).all(lola, paco)) {
+  db.prepare('UPDATE listings SET is_lot = 1, description = ? WHERE id = ?').run(LOT_TEXT, id);
 }
 db.exec('COMMIT');
 

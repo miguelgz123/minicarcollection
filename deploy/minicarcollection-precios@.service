@@ -1,0 +1,34 @@
+# Mini Car Collection: refresco diario de la caché de precios de eBay. Lo lanza minicarcollection-precios@.timer.
+# Solo hace algo con PRECIOS_EBAY_AGREGADOS=1 y claves en /etc/minicarcollection/%i.conf; si no, sale sin llamar a nada.
+# No lo instala deploy/instalar.sh: se copia a /etc/systemd/system/ a mano cuando haga falta (docs/arquitectura.md §4.12).
+#   sudo bash /srv/minicarcollection/produccion/deploy/con-conf.sh produccion node scripts/refrescar-precios.mjs --dry-run
+#   systemctl start minicarcollection-precios@produccion      (a mano)
+#   journalctl -u minicarcollection-precios@produccion
+[Unit]
+Description=Mini Car Collection: refresco de precios de eBay (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=minicarcollection
+Group=minicarcollection
+WorkingDirectory=/srv/minicarcollection/%i
+EnvironmentFile=/etc/minicarcollection/%i.conf
+ExecStart=/usr/bin/node scripts/refrescar-precios.mjs
+# Si se cuelga (eBay no responde), que no se quede toda la noche: cada búsqueda ya tiene su propio tiempo máximo.
+TimeoutStartSec=2h
+Nice=10
+IOSchedulingClass=idle
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+UMask=0077
+ReadWritePaths=/var/lib/minicarcollection/%i

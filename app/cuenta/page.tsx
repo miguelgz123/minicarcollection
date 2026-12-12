@@ -9,7 +9,7 @@ import { flat } from '@/lib/safe';
 import { LEGAL_DOCS, LEGAL_TITLES, contactEmail } from '@/lib/legal';
 import { isAdmin, openReports, paidUnderReview } from '@/lib/moderation';
 import { openSuggestions } from '@/lib/social';
-import { changePassword, deleteAccount, removeEmail, setEmail, setNotify } from '@/app/account-actions';
+import { changePassword, deleteAccount, removeEmail, setEmail, setNotify, setSellerType } from '@/app/account-actions';
 import { SubmitButton } from '@/components/client';
 import { mailConfigured } from '@/lib/mail';
 
@@ -18,11 +18,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('Mi cuenta') };
 }
 
-export default async function Cuenta({ searchParams }: { searchParams: Promise<{ error?: string; correo?: string; clave?: string }> }) {
+export default async function Cuenta({ searchParams }: { searchParams: Promise<{ error?: string; correo?: string; clave?: string; vende?: string }> }) {
   const user = await requireUser('/cuenta');
-  const { error, correo, clave } = flat(await searchParams);
-  const me = get<{ email: string | null; email_pending: string | null; notify_wish: number; notify_msgs: number; mod_note: string | null }>(
-    'SELECT mod_note, email, email_pending, notify_wish, notify_msgs FROM users WHERE id = ?', user.id)!;
+  const { error, correo, clave, vende } = flat(await searchParams);
+  const me = get<{ email: string | null; email_pending: string | null; notify_wish: number; notify_msgs: number; mod_note: string | null; seller_type: string }>(
+    'SELECT mod_note, email, email_pending, notify_wish, notify_msgs, seller_type FROM users WHERE id = ?', user.id)!;
   const MAIL_MSG: Record<string, [string, string]> = {
     enviado: ['ok', 'Te hemos enviado un correo con un enlace para confirmarlo.'], ok: ['ok', 'Correo confirmado: los avisos están activos.'],
     guardado: ['ok', 'Preferencias de avisos guardadas.'], quitado: ['ok', 'Hemos borrado tu correo. No recibirás más avisos.'],
@@ -50,6 +50,20 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
           <Link href="/listas" className="btn ghost">{t('Mis listas')}</Link>
           <Link href="/siguiendo" className="btn ghost">{t('Siguiendo')}</Link>
         </p>
+      </section>
+
+      <section className="panel" id="vendo">
+        <h2>{t('Cómo vendes')}</h2>
+        <p className="muted">{t('Tus anuncios llevan el distintivo «Tienda» si vendes como tienda, y en el mercado se puede filtrar por tiendas o particulares.')}</p>
+        {vende === 'ok' && <p className="flash ok" role="status">{t('Guardado.')}</p>}
+        <form action={setSellerType} className="form-col">
+          <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'grid', gap: 8 }}>
+            <legend>{t('Vendo como')}</legend>
+            <label className="check"><input type="radio" name="seller_type" value="particular" defaultChecked={me.seller_type !== 'tienda'} /> {t('Particular')}</label>
+            <label className="check"><input type="radio" name="seller_type" value="tienda" defaultChecked={me.seller_type === 'tienda'} /> {t('Tienda (vendo como profesional)')}</label>
+          </fieldset>
+          <div><SubmitButton className="btn ghost" pendingText={t('Guardando…')}>{t('Guardar')}</SubmitButton></div>
+        </form>
       </section>
 
       <section className="panel">

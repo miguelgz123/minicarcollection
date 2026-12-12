@@ -59,6 +59,8 @@ export const ESTILOS_UI: Record<string, string> = {
   'Chat': 'Chat', 'Filtros': 'Filters', 'Explorar por': 'Browse by', 'Época': 'Era', 'Cualquier país': 'Any country',
   '{name}: arrastra para girarlo': '{name}: drag to rotate it',
   'Secciones': 'Sections', 'Vender': 'Sell', 'Entrar': 'Sign in',
+  'Mercado de valores': 'Price trends',
+  'Modelo o marca…': 'Model or brand…',
   'Buscar un coche': 'Find a car',
   '{n} coches en miniatura catalogados desde {year}.': '{n} miniature cars catalogued since {year}.',
   // Portadas de ejemplo (/estilos)

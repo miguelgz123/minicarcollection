@@ -32,6 +32,23 @@ export const PRECIOS: Record<string, string> = {
   'Ventas en la web': 'Sales on the site',
   '¿No está en el catálogo? Añádelo a mano': 'Not in the catalog? Add it by hand',
   'Busca un modelo o una marca: Skyline, 911, Matchbox…': 'Search a model or a brand: Skyline, 911, Matchbox…',
+  // Mediana en tarjetas y mínimo/máximo en la ficha (entrega 2 de precios)
+  'Medianas': 'Medians',
+  'Mínimo': 'Minimum',
+  'Máximo': 'Maximum',
+  'Últimos 90 días': 'Last 90 days',
+  'Último año': 'Last year',
+  'Mediana de anuncios activos y vendidos en el último año, un precio por vendedor': 'Median of active and sold listings in the last year, one price per seller',
+  'Hacen falta al menos {n} vendedores distintos': 'At least {n} different sellers are needed',
+  'Mínimo y máximo, a partir de {n} vendedores distintos': 'Minimum and maximum, from {n} different sellers',
+  'Anuncios activos hoy': 'Active listings today',
+  'Mínimo y máximo de los últimos {n} días (anuncios activos de eBay)': 'Minimum and maximum over the last {n} days (active eBay listings)',
+  '{dias} días con dato, del {desde} al {hasta}': '{dias} days with data, from {desde} to {hasta}',
+  '{n} anuncios activos': '{n} active listings',
+  'eBay · precio pedido': 'eBay · asking price',
+  'Mini Car Collection · datos de ejemplo': 'Mini Car Collection · sample data',
+  '{n} versión con dato': '{n} version with data',
+  '{n} versiones con dato': '{n} versions with data',
   // Cierre de la unión: filtros de Descubrir y del pie
   'Todas las marcas de coche': 'All car makes',
 };

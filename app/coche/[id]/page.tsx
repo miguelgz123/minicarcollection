@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CarImage } from '@/components/CarImage';
 import { PrecioRef } from '@/components/PrecioRef';
-import { preciosDe } from '@/lib/precios';
+import { preciosDe, rangosFicha } from '@/lib/precios';
 import { PriceChart, Stars, TierBadge } from '@/components/ui';
 import { scores } from '@/lib/deals';
 import { flat, decode } from '@/lib/safe';
@@ -12,7 +12,10 @@ import { addToList } from '@/app/social-actions';
 import { ebayAffiliate, ebayUrl } from '@/lib/ebay';
 import { SITE } from '@/lib/site';
 import { SubmitButton, WishButton } from '@/components/client';
-import { all } from '@/lib/db';
+import { CartButton } from '@/components/Carrito';
+import { IcoChat } from '@/components/estilos/iconos';
+import { cartIds } from '@/lib/carrito.mjs';
+import { all, db } from '@/lib/db';
 import { getCar, listingPhoto, listings, marks, salesOf, seriesContext, seriesUrl, type Car } from '@/lib/queries';
 import { CONDITIONS, KIND_LABEL, PACKAGINGS, carUrl } from '@/lib/format';
 import { currentUser } from '@/lib/auth';
@@ -52,10 +55,13 @@ export default async function CarPage({ params, searchParams }: Props) {
   const rep = scores(forSale.map((l) => l.seller_id));
   const cheapest = lowest(forSale)?.price ?? null;
   const buy = lowest(forSale.filter((l) => l.seller_id !== user?.id));
+  const inCart = user ? cartIds(db, user.id) : new Set<number>();
   const sold = listings({ where: `l.status = 'sold' AND l.car_id = ?${fmt ? ' AND l.packaging = ?' : ''}`, params: fmt ? [car.id, fmt] : [car.id], order: 'l.sold_at DESC', limit: 8 });
   const sales = salesOf(car.id, fmt);
   // Precio de referencia: la fuente propia y la de eBay por separado (eBay solo con el interruptor encendido).
   const ref = await preciosDe(car, { packaging: fmt });
+  // Mínimo y máximo con su periodo: propio de 90 días e histórico de 30 días de eBay (este, solo con su interruptor).
+  const rangos = rangosFicha(car, { packaging: fmt });
   // Las demás versiones del modelo; primero las que se pueden comprar.
   const others = car.casting ? all<Car>(
     `SELECT * FROM cars c WHERE casting = ? AND maker = ? AND id != ?
@@ -143,7 +149,8 @@ export default async function CarPage({ params, searchParams }: Props) {
           </p>
           {buy ? (
             <>
-              <Link href={`/anuncio/${buy.id}`} className="btn fc-go">{t('Comprar por {price}', { price: money(buy.price) })}</Link>
+              <Link href={`/carrito/caja?l=${buy.id}`} className="btn fc-go">{t('Comprar por {price}', { price: money(buy.price) })}</Link>
+              <CartButton listing={buy.id} name={car.name} on={inCart.has(buy.id)} />
               <p className="fc-note">{t('De @{seller}', { seller: buy.seller })} · {t(buy.condition)} · {t(buy.packaging)}. {t('El pago y el envío los acordáis en el chat.')}</p>
             </>
           ) : forSale.length > 0 ? (
@@ -169,7 +176,7 @@ export default async function CarPage({ params, searchParams }: Props) {
             </p>
           )}
 
-          <PrecioRef propio={ref.propio} ebay={ref.ebay} />
+          <PrecioRef propio={ref.propio} ebay={ref.ebay} propio90={rangos.propio90} historico={rangos.historico} />
           {sales.n > 0 && (
             <dl className="fc-figs">
               <div><dt>{t('Última venta')}</dt><dd>{sold[0] ? money(sold[0].price) : '—'}</dd></div>
@@ -215,6 +222,28 @@ export default async function CarPage({ params, searchParams }: Props) {
         </aside>
 
         <div className="fc-rest">
+          <section>
+            <header className="sec-head"><h2>{t('Ficha técnica')}</h2></header>
+            <dl className="specs fc-specs">
+              {specs.filter(([, v]) => v != null && v !== '').map(([k, v]) => (
+                <div key={k}><dt>{t(k)}</dt><dd>{v}</dd></div>
+              ))}
+            </dl>
+            {ctx && car.series && (
+              <p className="series-ctx">
+                <Link href={seriesUrl({ series: car.series, year: car.year })} className="link-arrow">
+                  {tn(ctx.total, 'Serie de {n} versión', 'Serie de {n} versiones')}{user ? ` · ${t('tienes {n}', { n: ctx.have })}` : ''}
+                </Link>
+              </p>
+            )}
+            <p className="small muted fc-src">
+              {car.source_url && <span>{t('Datos y foto:')} <a href={car.source_url} target="_blank" rel="noreferrer">{wiki ?? t('la fuente')}</a>{car.licence ? t(', licencia {licence}.', { licence: car.licence }) : '.'}</span>}
+              {car.added_by != null && !car.source_url && <span>{t('Ficha añadida por un coleccionista, sin foto de catálogo.')}</span>}
+              {denunciaHref && <Link href={denunciaHref} className="report-link">{t('Denunciar esta ficha')}</Link>}
+              <Link href={`/sugerir?coche=${encodeURIComponent(car.id)}`} className="report-link">{t('¿Falta una versión o hay un dato mal? Avísanos')}</Link>
+            </p>
+          </section>
+
           <section id="vendedores">
             <header className="sec-head">
               <h2>{t('Vendedores')} <span className="h-count">{forSale.length}</span></h2>
@@ -259,7 +288,11 @@ export default async function CarPage({ params, searchParams }: Props) {
                   {l.price === cheapest && forSale.length > 1 && <span className="offer-tag">{t('El más barato')}</span>}
                   {user?.id === l.seller_id
                     ? <Link href={`/anuncio/${l.id}`} className="btn sm ghost">{t('Tu anuncio')}</Link>
-                    : <Link href={`/anuncio/${l.id}`} className="btn sm">{t('Comprar')}</Link>}
+                    : <span className="offer-acts">
+                      <Link href={`/carrito/caja?l=${l.id}`} className="btn sm" aria-label={t('Comprar a @{seller} por {price}', { seller: l.seller, price: money(l.price) })}>{t('Comprar')}</Link>
+                      <CartButton listing={l.id} name={car.name} on={inCart.has(l.id)} compact />
+                      <Link href={`/anuncio/${l.id}#contactar`} className="cart-ico" aria-label={t('Contactar con @{seller}', { seller: l.seller })} title={t('Contactar con el vendedor')}><IcoChat /></Link>
+                    </span>}
                 </div>
               </li>
             ))}
@@ -273,7 +306,7 @@ export default async function CarPage({ params, searchParams }: Props) {
           </section>
 
           <section>
-            <header className="sec-head"><h2>{t('Historial de ventas')}{fmt && <span className="h-count">{t(fmt)}</span>}</h2></header>
+            <header className="sec-head"><h2>{t('Historial de ventas')}{fmt && <span className="h-count">{t(fmt)}</span>}</h2><Link href={`${carUrl(car.id)}/historial`} prefetch={false}>{t('Ver el historial de ventas →')}</Link></header>
             {sales.points.length >= 2 ? (
               <div className="fc-hist"><PriceChart points={sales.points} height={280} /></div>
             ) : (
@@ -285,35 +318,13 @@ export default async function CarPage({ params, searchParams }: Props) {
               </ul>
             )}
           </section>
-
-          <section>
-            <header className="sec-head"><h2>{t('Ficha técnica')}</h2></header>
-            <dl className="specs fc-specs">
-              {specs.filter(([, v]) => v != null && v !== '').map(([k, v]) => (
-                <div key={k}><dt>{t(k)}</dt><dd>{v}</dd></div>
-              ))}
-            </dl>
-            {ctx && car.series && (
-              <p className="series-ctx">
-                <Link href={seriesUrl({ series: car.series, year: car.year })} className="link-arrow">
-                  {tn(ctx.total, 'Serie de {n} versión', 'Serie de {n} versiones')}{user ? ` · ${t('tienes {n}', { n: ctx.have })}` : ''}
-                </Link>
-              </p>
-            )}
-            <p className="small muted fc-src">
-              {car.source_url && <span>{t('Datos y foto:')} <a href={car.source_url} target="_blank" rel="noreferrer">{wiki ?? t('la fuente')}</a>{car.licence ? t(', licencia {licence}.', { licence: car.licence }) : '.'}</span>}
-              {car.added_by != null && !car.source_url && <span>{t('Ficha añadida por un coleccionista, sin foto de catálogo.')}</span>}
-              {denunciaHref && <Link href={denunciaHref} className="report-link">{t('Denunciar esta ficha')}</Link>}
-              <Link href={`/sugerir?coche=${encodeURIComponent(car.id)}`} className="report-link">{t('¿Falta una versión o hay un dato mal? Avísanos')}</Link>
-            </p>
-          </section>
         </div>
       </div>
 
       {buy && (
         <div className="fc-bar">
           <span><small>{[forSale.length > 1 && t('Desde'), fmt && t(fmt)].filter(Boolean).join(' · ') || t('Precio')}</small><strong>{money(buy.price)}</strong></span>
-          <Link href={`/anuncio/${buy.id}`} className="btn">{t('Comprar')}</Link>
+          <Link href={`/carrito/caja?l=${buy.id}`} className="btn">{t('Comprar')}</Link>
         </div>
       )}
     </div>

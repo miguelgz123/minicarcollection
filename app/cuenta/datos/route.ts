@@ -11,6 +11,7 @@ export async function GET() {
     profile: get('SELECT username, location, bio, public, created_at, terms_at, email, email_pending, lang, notify_wish, notify_msgs FROM users WHERE id = ?', id),
     garage: all('SELECT g.car_id, c.name, c.year, c.series, g.condition, g.packaging, g.qty, g.paid, g.note, g.created_at FROM garage g JOIN cars c ON c.id = g.car_id WHERE g.user_id = ?', id),
     wishlist: all('SELECT w.car_id, c.name, w.created_at FROM wishlist w JOIN cars c ON c.id = w.car_id WHERE w.user_id = ?', id),
+    cart: all('SELECT i.listing_id, l.car_id, c.name, l.price, i.created_at FROM cart_items i JOIN listings l ON l.id = i.listing_id JOIN cars c ON c.id = l.car_id WHERE i.user_id = ?', id),
     listings: all('SELECT l.id, l.car_id, c.name, l.price, l.condition, l.packaging, l.description, l.status, l.created_at, l.sold_at FROM listings l JOIN cars c ON c.id = l.car_id WHERE l.seller_id = ?', id),
     purchases: all(`SELECT l.id, l.car_id, c.name, l.price, l.sold_at FROM listings l JOIN cars c ON c.id = l.car_id WHERE l.buyer_id = ? AND l.status = 'sold'`, id),
     deals: all(`SELECT d.id, d.listing_id, d.car_id, d.price, d.status, d.created_at, d.updated_at, CASE WHEN d.seller_id = ? THEN 'seller' ELSE 'buyer' END role FROM deals d WHERE d.seller_id = ? OR d.buyer_id = ?`, id, id, id),

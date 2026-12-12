@@ -8,91 +8,175 @@ body.t-ferrari .fe-logo { display: inline-flex; align-items: center; gap: 11px; 
 body.t-ferrari .fe-top nav { gap: 26px; margin: 0; }
 body.t-ferrari .fe-top nav a { font-size: 14px; letter-spacing: .01em; text-transform: none; white-space: nowrap; }
 body.t-ferrari .fe-top nav a[aria-current] { padding: 25px 0; }
-body.t-ferrari .fe-tools { flex: 1; min-width: 0; margin: 0; gap: 18px; justify-content: flex-end; }
-.fe-top .fe-field { flex: 1; max-width: 560px; min-width: 46px; height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 14px; margin-right: auto; box-sizing: border-box; background: #fff; color: #181818; border: 0; font: 400 15px var(--sans); text-align: left; cursor: text; overflow: hidden; }
-.fe-top .fe-field:hover { box-shadow: 0 0 0 2px #da291c; }
-.fe-top .fe-field svg { flex: none; width: 20px; height: 20px; }
-.fe-top .fe-field span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #6b6b6b; }
-.fe-top .fe-field kbd { border: 1px solid #cfcfcf; padding: 1px 7px; font: 500 12px var(--sans); color: #6b6b6b; }
-.fe-top .fe-sell { flex: none; height: 46px; display: inline-flex; align-items: center; padding: 0 20px; background: #da291c; color: #fff; font-size: 14px; font-weight: 500; transition: background .2s, color .2s; }
+body.t-ferrari .fe-tools { flex: none; margin: 0; gap: 18px; justify-content: flex-end; }
+/* Barra de escritorio (Miguel, 10 dic): iconos de trazo, todos del mismo tamaño y grosor, en blanco sobre la barra
+   oscura (#181818 en día y en noche: contraste de sobra). La lupa no lleva caja: al pulsarla el campo aparece dentro
+   de la barra, a su derecha, en el hueco libre (.fe-busca ocupa siempre ese hueco, así que nada salta al abrirlo). */
+.fe-top .fe-ico { flex: none; box-sizing: border-box; display: inline-grid; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; font: inherit; cursor: pointer; transition: background .2s, color .2s; }
+.fe-top .fe-ico svg, .fe-top .fe-user .um-ico { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.fe-top .fe-ico:hover, .fe-top .fe-user .um-btn:hover, .fe-top .fe-user.open .um-btn { background: rgba(255, 255, 255, .13); color: #fff; }
+.fe-top .fe-ico:focus-visible, .fe-top .fe-user .um-btn:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+/* la sección en la que estás: la misma raya roja que los enlaces de texto, bajo el icono */
+body.t-ferrari .fe-top .fe-ico[aria-current] { padding: 0; border-radius: 0; box-shadow: inset 0 -2px 0 #da291c; }
+.fe-top .fe-busca { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; margin-left: -6px; }
+.fe-busca-form { position: relative; flex: 0 1 auto; width: 0; min-width: 0; visibility: hidden; transition: width .22s ease, visibility 0s linear .22s; }
+.fe-busca.open .fe-busca-form { width: 340px; visibility: visible; transition: width .22s ease; }
+.fe-top .fe-busca input { box-sizing: border-box; width: 100%; height: 36px; margin: 0; padding: 0 2px; border: 0; border-radius: 0; background: transparent; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .45); color: #fff; font: inherit; font-size: 14px; -webkit-appearance: none; appearance: none; }
+.fe-top .fe-busca input::placeholder { color: rgba(255, 255, 255, .6); }
+.fe-top .fe-busca input::-webkit-search-cancel-button { display: none; }
+.fe-top .fe-busca input:focus { outline: 0; border: 0; box-shadow: inset 0 -2px 0 #fff; }
+/* sugerencias: lista compacta pegada bajo el campo y de su mismo ancho; solo cuando hay resultados */
+.fe-busca-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30; margin: 0; padding: 4px 0; list-style: none; background: #181818; border: 1px solid #3a3a3a; box-shadow: 0 10px 24px rgba(0, 0, 0, .35); }
+.fe-busca-list[hidden] { display: none; }
+.fe-busca-list li { display: grid; gap: 2px; padding: 7px 12px; color: #fff; cursor: pointer; }
+.fe-busca-list li.on { background: rgba(255, 255, 255, .13); }
+.fe-busca-list strong { overflow: hidden; font-size: 14px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
+.fe-busca-list li > span { overflow: hidden; color: rgba(255, 255, 255, .68); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+.fe-busca-list .fe-busca-all { border-top: 1px solid #3a3a3a; margin-top: 4px; padding-top: 9px; font-size: 13px; }
+.fe-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .fe-busca-form, .fe-busca.open .fe-busca-form { transition: none; } }
+.fe-top .fe-user .um-btn { width: 40px; height: 40px; color: #fff; transition: background .2s; }
+.fe-top .fe-guest { display: flex; align-items: center; gap: 8px; margin-left: 4px; }
+.fe-top .fe-guest a { display: inline-flex; align-items: center; height: 38px; padding: 0 10px; box-sizing: border-box; color: #fff; font-size: 14px; font-weight: 500; white-space: nowrap; transition: background .2s, color .2s; }
+.fe-top .fe-guest a:hover, .fe-top .fe-guest a[aria-current] { text-decoration: underline; text-underline-offset: 5px; }
+.fe-top .fe-guest .fe-join { padding: 0 16px; border: 1px solid rgba(255, 255, 255, .55); }
+.fe-top .fe-guest .fe-join:hover { background: #fff; color: #181818; text-decoration: none; }
+/* «Vender» solo se ve en la cabecera del móvil; en escritorio va en el menú del usuario */
+.fe-top .fe-sell { display: none; flex: none; height: 46px; align-items: center; padding: 0 20px; background: #da291c; color: #fff; font-size: 14px; font-weight: 500; transition: background .2s, color .2s; }
 .fe-top .fe-sell:hover { background: #fff; color: #181818; }
-.fe-top .fe-garage { flex: none; height: 46px; display: inline-flex; align-items: center; padding: 0 20px; border: 1px solid rgba(255,255,255,.45); color: #fff; font-size: 14px; font-weight: 500; transition: background .2s, color .2s; }
-.fe-top .fe-garage:hover { background: #fff; color: #181818; }
 .fe-top .fe-acct { font-size: 14px; white-space: nowrap; max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 1240px) { body.t-ferrari .fe-top { gap: 22px; padding: 0 20px; } body.t-ferrari .fe-top nav { gap: 18px; } .fe-logo span.fe-word { display: none; } }
-@media (max-width: 1000px) { .fe-top .fe-field kbd, .fe-top .fe-acct { display: none; } }
+@media (max-width: 1240px) { body.t-ferrari .fe-top { gap: 22px; padding: 0 20px; } body.t-ferrari .fe-top nav { gap: 18px; } body.t-ferrari .fe-tools { gap: 12px; } }
+/* El nombre se ve siempre en escritorio (Miguel, 11 dic). Para que quepa de 861 a 1100 px se aprietan los huecos y el
+   nombre; el buscador cerrado es solo la lupa. Abierto, si no le quedan 200 px, el campo ocupa el sitio de los iconos
+   de la derecha mientras está abierto (como en el móvil): Esc o un clic fuera los devuelven. */
+@media (max-width: 1100px) {
+  body.t-ferrari .fe-top { gap: 14px; padding: 0 14px 0 18px; } body.t-ferrari .fe-top nav { gap: 14px; } body.t-ferrari .fe-tools { gap: 2px; }
+  body.t-ferrari .fe-logo { gap: 8px; } .fe-logo span.fe-word { font-size: 15px; letter-spacing: .03em; white-space: nowrap; }
+  .fe-top .fe-guest { gap: 4px; margin-left: 2px; } .fe-top .fe-guest a { padding: 0 8px; } .fe-top .fe-guest .fe-join { padding: 0 12px; }
+}
+@media (max-width: 1200px) { .fe-top:has(.fe-busca.open) .fe-tools { display: none; } }
+@media (min-width: 861px) { .fe-logo span.fe-word { white-space: nowrap; } }
+@media (max-width: 1000px) { .fe-top .fe-acct { display: none; } }
+/* Móvil: la barra inferior (TabBar) lleva las secciones y el menú del usuario; arriba quedan el logo, la lupa,
+   el Mercado de valores y «Vender». */
 @media (max-width: 860px) {
   body.t-ferrari { --head: 64px; }
-  body.t-ferrari .fe-top { gap: 14px; padding: 0 14px; }
-  body.t-ferrari .fe-tools { gap: 14px; }
-  .fe-top .fe-sell, .fe-top .fe-garage, .fe-top .fe-tools > .modo { display: none; }
-  .fe-top .fe-field { height: 44px; max-width: none; }
+  body.t-ferrari .fe-top { gap: 4px; padding: 0 12px 0 14px; }
+  body.t-ferrari .fe-tools { flex: none; gap: 4px; }
+  /* la lupa a la derecha; al abrir, el campo crece y ocupa la barra (se apartan tendencias y «Vender» mientras tanto) */
+  .fe-top .fe-busca { justify-content: flex-end; margin-left: 0; gap: 4px; }
+  .fe-busca.open .fe-busca-form { width: 100%; }
+  .fe-top:has(.fe-busca.open) .fe-tools { display: none; }
+  .fe-top .fe-busca input { font-size: 16px; }
+  .fe-top .fe-desk, .fe-top .fe-guest, .fe-top .fe-tools > .modo { display: none; }
+  /* el nombre cabe junto a la lupa, tendencias y «Vender» desde unos 480 px; por debajo (casi todos los móviles) y con
+     el buscador abierto se queda solo el logo, para no quitarle sitio al campo */
+  .fe-logo span.fe-word { font-size: 15px; letter-spacing: .03em; white-space: nowrap; }
+  .fe-top:has(.fe-busca.open) .fe-word { display: none; }
   .fe-top .fe-burger { font-size: 26px; }
 }
+@media (max-width: 479px) { .fe-logo span.fe-word { display: none; } }
 
 /* ---------- portada ---------- */
 .mk { --pad: max(28px, calc((100vw - 1440px) / 2)); padding-bottom: 72px; }
 body.t-ferrari .e-home .mk h2 { font-size: clamp(1.35rem, 2vw, 1.75rem); }
-.mk-hero { margin-top: var(--head); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: 20px; min-height: 600px; padding: 0 var(--pad); color: #fff; background: radial-gradient(60% 90% at 72% 42%, #4a4a48 0%, #262625 52%, #131313 100%); overflow: hidden; }
-body.t-ferrari .e-home .mk-hero h1 { font-size: clamp(2.1rem, 4.3vw, 4rem); line-height: 1.03; margin: 0 0 18px; max-width: 11em; text-wrap: balance; }
-.mk-hero-txt > p { margin: 0; max-width: 31em; font-size: 17px; line-height: 1.5; color: #d0d0d0; }
-.mk-btns { display: flex; gap: 12px; margin: 28px 0 30px; }
-.mk-btns .fe-btn { min-width: 0; padding: 17px 34px; font-size: 14px; letter-spacing: .01em; text-transform: none; }
-.mk-hero .mk-hot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 14px; }
-.mk-hot span { color: #9c9c9c; } .mk-hot a { color: #fff; border-bottom: 1px solid #777; } .mk-hot a:hover { border-color: #fff; }
+/* Cabecera de la portada según el boceto de Miguel (11 dic, trabajo/portada/boceto-arco.jpg): tres cartones en abanico
+   (el semicírculo gris de detrás se quitó el mismo día, a petición de Miguel), titular a todo lo ancho y, debajo, la lista de lo que hay a la izquierda y los dos botones a la derecha. Usa los
+   colores del tema, así que vale de día y de noche. */
+.mk-hero { margin-top: var(--head); padding: 30px var(--pad) 0; color: var(--text); background: var(--bg); overflow: hidden; }
+/* titular (Miguel, 11 dic: «más elegante pero juvenil»): Bricolage Grotesque 700 en minúsculas, apretada, con el tamaño
+   óptico a tope; la misma letra lleva las cifras de los subtítulos. Fuente en components/estilos/fonts.ts (--f-titular). */
+body.t-ferrari .e-home .mk-hero h1 { margin: 10px auto 34px; max-width: 17em; font-family: var(--f-titular), var(--sans); font-size: clamp(2.3rem, 5vw, 4.9rem); font-weight: 700; font-optical-sizing: auto; line-height: .98; letter-spacing: -.035em; text-align: center; text-wrap: balance; }
+.mk-hero-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; padding-bottom: 30px; border-bottom: 1px solid var(--line-2); }
+/* tres subtítulos (sin viñetas): las tres barras del logo, la cifra o la palabra clave en grande y el texto fino */
+.mk-points { display: grid; gap: 14px; margin: 0; min-width: 0; }
+.mk-points p { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 12px; row-gap: 2px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.3; }
+.mk-points .e-mark { flex: none; align-self: center; margin-right: 2px; color: var(--red); } .mk-points .e-mark i { width: 3px; height: 15px; }
+.mk-points b { font-family: var(--f-titular), var(--sans); font-size: 29px; font-weight: 700; line-height: 1; letter-spacing: -.03em; color: var(--text); font-variant-numeric: tabular-nums; }
+.mk-acts { flex: none; display: flex; gap: 12px; }
+.mk-act { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 26px; box-sizing: border-box; border: 1px solid var(--text); color: var(--text); font-size: 15px; font-weight: 500; white-space: nowrap; transition: background .2s, color .2s, border-color .2s; }
+.mk-act svg { width: 22px; height: 22px; fill: none; stroke: currentColor; }
+.mk-act:hover { background: var(--text); color: var(--bg); }
+.mk-act.solid { border-color: var(--red); background: var(--red); color: #fff; } .mk-act.solid:hover { border-color: var(--text); background: var(--text); color: var(--bg); }
 
-/* blísteres */
-.trio { --px: 0; --py: 0; position: relative; display: flex; flex-direction: column; align-items: center; }
-.trio-stage { --w: 292px; position: relative; width: 100%; height: 516px; perspective: 1300px; perspective-origin: 50% 42%; transform-style: preserve-3d; touch-action: pan-y; }
-.trio-it { position: absolute; left: 50%; top: 40px; width: var(--w); height: calc(var(--w) * 1.5); margin: 0 0 0 calc(var(--w) / -2); padding: 0; border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; transform-style: preserve-3d; transition: transform .95s cubic-bezier(.55, .05, .2, 1); -webkit-user-drag: none; }
-.trio-it::after { content: ''; position: absolute; left: 4%; right: 4%; bottom: -30px; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .75), transparent); }
-.trio-it.p0 { transform: translate3d(0, 0, 60px); }
-.trio-it.p1 { transform: translate3d(94%, -22px, -330px) rotateY(-16deg); }
-.trio-it.p2 { transform: translate3d(-94%, -22px, -330px) rotateY(16deg); }
+/* abanico (el escenario es plano a propósito: cada cartón lleva su propio 3D y se pintan en orden, el del frente encima):
+   todos los cartones giran alrededor del mismo punto, muy por debajo, así que al cambiar de modelo giran como una rueda */
+.trio { --px: 0; --py: 0; --sh: rgba(0, 0, 0, .34); position: relative; }
+html.noche .trio { --sh: rgba(0, 0, 0, .8); }
+.trio-stage { --w: 250px; --top: 8px; --ang: 22deg; --eje: 560px; position: relative; height: calc(var(--top) + var(--w) * 1.56 + 100px); perspective: 1400px; perspective-origin: 50% 40%; touch-action: pan-y; }
+.trio-it { position: absolute; left: 50%; top: var(--top); width: var(--w); height: calc(var(--w) * 1.56); margin-left: calc(var(--w) / -2); color: #fff; transform-origin: 50% calc(100% + var(--eje)); transform-style: preserve-3d; transition: transform .9s cubic-bezier(.55, .05, .2, 1), var(--fade, opacity .45s); }
+.trio-it::after { content: ''; position: absolute; left: 6%; right: 6%; bottom: -16px; height: 18px; border-radius: 50%; background: radial-gradient(closest-side, var(--sh), transparent); }
+.trio-it.p0 { transform: translateZ(0); z-index: 2; }
+.trio-it.p1 { transform: rotate(var(--ang)) translateZ(-120px); }
+.trio-it.p2 { transform: rotate(calc(var(--ang) * -1)) translateZ(-120px); }
 /* los de detrás, más oscuros; se aplica a las piezas y no al conjunto porque un filtro en el conjunto aplana el 3D */
-.bl-card { transition: filter .95s; } .bl-bub i { transition: opacity .95s; }
-.trio-it:is(.p1, .p2) .bl-card { filter: brightness(.6); } .trio-it:is(.p1, .p2) img { filter: brightness(.66) drop-shadow(0 14px 9px rgba(0, 0, 0, .55)); } .trio-it:is(.p1, .p2) :is(.bl-front, .bl-side) { opacity: .5; }
-.trio-it:is(.p1, .p2):hover .bl-card { filter: brightness(.85); transition-duration: .2s; }
-.trio-it:focus-visible { outline: 2px solid #fff; outline-offset: 8px; }
+.bl-card, .bl-bub img { transition: filter .9s; } .bl-bub i { transition: opacity .9s; }
+.trio-it:is(.p1, .p2) .bl-card { filter: brightness(.66) saturate(.85); } .trio-it:is(.p1, .p2) img { filter: brightness(.7) drop-shadow(0 10px 7px rgba(0, 0, 0, .5)); } .trio-it:is(.p1, .p2) :is(.bl-front, .bl-side) { opacity: .5; }
+.trio-it:is(.p1, .p2):hover .bl-card { filter: brightness(.88); transition-duration: .2s; }
+.trio-hit { position: absolute; left: -6px; right: -6px; top: -6px; bottom: -66px; z-index: 3; display: block; padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; -webkit-user-drag: none; }
+.trio-hit:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.trio-cap { position: absolute; left: -20px; right: -20px; top: calc(100% + 22px); margin: 0; display: flex; flex-direction: column; gap: 2px; text-align: center; color: var(--text); transition: opacity .9s; }
+.trio-cap strong { font-size: 16px; font-weight: 500; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .trio-cap span { font-size: 13px; color: var(--muted); }
+.trio-it:is(.p1, .p2) .trio-cap { opacity: .62; left: 0; right: 0; }
+/* mientras gira (Trio.tsx): los nombres se apagan y el cartón que cruza de un lado al otro va invisible; al parar vuelven */
+.trio-it { --fade: opacity .45s .1s; } .trio-it.cruza { opacity: 0; --fade: opacity .15s; }
+.trio.gira .trio-cap { opacity: 0; transition: opacity .15s; }
 .bl { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .35s ease-out; }
-.p0 .bl { animation: vaiven 7s ease-in-out infinite; }
-.trio.lean .p0 .bl { animation: none; transform: rotateY(calc(var(--px) * 20deg)) rotateX(calc(var(--py) * -11deg)); }
-@keyframes vaiven { 0%, 100% { transform: rotateY(-15deg) rotateX(2deg); } 50% { transform: rotateY(15deg) rotateX(-2deg); } }
-/* cartón */
-.bl-card { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: 12px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22), 0 26px 50px rgba(0, 0, 0, .45);
-  background: linear-gradient(112deg, transparent 46%, rgba(255, 255, 255, .13) 46% 51%, transparent 51% 55%, rgba(255, 255, 255, .13) 55% 60%, transparent 60% 64%, rgba(255, 255, 255, .13) 64% 69%, transparent 69%), linear-gradient(168deg, var(--c1) 10%, var(--c2) 78%); }
-.bl-hole { position: absolute; left: 50%; top: 12px; width: 44px; height: 13px; margin-left: -22px; border-radius: 9px; background: #1c1c1b; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .25); }
-.bl-brand { position: absolute; left: 20px; top: 44px; display: flex; align-items: center; gap: 4px; font-size: 25px; font-weight: 700; letter-spacing: .02em; line-height: 1; }
-.bl-brand em { width: 5px; height: 22px; background: #fff; transform: skewX(-18deg); } .bl-brand em:nth-child(2) { opacity: .7; } .bl-brand em:nth-child(3) { opacity: .4; margin-right: 8px; }
-.bl-scale { position: absolute; right: 18px; top: 84px; font-size: 13px; font-weight: 600; opacity: .85; }
-.bl-name { position: absolute; left: 20px; right: 62px; top: 82px; font-size: 18px; font-weight: 500; line-height: 1.12; }
-.bl-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 10px; padding: 11px 20px 12px; background: rgba(0, 0, 0, .34); font-size: 12px; }
+.trio.lean .p0 .bl { transform: rotateY(calc(var(--px) * 9deg)) rotateX(calc(var(--py) * -6deg)); }
+/* el coche se mece dentro de su burbuja; el cartón se queda quieto para que se lean bien los datos */
+.p0 .bl-bub { animation: vaiven 7s ease-in-out infinite; }
+@keyframes vaiven { 0%, 100% { transform: rotateY(-11deg) rotateX(2deg); } 50% { transform: rotateY(11deg) rotateX(-2deg); } }
+/* cartón: logo arriba, datos del modelo y la burbuja abajo */
+.bl-card { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: 12px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22), 0 22px 40px rgba(0, 0, 0, .3);
+  background: linear-gradient(112deg, transparent 52%, rgba(255, 255, 255, .12) 52% 56%, transparent 56% 60%, rgba(255, 255, 255, .12) 60% 64%, transparent 64%), linear-gradient(168deg, var(--c1) 10%, var(--c2) 78%); }
+.bl-hole { position: absolute; left: 50%; top: 11px; width: 40px; height: 12px; margin-left: -20px; border-radius: 9px; background: #1c1c1b; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .25); }
+.bl-top { position: absolute; left: 16px; right: 16px; top: 36px; display: flex; align-items: center; justify-content: space-between; }
+.bl-brand { display: flex; align-items: center; gap: 3px; font-size: 18px; font-weight: 700; letter-spacing: .03em; line-height: 1; }
+.bl-brand em { width: 4px; height: 16px; background: #fff; transform: skewX(-18deg); } .bl-brand em:nth-child(2) { opacity: .7; } .bl-brand em:nth-child(3) { opacity: .4; margin-right: 6px; }
+.bl-scale { font-size: 12px; font-weight: 600; opacity: .85; }
+.bl-specs { position: absolute; left: 16px; right: 16px; top: 68px; margin: 0; display: flex; flex-direction: column; gap: 7px; }
+.bl-specs div { min-width: 0; } .bl-specs dt { font-size: 9.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; opacity: .72; }
+.bl-specs dd { margin: 1px 0 0; font-size: 13px; font-weight: 500; line-height: 1.22; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* burbuja: cuatro lados y la cara de delante; el coche flota entre el cartón y el plástico */
-.bl-bub { --d: 62px; position: absolute; left: 12px; right: 12px; top: 34%; height: 48%; transform-style: preserve-3d; }
+.bl-bub { --d: 48px; position: absolute; left: 11px; right: 11px; bottom: 11px; height: 36%; transform-style: preserve-3d; }
 .bl-bub > * { position: absolute; }
-.bl-floor { inset: 0; border-radius: 20px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 26px rgba(0, 0, 0, .5); transform: translateZ(1px); }
-.bl-bub img { left: 1%; top: 5%; width: 98%; height: 90%; object-fit: contain; transform: translateZ(30px); filter: brightness(1) drop-shadow(0 14px 9px rgba(0, 0, 0, .55)); transition: filter .95s; }
-.bl-front { inset: 0; border-radius: 20px; transform: translateZ(var(--d)); border: 1px solid rgba(255, 255, 255, .42); box-sizing: border-box; box-shadow: inset 0 0 22px rgba(255, 255, 255, .16);
+.bl-floor { inset: 0; border-radius: 16px; background: rgba(0, 0, 0, .28); box-shadow: inset 0 0 22px rgba(0, 0, 0, .45); transform: translateZ(1px); }
+.bl-bub img { left: 2%; top: 6%; width: 96%; height: 88%; object-fit: contain; transform: translateZ(24px); filter: brightness(1) drop-shadow(0 10px 7px rgba(0, 0, 0, .5)); }
+.bl-front { inset: 0; border-radius: 16px; transform: translateZ(var(--d)); border: 1px solid rgba(255, 255, 255, .42); box-sizing: border-box; box-shadow: inset 0 0 20px rgba(255, 255, 255, .16);
   background: linear-gradient(115deg, rgba(255, 255, 255, .34) 0 9%, transparent 9.5% 13%, rgba(255, 255, 255, .16) 13.5% 17%, transparent 17.5%), linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 26% 84%, rgba(255, 255, 255, .1)); }
 .bl-side { background: linear-gradient(90deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .34)); }
-.bl-side.l, .bl-side.r { top: 18px; bottom: 18px; width: var(--d); }
+.bl-side.l, .bl-side.r { top: 14px; bottom: 14px; width: var(--d); }
 .bl-side.l { left: 0; transform-origin: 0 50%; transform: rotateY(-90deg); } .bl-side.r { right: 0; transform-origin: 100% 50%; transform: rotateY(90deg); background: linear-gradient(270deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .3)); }
-.bl-side.t, .bl-side.b { left: 18px; right: 18px; height: var(--d); background: rgba(255, 255, 255, .16); }
+.bl-side.t, .bl-side.b { left: 14px; right: 14px; height: var(--d); background: rgba(255, 255, 255, .16); }
 .bl-side.t { top: 0; transform-origin: 50% 0; transform: rotateX(90deg); } .bl-side.b { bottom: 0; transform-origin: 50% 100%; transform: rotateX(-90deg); }
-.trio-info { display: flex; align-items: center; gap: 20px; margin-top: 6px; padding-bottom: 26px; }
-.trio-info a { min-width: 250px; display: flex; flex-direction: column; gap: 3px; text-align: center; color: #fff; }
-.trio-info strong { font-size: 18px; font-weight: 500; } .trio-info a span { font-size: 14px; color: #c4c4c4; } .trio-info b { color: #fff; font-weight: 600; margin-right: 8px; }
-.trio-info button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0 0 4px; border: 1px solid #8a8a8a; border-radius: 50%; background: none; color: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
-.trio-info button:hover { background: #fff; color: #181818; }
 
 /* cinta de ventas */
 .mk-tick { display: flex; align-items: center; height: 54px; border-bottom: 1px solid var(--line); overflow: hidden; }
-.mk-tick > strong { flex: none; align-self: stretch; display: flex; align-items: center; padding: 0 22px 0 var(--pad); font-size: 14px; font-weight: 500; color: var(--red); background: var(--bg); z-index: 1; }
+.mk-tick > strong { flex: none; align-self: stretch; display: flex; align-items: center; gap: 10px; padding: 0 22px 0 var(--pad); font-size: 14px; font-weight: 500; color: var(--red); background: var(--bg); z-index: 1; }
 .mk-tick > div { flex: 1; min-width: 0; overflow: hidden; } .mk-tick > div > div { display: flex; width: max-content; animation: cinta 70s linear infinite; }
 .mk-tick:is(:hover, :focus-within) > div > div { animation-play-state: paused; }
 .mk-tick ul { display: flex; list-style: none; margin: 0; padding: 0; } .mk-tick a { display: block; padding: 8px 22px; font-size: 14px; color: var(--muted); white-space: nowrap; border-left: 1px solid var(--line); }
 .mk-tick b { margin-left: 8px; color: var(--text); font-weight: 600; } .mk-tick a:hover { color: var(--text); }
+/* el «///» del logo delante, en el mismo rojo que el texto (currentColor) */
+.mk-tick > strong .e-mark i { width: 3px; height: 14px; }
 @keyframes cinta { to { transform: translateX(-50%); } }
+
+/* franja de fabricantes de coches en miniatura: logos a color de Wikimedia Commons (public/marcas/FUENTES.md) o el nombre en
+   texto, en cajas claras de día y de noche. Se mueve en bucle como la cinta de ventas y se para con el ratón o el foco. */
+.mk-fab { display: flex; align-items: center; padding: 18px 0 4px; overflow: hidden; }
+.mk-fab > div { flex: 1; min-width: 0; overflow: hidden; } .mk-fab > div > div { display: flex; width: max-content; }
+.mk-fab.mueve > div > div { animation: cinta 60s linear infinite; } .mk-fab:is(:hover, :focus-within) > div > div { animation-play-state: paused; }
+.mk-fab ul { display: flex; gap: 12px; margin: 0; padding: 4px 12px 4px 0; list-style: none; }
+.mk-fab a { display: flex; align-items: center; justify-content: center; width: 168px; height: 84px; box-sizing: border-box; padding: 14px 18px; overflow: hidden; border: 1px solid var(--line); background: #fff; transition: border-color .2s, transform .2s; }
+html.noche .mk-fab a { border-color: transparent; background: #f3f2ef; }
+.mk-fab img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.mk-fab a.txt span { font-family: var(--f-archivo), var(--sans); font-size: 21px; font-weight: 800; font-variation-settings: 'wdth' 84; line-height: 1; letter-spacing: -.01em; text-transform: uppercase; text-align: center; color: var(--red); overflow-wrap: break-word; }
+/* .mk.mk: gana a la regla general de enlaces del tema (main a:hover → --brass) */
+.mk.mk .mk-fab a:is(:hover, :focus-visible) { border-color: var(--text); text-decoration: none; transform: translateY(-2px); }
+.mk-fab a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+/* fija: con menos movimiento o con pocas marcas, rejilla de 4 columnas sin la copia */
+.mk-fab:not(.mueve) { display: block; padding-inline: var(--pad); }
+.mk-fab:not(.mueve) ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; } .mk-fab:not(.mueve) a { width: auto; }
 
 /* filas de coches en venta */
 .mk-sec { padding: 52px var(--pad) 0; }
@@ -106,6 +190,10 @@ body.t-ferrari .e-home .mk-hero h1 { font-size: clamp(2.1rem, 4.3vw, 4rem); line
 .es-grid { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 16px; }
 .es-grid .sp { animation: entra .5s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i) * 45ms); }
 @keyframes entra { from { opacity: 0; transform: translateY(22px); } }
+/* «Ver todos» bajo cada pestaña con su filtro del mercado; pestaña sin anuncios: aviso y enlace a vender */
+.es-more { margin: 18px 0 0; text-align: right; font-size: 14px; } .es-more a { padding: 6px 0; } .mk.mk .es-more a:hover { color: var(--red); }
+.es-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: 260px; padding: 30px 20px; border: 1px dashed var(--line-2); text-align: center; }
+.es-empty p { margin: 0; font-size: 18px; color: var(--text); } .es-empty .fe-btn { font-size: 14px; letter-spacing: .01em; text-transform: none; }
 .sp.big { grid-row: span 2; } .sp.big > a { height: 100%; box-sizing: border-box; } .sp.big .sp-img { flex: 1; aspect-ratio: auto; min-height: 260px; } .sp.big strong { font-size: 22px; } .sp.big .sp-price b { font-size: 32px; }
 .sp { position: relative; min-width: 0; border: 1px solid var(--line); background: var(--bg); transition: border-color .2s; }
 .sp:hover { border-color: var(--line-2); }
@@ -116,6 +204,7 @@ body.t-ferrari .e-home .mk-hero h1 { font-size: clamp(2.1rem, 4.3vw, 4rem); line
 .sp-img img.cut { inset: 9%; width: 82%; height: 82%; object-fit: contain; filter: drop-shadow(0 10px 7px rgba(0, 0, 0, .3)); }
 .sp-img svg.car-ph { position: absolute; inset: 14%; width: 72%; height: 72%; }
 .sp-img .badge { max-width: calc(100% - 66px); }
+.sp-tags { position: absolute; left: 10px; bottom: 10px; z-index: 1; display: flex; gap: 6px; pointer-events: none; } .sp-tags i { padding: 5px 7px; background: var(--text); color: var(--bg); font: 600 11px/1 var(--sans); font-style: normal; letter-spacing: .05em; text-transform: uppercase; }
 .sp > a > :not(.sp-img) { margin-inline: 14px; }
 .sp strong { font-size: 15px; font-weight: 500; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-sub, .sp-foot { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -187,22 +276,34 @@ body.t-ferrari .e-home .mk.mk .mio section { margin: 0; padding: 26px 28px; back
   .mk-pod li { animation: alza linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; } @keyframes alza { from { transform: translateY(90px); opacity: 0; } } .mk-pod ol { overflow: clip; }
 } }
 
-.mk .fe-news { margin-top: 64px; } 
+.mk .fe-news { margin-top: 64px; }
+/* novedades de la portada (Miguel, 11 dic): sin los puntos ni «Todas las novedades»; se pasa con las flechas */
+.mk .fe-news-sl .sl-dots { display: none; } .mk .fe-news-sl { padding-bottom: 0; } .mk .fe-news { padding-bottom: 72px; }
+/* «Así funciona»: antetítulo y título al tamaño de los demás títulos de sección de la portada */
+body.t-ferrari .e-home .mk .mine-how .eyebrow { font-size: 16px; } body.t-ferrari .e-home .mk .mine-how h2 { font-size: clamp(1.7rem, 2.7vw, 2.5rem); } /* como «La pieza del día» */
 body.t-ferrari .e-home .mk .mine { max-width: none; padding: 52px var(--pad) 0; }
 body.t-ferrari .e-home .mk .mine section + section { margin-top: 48px; }
 .mk-sell { margin: 64px var(--pad) 0; padding: 34px 36px; display: flex; align-items: center; justify-content: space-between; gap: 30px; background: var(--panel); }
 .mk-sell h2 { margin: 0 0 6px; } .mk-sell p { margin: 0; color: var(--muted); } .mk-sell .fe-btn { flex: none; font-size: 14px; letter-spacing: .01em; text-transform: none; }
 
-@media (max-width: 1240px) { .es-grid { grid-template-columns: 1.6fr 1fr 1fr; } .es-grid .sp:nth-child(n + 6) { display: none; } .mk-mos { grid-template-rows: 220px 220px; } .m-five em { font-size: 104px; } .trio-stage { --w: 248px; height: 470px; } }
+@media (max-width: 1240px) { .es-grid { grid-template-columns: 1.6fr 1fr 1fr; } .es-grid .sp:nth-child(n + 6) { display: none; } .mk-mos { grid-template-rows: 220px 220px; } .m-five em { font-size: 104px; } }
 @media (max-width: 860px) {
   .mk { --pad: 16px; }
-  .mk-hero { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; padding-top: 28px; text-align: center; }
-  body.t-ferrari .e-home .mk-hero h1 { margin-inline: auto; margin-bottom: 10px; } .mk-hero-txt > p { margin-inline: auto; font-size: 15px; }
-  .mk-btns { justify-content: center; margin: 18px 0 0; } .mk-btns .fe-btn { flex: 1; max-width: 170px; padding: 15px 10px; } .mk-hero .mk-hot { display: none; }
-  .trio { margin: 0 -16px; overflow: hidden; } .trio-stage { --w: 206px; height: 384px; perspective: 1000px; } .trio-it { top: 40px; } .trio-it.p1 { transform: translate3d(58%, -18px, -300px) rotateY(-14deg); } .trio-it.p2 { transform: translate3d(-58%, -18px, -300px) rotateY(14deg); }
-  .bl-brand { font-size: 19px; left: 15px; top: 36px; } .bl-brand em { height: 17px; } .bl-name { font-size: 15px; left: 15px; top: 64px; right: 50px; } .bl-scale { right: 14px; top: 65px; font-size: 12px; } .bl-foot { padding: 8px 15px 9px; } .bl-bub { --d: 46px; left: 9px; right: 9px; } .bl-bub img { transform: translateZ(22px); }
-  .trio-info a { min-width: 200px; }
+  /* móvil: el cartón del centro entero y los de los lados asomando; titular en varias líneas y los dos botones en fila */
+  .mk-hero { padding-top: 20px; }
+  body.t-ferrari .e-home .mk-hero h1 { margin: 6px auto 24px; font-size: clamp(2.05rem, 10vw, 2.9rem); letter-spacing: -.03em; line-height: 1; }
+  .mk-hero-foot { flex-direction: column; align-items: stretch; gap: 20px; padding-bottom: 24px; }
+  .mk-points { gap: 12px; } .mk-points p { font-size: 14px; column-gap: 10px; } .mk-points b { font-size: 25px; }
+  .mk-acts { gap: 10px; } .mk-act { flex: 1; min-width: 0; min-height: 50px; padding: 0 10px; font-size: 14px; gap: 8px; } .mk-act svg { width: 20px; height: 20px; }
+  .trio { margin: 0 -16px; overflow: hidden; } .trio-stage { --w: 184px; --top: 6px; --ang: 28deg; --eje: 400px; perspective: 1000px; }
+  .trio-cap { top: calc(100% + 18px); } .trio-cap strong { font-size: 15px; } .trio-cap span { font-size: 12px; }
+  .bl-hole { top: 9px; width: 34px; height: 10px; margin-left: -17px; } .bl-top { left: 12px; right: 12px; top: 28px; } .bl-brand { font-size: 14px; } .bl-brand em { width: 3px; height: 12px; } .bl-scale { font-size: 10px; }
+  .bl-specs { left: 12px; right: 12px; top: 52px; gap: 5px; } .bl-specs dt { font-size: 8px; } .bl-specs dd { font-size: 11px; }
+  .bl-bub { --d: 36px; left: 8px; right: 8px; bottom: 8px; } .bl-bub img { transform: translateZ(18px); }
   .mk-tick > strong { display: none; }
+  .mk-fab { padding-top: 14px; }
+  .mk-fab ul { gap: 8px; padding-right: 8px; } .mk-fab a { width: 128px; height: 64px; padding: 10px 12px; } .mk-fab a.txt span { font-size: 16px; }
+  .mk-fab:not(.mueve) ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mk-sec { padding-top: 38px; } .es-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .sp.big { grid-row: auto; grid-column: span 2; } .sp.big .sp-img { flex: none; aspect-ratio: 16 / 10; min-height: 0; } .sp.big .sp-price b { font-size: 28px; } .es-tabs { margin-inline: -16px; padding-inline: 16px; }
   .sp > a > :not(.sp-img) { margin-inline: 10px; } .sp-price b { font-size: 19px; }
   body.t-ferrari .e-home .mk.mk .mio section { padding: 20px 16px; } .mio-album { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -211,7 +312,14 @@ body.t-ferrari .e-home .mk .mine section + section { margin-top: 48px; }
   .mk-pod { padding-top: 48px; } .pod-img { margin-inline: 5px; } .pod-step { padding: 12px 5px; } .pod-step b { font-size: 18px; } .pod1 .pod-step b { font-size: 23px; } .pod-step strong { font-size: 13px; line-height: 1.2; } .pod-step small { font-size: 12px; } .pod1 .pod-step { height: 190px; } .pod2 .pod-step { height: 158px; } .pod3 .pod-step { height: 134px; }
   .mk-sell { flex-direction: column; align-items: stretch; text-align: center; padding: 28px 20px; }
 }
-@media (prefers-reduced-motion: reduce) { .p0 .bl { animation: none; transform: rotateY(-12deg); } .trio-it { transition: none; } .es-grid .sp, .m-foil::before { animation: none; } .mk-tick > div { overflow-x: auto; } .mk-tick > div > div { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .p0 .bl-bub { animation: none; transform: rotateY(-10deg); } .trio-it, .trio-cap, .bl-card, .bl-bub img, .bl-bub i { transition: none; } .es-grid .sp, .m-foil::before { animation: none; } .mk-tick > div { overflow-x: auto; } .mk-tick > div > div { animation: none; } }
+/* franja de fabricantes con menos movimiento: quieta, en rejilla (4 columnas; 2 en el móvil) y sin la copia */
+@media (prefers-reduced-motion: reduce) {
+  .mk-fab.mueve { display: block; padding-inline: var(--pad); }
+  .mk-fab.mueve > div > div { display: block; width: auto; animation: none; } .mk-fab.mueve ul[aria-hidden] { display: none; }
+  .mk-fab.mueve ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; } .mk-fab.mueve a { width: auto; } .mk-fab a { transition: none; }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 860px) { .mk-fab.mueve ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---------- Ficha del coche: página de compra (app/coche/[id]) ---------- */
 body main.wrap:has(.fc) { max-width: 1440px; padding-inline: 28px; box-sizing: border-box; }
@@ -342,9 +450,9 @@ body.t-ferrari main .ma-side h2 { margin: 0 0 8px; font-size: 15px; font-weight:
 .um-panel .modo { width: 36px; height: 36px; color: var(--text); }
 .um-out { display: block; width: 100%; padding: 10px 20px; text-align: left; font: inherit; font-size: 15px; color: var(--muted); }
 @media (max-width: 860px) {
-  /* En el móvil el menú del usuario vive en la barra inferior; la cabecera deja el buscador y «Vender». */
+  /* En el móvil el menú del usuario vive en la barra inferior; la cabecera deja la lupa y «Vender». */
   .fe-top .fe-user { display: none; }
-  .fe-top .fe-sell { display: inline-flex; height: 40px; padding: 0 14px; }
+  .fe-top .fe-sell { display: inline-flex; height: 40px; padding: 0 14px; margin-left: 6px; }
   .tabbar .um-tab { position: static; display: flex; }
   .tabbar .um-tab .um-btn { width: 100%; height: auto; min-height: 58px; border-radius: 0; flex-direction: column; gap: 5px; color: var(--muted); font-size: 9.5px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; -webkit-tap-highlight-color: transparent; }
   .tabbar .um-tab .um-btn.on, .tabbar .um-tab.open .um-btn { color: var(--text); }
@@ -357,4 +465,80 @@ body.t-ferrari main .ma-side h2 { margin: 0 0 8px; font-size: 15px; font-weight:
   .tabbar .um-panel b { position: static; }
   .tabbar .um-panel .um-who .um-av { width: 34px; height: 34px; border: 0; }
   .tabbar .um-panel .um-out { padding: 13px 20px; font-size: 16px; }
+}
+
+/* Idioma en la barra superior: solo la bandera del idioma activo; el desplegable nativo va encima, invisible. */
+.fe-top .fe-lang { flex: none; position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0; border-radius: 50%; }
+.fe-top .fe-lang svg { width: 24px; height: 16px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .28); pointer-events: none; }
+.fe-top .fe-lang select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 50%; opacity: 0; cursor: pointer; font: inherit; font-size: 14px; }
+.fe-top .fe-lang select option { background: #181818; color: #fff; }
+.fe-top .fe-lang:hover { background: rgba(255, 255, 255, .13); }
+.fe-top .fe-lang:has(select:focus-visible) { outline: 2px solid #fff; outline-offset: 1px; }
+
+/* ---------- Carrito y caja (11 dic): botones en tarjetas y anuncios, icono con contador, /carrito y /carrito/caja ---------- */
+.fe-top .fe-cart { position: relative; }
+.fe-top .fe-cart > b { position: absolute; top: 1px; right: -1px; min-width: 16px; padding: 0 4px; border-radius: 999px; background: #da291c; color: #fff; font-size: 9.5px; font-weight: 600; line-height: 16px; text-align: center; }
+/* Icono redondo de las tarjetas: carrito (pulsado = en el carrito) y bocadillo de contactar. */
+.cart-ico { flex: none; display: inline-grid; place-items: center; width: 38px; height: 38px; margin: 0; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: var(--bg); color: var(--text); cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.cart-ico svg, .cart-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.cart-ico:hover { border-color: var(--text); }
+.cart-ico.on { background: var(--text); border-color: var(--text); color: var(--bg); }
+.cart-ico:disabled { opacity: .6; cursor: progress; }
+.cart-msg { flex-basis: 100%; font-size: 12.5px; line-height: 1.35; color: #da291c; }
+html.noche body.t-ferrari .cart-msg { color: #ff6b5e; }
+.sp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 14px 14px; margin-top: -2px; }
+body.t-ferrari .sp-acts .sp-buy { flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 12px; background: #da291c; color: #fff; font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; transition: background .2s, color .2s; }
+body.t-ferrari .sp-acts .sp-buy:hover { background: var(--text); color: var(--bg); }
+/* Botón con texto de la página del anuncio y de la ficha. */
+body.t-ferrari .cart-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; box-sizing: border-box; margin-top: 10px; }
+body.t-ferrari .cart-btn.on { background: var(--text); color: var(--bg); }
+.an-buy { display: flex; flex-wrap: wrap; scroll-margin-top: calc(var(--head) + 20px); } .an-buy > * { flex-basis: 100%; }
+.an-buy + .an-form { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+body.t-ferrari .an-form .btn.ghost { justify-content: center; }
+.an-form#contactar { scroll-margin-top: calc(var(--head) + 20px); }
+/* Ofertas de la ficha: Comprar, carrito y contactar juntos. */
+.fc .offer-buy:has(.offer-acts) { grid-template-columns: auto auto; }
+.fc .offer-buy .offer-acts { grid-area: 1 / 2 / 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; max-width: 220px; }
+.fc .offer-buy .offer-acts .btn { flex: 0 0 108px; }
+.mv-offers li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .mv-offers li > a { flex: 1; min-width: 0; }
+
+.cr { max-width: 1180px; margin: 0 auto; padding: 28px 0 64px; }
+.cr-head h1 { margin: 0; font-size: clamp(2rem, 3.4vw, 2.8rem); letter-spacing: -.02em; } .cr-head p { margin: 6px 0 0; }
+.cr-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; align-items: start; margin-top: 28px; }
+.cr-group { border: 1px solid var(--line); margin-bottom: 18px; }
+.cr-seller { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.cr-seller .avatar { width: 34px; height: 34px; font-size: .95rem; } .cr-seller > span:last-child { display: grid; } .cr-seller small { font-size: 12.5px; }
+.cr-lines { list-style: none; margin: 0; padding: 0; }
+.cr-line { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto auto; gap: 16px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.cr-line.off .cr-img, .cr-line.off .cr-what > a, .cr-line.off .cr-price { opacity: .5; }
+.cr-img { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--stage); }
+.cr-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .cr-img svg.car-ph { position: absolute; inset: 12%; width: 76%; height: 76%; }
+.cr-img img.cut { inset: 8%; width: 84%; height: 84%; object-fit: contain; }
+.cr-what { display: grid; gap: 2px; min-width: 0; } .cr-what > a { color: var(--text); } .cr-what strong { font-weight: 500; }
+.cr-why { margin-top: 4px; font-size: 13px; color: #da291c; } html.noche body.t-ferrari .cr-why { color: #ff6b5e; }
+.cr-price { font-size: 19px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
+.cr-del { margin: 0; } .cr-x { padding: 6px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .cr-x:hover { color: var(--text); }
+.cr-sub { display: grid; gap: 4px; margin: 0; padding: 12px 18px; font-size: 14px; }
+.cr-sub div, .cr-sum dl div { display: flex; justify-content: space-between; gap: 16px; } .cr-sub dd, .cr-sum dd { margin: 0; text-align: right; }
+.cr-gone { margin-top: 34px; } .cr-gone h2 { margin: 0 0 4px; font-size: 1.25rem; } .cr-gone > p { margin: 0 0 14px; }
+.cr-sum { position: sticky; top: calc(var(--head, 64px) + 20px); padding: 22px; border: 1px solid var(--line-2); }
+.cr-sum h2 { margin: 0 0 14px; font-size: 1.3rem; } .cr-sum dl { display: grid; gap: 10px; margin: 0 0 18px; font-size: 14.5px; }
+.cr-sum .cr-total { padding-top: 12px; border-top: 1px solid var(--line); font-size: 18px; font-weight: 600; }
+body.t-ferrari .cr .fc-go { display: flex; justify-content: center; width: 100%; box-sizing: border-box; padding: 19px 20px; font-size: 13px; }
+.cr .fc-go[aria-disabled] { opacity: .45; pointer-events: none; }
+.cr-sum form { margin: 0; }
+.cr-demo { margin: 16px 0; padding: 12px 14px; border-left: 3px solid #da291c; background: var(--panel); font-size: 13.5px; line-height: 1.5; color: var(--muted); } .cr-demo b { color: var(--text); font-weight: 600; }
+.cr-back { display: block; margin-top: 14px; font-size: 14px; text-align: center; }
+.cr-empty { margin-top: 28px; padding: 40px 24px; border: 1px solid var(--line); text-align: center; } .cr-empty p { margin: 0 0 8px; } .cr-empty .btn { margin-top: 12px; }
+.cr-done { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.cr-done li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); } .cr-done li > span { display: grid; }
+.cr-done b { font-size: 18px; font-weight: 600; } .cr-next { margin-top: 18px; color: var(--muted); }
+@media (max-width: 860px) {
+  .cr { padding-top: 18px; } .cr-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 18px; }
+  .cr-sum { position: static; padding: 18px 16px; }
+  .cr-line { grid-template-columns: 72px minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 14px; } .cr-line .cr-img { grid-row: 1 / 3; } .cr-del { grid-column: 3; justify-self: end; }
+  .cr-seller, .cr-sub { padding-inline: 14px; }
+  .cr-done li { grid-template-columns: minmax(0, 1fr) auto; } .cr-done li .btn { grid-column: 1 / -1; justify-content: center; }
+  .sp-acts { padding: 0 10px 10px; gap: 6px; } .sp-acts .cart-ico { width: 34px; height: 34px; } body.t-ferrari .sp-acts .sp-buy { min-height: 34px; letter-spacing: .1em; padding: 0 8px; }
+  .fc .offer-buy .offer-acts { grid-area: 2 / 3; align-self: end; }
 }

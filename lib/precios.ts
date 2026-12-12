@@ -1,6 +1,6 @@
 import { db } from './db';
 import { buscarActivos, descargarTasasBce } from './ebay-api.mjs';
-import { configPrecios, elegir, guardarTasas, leerCache, leerTasas, leerTasasBce, MIN_MUESTRAS, precioPropio, precios, sinDatos, type FuenteEbay, type Modelo, type Precio } from './precios-core.mjs';
+import { configPrecios, elegir, guardarTasas, HISTORICO_DIAS, leerCache, leerHistorico, leerTasas, leerTasasBce, MIN_MUESTRAS, precioPropio, precios, preciosTarjetas, sinDatos, type FuenteEbay, type Modelo, type Precio } from './precios-core.mjs';
 
 // Precio de mercado de un coche para las páginas. Es la ÚNICA vía para enseñar un precio de referencia:
 //   origen 'ebay'      → precio pedido en anuncios activos de eBay (solo con PRECIOS_EBAY_AGREGADOS=1 y claves)
@@ -75,6 +75,75 @@ export function preciosEnCache(coche: Pick<CochePrecio, 'id'>, opts: { packaging
  */
 export function precioPropioDe(coche: Pick<CochePrecio, 'id'>, opts: { packaging?: string } = {}): Precio {
   return precioPropio(db, coche.id, { packaging: opts.packaging });
+}
+
+/**
+ * La cifra de las tarjetas de un listado (catálogo, mercado…), para TODA la página de una vez y SIN llamar a eBay:
+ * lee la caché de eBay (solo con el interruptor encendido y claves) y los anuncios propios, una consulta por fuente.
+ * Por coche, una sola fuente (eBay si hay resumen válido; si no, la propia). Los coches sin dato no vienen: la tarjeta
+ * no enseña nada. No vale para la página de vender (§9.5 del contrato de eBay): ahí solo precioPropioDe.
+ */
+export function preciosTarjetasDe(ids: string[]): Map<string, Precio> {
+  return preciosTarjetas(db, ids, process.env);
+}
+
+/** Cifra de la tarjeta de un modelo con varias versiones: medianas de sus versiones, siempre de UNA sola fuente. */
+export type PrecioModelo = { origen: 'ebay' | 'propio'; desde: number; hasta: number; versiones: number; datosDeEjemplo?: boolean };
+
+/**
+ * Para las tarjetas de modelo (varias versiones juntas), a partir de lo que ya ha leído preciosTarjetasDe: si alguna
+ * versión tiene dato de eBay, solo cuentan las de eBay; si no, las propias. Nunca se mezclan ni se promedian: se
+ * enseña la mediana de una versión o el tramo entre la más baja y la más alta de las medianas.
+ */
+export function precioModelo(ids: string[], precios: Map<string, Precio>): PrecioModelo | null {
+  const con = ids.map((id) => precios.get(id)).filter((p): p is Precio & { mediana: number } => p != null && p.mediana != null);
+  const ebay = con.filter((p) => p.origen === 'ebay');
+  const usar = ebay.length ? ebay : con.filter((p) => p.origen === 'propio');
+  if (!usar.length) return null;
+  const meds = usar.map((p) => p.mediana);
+  return {
+    origen: ebay.length ? 'ebay' : 'propio', desde: Math.min(...meds), hasta: Math.max(...meds), versiones: usar.length,
+    ...(usar.some((p) => p.datosDeEjemplo) ? { datosDeEjemplo: true } : {}),
+  };
+}
+
+/** Clave de un modelo en el catálogo: fabricante del juguete + casting (como en searchModels). */
+export const claveModelo = (m: { maker: string; casting: string }) => `${m.maker}|${m.casting}`;
+
+/**
+ * Cifra de las tarjetas de modelo de una página de una vez, SIN llamar a eBay: una consulta para las versiones de esos
+ * modelos y la lectura por lote de preciosTarjetasDe. Los modelos sin dato no vienen.
+ */
+export function preciosModelosDe(modelos: { maker: string; casting: string }[]): Map<string, PrecioModelo> {
+  const out = new Map<string, PrecioModelo>();
+  const castings = [...new Set(modelos.map((m) => m.casting).filter(Boolean))];
+  if (!castings.length) return out;
+  const quiero = new Set(modelos.map(claveModelo));
+  const filas = (db.prepare(`SELECT id, maker, casting FROM cars WHERE casting IN (${castings.map(() => '?').join(',')})`).all(...castings) as { id: string; maker: string; casting: string }[])
+    .filter((f) => quiero.has(claveModelo(f)));
+  const precios = preciosTarjetasDe(filas.map((f) => f.id));
+  const ids = new Map<string, string[]>();
+  for (const f of filas) ids.set(claveModelo(f), [...(ids.get(claveModelo(f)) ?? []), f.id]);
+  for (const [k, v] of ids) {
+    const p = precioModelo(v, precios);
+    if (p) out.set(k, p);
+  }
+  return out;
+}
+
+/** Mínimo y máximo de eBay en los últimos HISTORICO_DIAS días, de las fotos diarias (PRECIOS_EBAY_HISTORICO). */
+export type HistoricoEbay = { min: number; max: number; dias: number; desde: string; hasta: string; periodo: number };
+
+/**
+ * Lo que la ficha enseña además de la cifra principal, sin llamar a eBay: la fuente propia de los últimos 90 días
+ * (la de `preciosDe` es la del último año) y, solo con PRECIOS_EBAY_HISTORICO=1, el mínimo y máximo de eBay de los
+ * últimos 30 días. Las dos fuentes, por separado.
+ */
+export function rangosFicha(coche: Pick<CochePrecio, 'id'>, opts: { packaging?: string } = {}): { propio90: Precio; historico: HistoricoEbay | null } {
+  const cfg = configPrecios(process.env);
+  const propio90 = precioPropio(db, coche.id, { packaging: opts.packaging, dias: 90 });
+  const h = cfg.ebayHistorico && cfg.hayClaves ? leerHistorico(db, coche.id, cfg.mercado) : null;
+  return { propio90, historico: h ? { ...h, periodo: HISTORICO_DIAS } : null };
 }
 
 /** ¿Se enseña el bloque de eBay? Solo con el interruptor encendido (si está apagado no se dice nada de eBay). */

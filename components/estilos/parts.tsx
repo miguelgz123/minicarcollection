@@ -18,6 +18,8 @@ export function Mark() {
 }
 export const Arrow = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>;
 export const Burger = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18M3 15h18" /></svg>;
+/** Iconos de la barra superior; viven en iconos.tsx para poder usarlos también en componentes de cliente. */
+export { IcoHome, IcoSearch, IcoTrend, IcoCart, IcoGarage, IcoUser, IcoSun, IcoMoon, IcoGlobe } from './iconos';
 
 /** Barra para saltar entre los ocho ejemplos. */
 export function Switcher({ slug }: { slug: string }) {

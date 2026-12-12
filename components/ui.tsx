@@ -2,7 +2,9 @@ import { EN } from '@/lib/i18n/en';
 import Link from 'next/link';
 import { CarImage } from './CarImage';
 import { QuickAdd, WishButton } from './client';
+import { PrecioModeloLinea, PrecioTarjeta } from './PrecioRef';
 import type { Marks } from '@/lib/queries';
+import type { Precio, PrecioModelo } from '@/lib/precios';
 import { TIER_LABEL, carUrl } from '@/lib/format';
 import { i18n } from '@/lib/i18n';
 
@@ -45,7 +47,8 @@ async function OfferLine({ offer }: { offer?: { n: number; from: number } }) {
 }
 
 /** `marks` (qué tiene y qué desea el usuario) activa los botones de garaje y de deseo. */
-export async function CarCard({ car, children, href, marks, eager }: { car: CardCar; children?: React.ReactNode; href?: string; marks?: Marks; eager?: boolean }) {
+/** `precio`: la mediana ya leída para toda la página (preciosTarjetasDe); sin ella la tarjeta no enseña precio. */
+export async function CarCard({ car, children, href, marks, eager, precio }: { car: CardCar; children?: React.ReactNode; href?: string; marks?: Marks; eager?: boolean; precio?: Precio | null }) {
   const { t } = await i18n();
   const owned = marks?.owned[car.id] ?? 0;
   return (
@@ -59,6 +62,7 @@ export async function CarCard({ car, children, href, marks, eager }: { car: Card
           <h3>{car.name}</h3>
           <p className="muted">{[car.year, car.series].filter(Boolean).join(' · ') || t('Sin datos de serie')}</p>
           {car.color && <p className="muted small">{car.color}</p>}
+          <PrecioTarjeta p={precio} />
         </div>
       </Link>
       {marks && (
@@ -98,9 +102,11 @@ export async function ShowTile({ item, eager, href }: {
 }
 
 /** Tarjeta de un modelo (casting) que agrupa todas sus versiones. */
-export async function ModelCard({ m, href, eager }: {
+export async function ModelCard({ m, href, eager, precio }: {
   m: { casting: string; n: number; miny: number | null; maxy: number | null; image_url: string | null; color: string | null; owned: number; offers: number; from: number | null };
   href: string; eager?: boolean;
+  /** Medianas de sus versiones, de una sola fuente (preciosModelosDe). */
+  precio?: PrecioModelo | null;
 }) {
   const { t, tn } = await i18n();
   const years = m.miny == null ? t('Año sin datar') : m.miny === m.maxy ? String(m.miny) : `${m.miny}–${m.maxy}`;
@@ -114,6 +120,7 @@ export async function ModelCard({ m, href, eager }: {
         <div className="card-body">
           <h3>{m.casting}</h3>
           <p className="muted">{tn(m.n, '{n} versión', '{n} versiones')} · {years}</p>
+          <PrecioModeloLinea p={precio} />
         </div>
       </Link>
       <div className="card-foot">

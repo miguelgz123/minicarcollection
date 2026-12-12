@@ -136,6 +136,15 @@ body.t-ferrari .fc .fc-acts .btn { border: 0; background: var(--panel); color: v
 body.t-ferrari main.wrap:not(:has(.e-home)) .sp > a > .pr-line, body.t-ferrari main.wrap:not(:has(.e-home)) .sp > .pr-ebay-line { margin-inline: 0; }
 .g-foot .pr-line, .mv-mini .pr-line { margin-top: 4px; }
 .pr-ref.mv-ref { margin: 4px 16px 14px; }
+/* mínimo y máximo bajo la mediana, cada fila con su periodo («Últimos 90 días», «Anuncios activos hoy»…) */
+.pr-rango { display: grid; gap: 6px; margin: 8px 0 4px; }
+.pr-r { display: grid; gap: 1px; min-width: 0; }
+.pr-r dt { font-size: 12px; color: var(--muted); }
+.pr-r dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0; font-size: 15px; }
+.pr-r dd small { font-size: 12px; color: var(--muted); } .pr-r dd small.pr-r-n { flex-basis: 100%; }
+/* mediana en las tarjetas de coche y de modelo (components/PrecioRef.tsx › PrecioTarjeta) */
+.card-body .pr-card { margin-top: 6px; }
+.pr-card-ebay .pr-line-d { font-style: italic; }
 .va-figs .va-ref { min-width: 0; max-width: 100%; } @media (max-width: 860px) { .va-figs .va-ref { flex-basis: 100%; } } .va-figs dd.va-ref-d { font-size: 12px; font-weight: 400; letter-spacing: 0; color: #b5b5b5; }
 
 /* chat y secciones de las páginas de cuenta */

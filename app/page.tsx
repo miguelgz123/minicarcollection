@@ -48,7 +48,7 @@ function Steps({ items }: { items: { href: string; title: string; text: string; 
 async function Visitor() {
   const { t } = await i18n();
   return (
-    <div className="wrap mine">
+    <div className="wrap mine mine-how">
       <Section eyebrow={t('Gratis para coleccionistas')} title={t('Así funciona')}>
         <Steps items={[
           { href: '/registro', title: t('Guarda tu colección'), text: t('Busca cada coche y añádelo a tu garaje. Verás qué te falta de cada serie.'), go: t('Crear mi garaje gratis') },

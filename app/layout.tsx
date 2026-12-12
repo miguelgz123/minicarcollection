@@ -10,6 +10,8 @@ import './estilos/paginas.css';
 import { currentUser } from '@/lib/auth';
 import { SITE } from '@/lib/site';
 import { unreadCount } from '@/lib/deals';
+import { db } from '@/lib/db';
+import { cartCount } from '@/lib/carrito.mjs';
 import { i18n } from '@/lib/i18n';
 import { I18nProvider } from '@/components/i18n';
 import { TEMA_BASE, activeEstilo, pickedEstilo } from '@/lib/estilo';
@@ -43,7 +45,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const modo = conModo ? await pickedModo() : 'dia';
   const s = stats();
   const c: Chrome = {
-    t, site: SITE.name, user, garage: user ? '/garaje' : '/registro', unread: user ? unreadCount(user.id) : 0, year: currentYear(),
+    t, site: SITE.name, user, garage: user ? '/garaje' : '/registro', unread: user ? unreadCount(user.id) : 0, cart: user ? cartCount(db, user.id) : 0, year: currentYear(),
     brands: topBrands(6), tiers: tierTiles(['sth', 'th', 'rlc', 'redline']).filter((x) => x.car), cars: num(s.cars), miny: s.miny, modo: conModo,
   };
   return (
