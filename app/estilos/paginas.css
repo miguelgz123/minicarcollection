@@ -158,3 +158,17 @@ body.t-ferrari main.wrap:not(:has(.e-home)) .sec-head h2 { font-size: clamp(1.35
   .ma-cards, .ma-list .grid, .pe-cards, .an-more, .wall { gap: 30px 12px; }
   .fc section { margin-top: 52px; }
 }
+
+/* Fotos de la ficha (components/FotosFicha.tsx): pestañas «En su blíster» / «Fuera» y el crédito de cada foto.
+   img.vert (CarImage): foto vertical, casi siempre un blíster. Se enseña entera en cualquier tarjeta en vez de
+   recortarla (las tarjetas de mercado.css usan object-fit: cover, pensado para fotos apaisadas). */
+img.vert { object-fit: contain !important; }
+.ff-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 10px; }
+.mv-stage + .ff-bar { margin: 10px 0 0; padding-inline: var(--mv-pad, 16px); }
+.ff-tabs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }
+.ff-tabs button { appearance: none; border: 0; border-radius: 999px; padding: 7px 16px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+.ff-tabs button:hover { color: var(--text); }
+.ff-tabs button[aria-selected="true"] { background: var(--text); color: var(--bg); }
+.ff-tabs button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.ff-credit { margin: 0; }
+.ff-credit a { color: inherit; }

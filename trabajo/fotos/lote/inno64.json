@@ -1,0 +1,28 @@
+{
+  "paginas": 5,
+  "modelos": 41,
+  "conFotos": 36,
+  "blister": 0,
+  "suelto": 0,
+  "ambas": 0,
+  "principalBlister": 0,
+  "principalSuelto": 0,
+  "sigueVieja": 41,
+  "fotos": 36,
+  "descartadas": 0,
+  "sinPagina": 0,
+  "pct": {
+    "conBlister": "0.0 %",
+    "conSuelta": "0.0 %",
+    "ambas": "0.0 %",
+    "principalBlister": "0.0 %"
+  },
+  "peticiones": 0,
+  "porOrigen": {
+    "catalogo": 36
+  },
+  "porRegla": {
+    "otro: sin pistas (proporción no aplicable en esta marca)": 36
+  },
+  "porDescarte": {}
+}

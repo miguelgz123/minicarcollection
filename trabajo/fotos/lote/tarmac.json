@@ -1,0 +1,33 @@
+{
+  "paginas": 100,
+  "modelos": 100,
+  "conFotos": 100,
+  "blister": 95,
+  "suelto": 0,
+  "ambas": 0,
+  "principalBlister": 95,
+  "principalSuelto": 0,
+  "sigueVieja": 5,
+  "fotos": 481,
+  "descartadas": 1,
+  "sinPagina": 0,
+  "pct": {
+    "conBlister": "95.0 %",
+    "conSuelta": "0.0 %",
+    "ambas": "0.0 %",
+    "principalBlister": "95.0 %"
+  },
+  "peticiones": 0,
+  "porOrigen": {
+    "catalogo": 100,
+    "codigo": 243,
+    "pagina": 138
+  },
+  "porRegla": {
+    "otro: sin pistas (proporción no aplicable en esta marca)": 385,
+    "blister: texto": 95
+  },
+  "porDescarte": {
+    "proporción rara": 1
+  }
+}

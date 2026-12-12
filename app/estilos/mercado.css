@@ -84,15 +84,15 @@ body.t-ferrari .e-home .mk h2 { font-size: clamp(1.35rem, 2vw, 1.75rem); }
    (el semicírculo gris de detrás se quitó el mismo día, a petición de Miguel), titular a todo lo ancho y, debajo, la lista de lo que hay a la izquierda y los dos botones a la derecha. Usa los
    colores del tema, así que vale de día y de noche. */
 .mk-hero { margin-top: var(--head); padding: 30px var(--pad) 0; color: var(--text); background: var(--bg); overflow: hidden; }
-/* titular (Miguel, 11 dic: «más elegante pero juvenil»): Bricolage Grotesque 700 en minúsculas, apretada, con el tamaño
+/* titular (Miguel, 11 dic: «más elegante pero juvenil»): Unbounded 600 en minúsculas (elegida por Miguel el 12 dic; antes Bricolage Grotesque), apretada, con el tamaño
    óptico a tope; la misma letra lleva las cifras de los subtítulos. Fuente en components/estilos/fonts.ts (--f-titular). */
-body.t-ferrari .e-home .mk-hero h1 { margin: 10px auto 34px; max-width: 17em; font-family: var(--f-titular), var(--sans); font-size: clamp(2.3rem, 5vw, 4.9rem); font-weight: 700; font-optical-sizing: auto; line-height: .98; letter-spacing: -.035em; text-align: center; text-wrap: balance; }
+body.t-ferrari .e-home .mk-hero h1 { margin: 10px auto 34px; max-width: 17em; font-family: var(--f-titular), var(--sans); font-size: clamp(2.3rem, 5vw, 4.9rem); font-weight: 600; line-height: 1.04; letter-spacing: -.035em; text-align: center; text-wrap: balance; }
 .mk-hero-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; padding-bottom: 30px; border-bottom: 1px solid var(--line-2); }
 /* tres subtítulos (sin viñetas): las tres barras del logo, la cifra o la palabra clave en grande y el texto fino */
 .mk-points { display: grid; gap: 14px; margin: 0; min-width: 0; }
 .mk-points p { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 12px; row-gap: 2px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.3; }
 .mk-points .e-mark { flex: none; align-self: center; margin-right: 2px; color: var(--red); } .mk-points .e-mark i { width: 3px; height: 15px; }
-.mk-points b { font-family: var(--f-titular), var(--sans); font-size: 29px; font-weight: 700; line-height: 1; letter-spacing: -.03em; color: var(--text); font-variant-numeric: tabular-nums; }
+.mk-points b { font-family: var(--f-titular), var(--sans); font-size: 29px; font-weight: 600; line-height: 1; letter-spacing: -.03em; color: var(--text); font-variant-numeric: tabular-nums; }
 .mk-acts { flex: none; display: flex; gap: 12px; }
 .mk-act { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 26px; box-sizing: border-box; border: 1px solid var(--text); color: var(--text); font-size: 15px; font-weight: 500; white-space: nowrap; transition: background .2s, color .2s, border-color .2s; }
 .mk-act svg { width: 22px; height: 22px; fill: none; stroke: currentColor; }

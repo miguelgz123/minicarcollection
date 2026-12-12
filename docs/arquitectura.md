@@ -217,6 +217,22 @@ Precios sin IVA salvo que se diga otra cosa. Las fuentes, con su fecha, están e
 - **Consultas:** `lib/market.ts` (raíles `lote`, `tienda`, `particular`; facetas `tipo` y `vende`).
 - **Demo:** solo la semilla (`scripts/seed-demo.mjs`) pone ejemplos: una cuenta de demo como tienda y cuatro anuncios de demo como lotes.
 
+### 4.16 Fotos del catálogo: en su blíster primero
+- **Qué:** cada modelo puede tener varias fotos. La principal es la del coche en su blíster, cartón o caja, si pasa el filtro de calidad; si no, la suelta. La ficha (`/coche/[id]` y `/m/coche/[id]`) enseña las dos con pestañas «En su blíster» / «Fuera» (accesibles por teclado), y cada foto lleva su crédito. Las tarjetas usan la principal. Las fotos verticales se ven con `object-fit: contain` y sin recorte de fondo.
+- **Sin guardar imágenes:** se siguen enlazando desde las wikis de Fandom (CC BY-SA) y se guarda solo la URL, el autor (el que subió el archivo) y la página del archivo. Fandom no declara una licencia por archivo, así que `licence` queda vacía. Wikimedia Commons está permitido como fuente, pero en este lote no se ha usado.
+- **Datos:** migración 11 de `lib/dbcore.mjs`:
+  - `car_photos`: una fila por foto. Campos: `kind` (blister, suelto u otro), url, archivo, fuente, página, autor, licencia, medidas, orden, `ok`, `why` (por qué se descartó) y `origin` (cómo se reconoció).
+  - `photo_pages`: control de páginas hechas, para poder reanudar.
+  - `cars.image_wiki`: la imagen original del importador.
+  - `cars.image_kind`: el tipo de la principal.
+  - `cars.image_url` sigue siendo lo que se pinta. Sin filas nuevas, el modelo conserva su imagen de antes. Para volver atrás: `UPDATE cars SET image_url = image_wiki`.
+  - Reimportar el catálogo (`scripts/import-catalog.mjs`) no pisa la principal.
+- **Proceso:** `scripts/fotos-catalogo.mjs`, por lotes y reanudable. Opciones: `--marca`, `--limite`, `--desde`, `--mezcla`, `--rehacer`, `--seco` y `--contar`.
+  - Lee el wikitexto ya guardado del catálogo y pide a la API de MediaWiki solo `imageinfo` (medidas y autor), de 50 en 50 archivos, con 400 ms entre peticiones y caché en `data/catalog/<marca>/raw/fotos-info.json`.
+  - El clasificador y el filtro están en `lib/fotos.mjs` y explican su decisión.
+  - Lo que el filtro no ve: si el blíster está tapado, roto o tiene reflejos, o si la foto es de otro coche.
+- **Pruebas:** `pruebas/auto/fotos.test.mjs`. Entrega, cifras y capturas: `trabajo/fotos/`.
+
 ## 5. Coste
 
 **Primer mes** (diciembre):

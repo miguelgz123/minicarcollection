@@ -1,0 +1,45 @@
+{
+  "paginas": 144,
+  "modelos": 1000,
+  "conFotos": 905,
+  "blister": 173,
+  "suelto": 682,
+  "ambas": 112,
+  "principalBlister": 173,
+  "principalSuelto": 570,
+  "sigueVieja": 257,
+  "fotos": 1387,
+  "descartadas": 108,
+  "sinPagina": 0,
+  "pct": {
+    "conBlister": "17.3 %",
+    "conSuelta": "68.2 %",
+    "ambas": "11.2 %",
+    "principalBlister": "17.3 %"
+  },
+  "peticiones": 1,
+  "porOrigen": {
+    "catalogo": 866,
+    "fila": 65,
+    "codigo": 437,
+    "pagina": 19
+  },
+  "porRegla": {
+    "suelto: proporción apaisada": 900,
+    "blister: columna": 5,
+    "blister: proporción vertical": 171,
+    "otro: trasera del cartón": 11,
+    "otro: paquete de varios": 39,
+    "otro: casi cuadrada, sin pistas": 89,
+    "blister: texto": 33,
+    "suelto: texto": 10,
+    "otro: base o parte de abajo": 8,
+    "suelto: columna": 7,
+    "otro: no es el coche de serie": 6
+  },
+  "porDescarte": {
+    "pequeña": 49,
+    "proporción rara": 15,
+    "imagen genérica": 44
+  }
+}

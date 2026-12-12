@@ -47,7 +47,12 @@ ON CONFLICT(id) DO UPDATE SET casting=excluded.casting, name=excluded.name, year
   collector_number=excluded.collector_number, toy_number=excluded.toy_number, color=excluded.color,
   tampo=excluded.tampo, base_color=excluded.base_color, window_color=excluded.window_color,
   interior_color=excluded.interior_color, wheel_type=excluded.wheel_type, country=excluded.country,
-  notes=excluded.notes, image_url=excluded.image_url, source_url=excluded.source_url,
+  notes=excluded.notes, source_url=excluded.source_url,
+  -- Fotos (migración 11): image_wiki guarda la imagen de la wiki; la que se enseña (image_url) sigue siendo la principal
+  -- que eligió scripts/fotos-catalogo.mjs si la hay, para que reimportar no la pise.
+  image_wiki=excluded.image_url,
+  image_url=COALESCE((SELECT p.url FROM car_photos p WHERE p.car_id = excluded.id AND p.ord = 0 AND p.ok = 1
+    AND p.kind IN ('blister', 'suelto')), excluded.image_url),
   tier=excluded.tier, est_price=excluded.est_price, trend_30d=excluded.trend_30d,
   maker=excluded.maker, scale=excluded.scale, licence=excluded.licence
 WHERE cars.added_by IS NULL`);
@@ -112,6 +117,8 @@ for await (const line of rl) {
   if (++n % 5000 === 0) { db.exec('COMMIT; BEGIN'); console.log(' ', n); }
 }
 db.exec('COMMIT');
+// Las filas nuevas: su imagen de la wiki es la que traen.
+db.exec('UPDATE cars SET image_wiki = image_url WHERE image_wiki IS NULL AND image_url IS NOT NULL AND added_by IS NULL');
 if (excluidas.plantilla || excluidas.referencia) console.log(`Excluidas: ${excluidas.plantilla} con variables de plantilla sin resolver, ${excluidas.referencia} con una referencia como nombre.`);
 if (vaciadas.plantilla || vaciadas.referencia || vaciadas.listOf) console.log(`Series vaciadas: ${vaciadas.plantilla} con plantilla, ${vaciadas.referencia} con una referencia, ${vaciadas.listOf} «List of …».`);
 

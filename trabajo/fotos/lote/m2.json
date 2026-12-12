@@ -1,0 +1,32 @@
+{
+  "paginas": 50,
+  "modelos": 50,
+  "conFotos": 50,
+  "blister": 2,
+  "suelto": 0,
+  "ambas": 0,
+  "principalBlister": 2,
+  "principalSuelto": 0,
+  "sigueVieja": 48,
+  "fotos": 182,
+  "descartadas": 0,
+  "sinPagina": 0,
+  "pct": {
+    "conBlister": "4.0 %",
+    "conSuelta": "0.0 %",
+    "ambas": "0.0 %",
+    "principalBlister": "4.0 %"
+  },
+  "peticiones": 0,
+  "porOrigen": {
+    "catalogo": 50,
+    "pagina": 124,
+    "codigo": 8
+  },
+  "porRegla": {
+    "otro: sin pistas (proporción no aplicable en esta marca)": 178,
+    "otro: no es el coche de serie": 2,
+    "blister: texto": 2
+  },
+  "porDescarte": {}
+}

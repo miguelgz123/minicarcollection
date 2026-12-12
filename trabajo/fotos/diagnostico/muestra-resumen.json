@@ -1,0 +1,145 @@
+{
+ "hotwheels": {
+  "modelos": 120,
+  "sinFoto": 24,
+  "unaFoto": 81,
+  "varias": 15,
+  "blister": 16,
+  "suelto": 76,
+  "ambas": 7,
+  "soloOtro": 2,
+  "descartadas": 11,
+  "pistas": {
+   "suelto ← proporción apaisada": 92,
+   "blister ← proporción vertical": 12,
+   "suelto ← texto «loose»": 3,
+   "otro ← casi cuadrada, sin pistas": 3,
+   "blister ← texto «carded»": 5,
+   "blister ← columna «packaged»": 1,
+   "suelto ← columna «photo loose»": 2,
+   "otro ← paquete de varios": 1,
+   "blister ← columna «photo carded»": 2
+  }
+ },
+ "matchbox": {
+  "modelos": 60,
+  "sinFoto": 10,
+  "unaFoto": 48,
+  "varias": 2,
+  "blister": 2,
+  "suelto": 43,
+  "ambas": 1,
+  "soloOtro": 5,
+  "descartadas": 1,
+  "pistas": {
+   "suelto ← proporción apaisada": 44,
+   "blister ← columna «photo carded»": 1,
+   "suelto ← columna «photo loose»": 1,
+   "blister ← proporción vertical": 1,
+   "otro ← paquete de varios": 3,
+   "otro ← casi cuadrada, sin pistas": 2
+  }
+ },
+ "tomica": {
+  "modelos": 40,
+  "sinFoto": 0,
+  "unaFoto": 12,
+  "varias": 28,
+  "blister": 0,
+  "suelto": 0,
+  "ambas": 0,
+  "soloOtro": 39,
+  "descartadas": 11,
+  "pistas": {
+   "otro ← sin pistas (proporción no aplicable en esta marca)": 60,
+   "otro ← caja cerrada: no se ve el coche": 17
+  }
+ },
+ "minigt": {
+  "modelos": 14,
+  "sinFoto": 0,
+  "unaFoto": 12,
+  "varias": 2,
+  "blister": 0,
+  "suelto": 0,
+  "ambas": 0,
+  "soloOtro": 14,
+  "descartadas": 0,
+  "pistas": {
+   "otro ← sin pistas (proporción no aplicable en esta marca)": 16
+  }
+ },
+ "tarmac": {
+  "modelos": 14,
+  "sinFoto": 0,
+  "unaFoto": 0,
+  "varias": 14,
+  "blister": 13,
+  "suelto": 0,
+  "ambas": 0,
+  "soloOtro": 1,
+  "descartadas": 1,
+  "pistas": {
+   "blister ← texto «pkg»": 13,
+   "otro ← sin pistas (proporción no aplicable en esta marca)": 58
+  }
+ },
+ "m2": {
+  "modelos": 14,
+  "sinFoto": 0,
+  "unaFoto": 3,
+  "varias": 11,
+  "blister": 0,
+  "suelto": 0,
+  "ambas": 0,
+  "soloOtro": 14,
+  "descartadas": 0,
+  "pistas": {
+   "otro ← sin pistas (proporción no aplicable en esta marca)": 36,
+   "otro ← no es el coche de serie": 3
+  }
+ },
+ "maisto": {
+  "modelos": 14,
+  "sinFoto": 8,
+  "unaFoto": 6,
+  "varias": 0,
+  "blister": 0,
+  "suelto": 3,
+  "ambas": 0,
+  "soloOtro": 1,
+  "descartadas": 2,
+  "pistas": {
+   "suelto ← proporción apaisada": 3,
+   "otro ← casi cuadrada, sin pistas": 1
+  }
+ },
+ "inno64": {
+  "modelos": 12,
+  "sinFoto": 0,
+  "unaFoto": 12,
+  "varias": 0,
+  "blister": 0,
+  "suelto": 0,
+  "ambas": 0,
+  "soloOtro": 12,
+  "descartadas": 0,
+  "pistas": {
+   "otro ← sin pistas (proporción no aplicable en esta marca)": 12
+  }
+ },
+ "majorette": {
+  "modelos": 12,
+  "sinFoto": 0,
+  "unaFoto": 10,
+  "varias": 2,
+  "blister": 0,
+  "suelto": 11,
+  "ambas": 0,
+  "soloOtro": 0,
+  "descartadas": 3,
+  "pistas": {
+   "suelto ← proporción apaisada": 12
+  }
+ }
+}

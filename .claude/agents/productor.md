@@ -4,7 +4,7 @@ description: Hace una tarea concreta de esta empresa y la deja terminada (demo, 
 para_miguel: "Hace el trabajo concreto de la empresa: demos, contenidos, informes o código."
 tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, WebFetch
 model: opus
-effort: high
+effort: medium
 autoCompactWindow: 150000
 ---
 

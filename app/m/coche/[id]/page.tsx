@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CarImage } from '@/components/CarImage';
+import { FotosFicha } from '@/components/FotosFicha';
+import { fotosFicha } from '@/lib/fotos.mjs';
+import { wikiDeUrl } from '@/lib/marcas.mjs';
 import { TierBadge } from '@/components/ui';
 import { PrecioRef } from '@/components/PrecioRef';
 import { preciosDe, rangosFicha } from '@/lib/precios';
@@ -38,6 +40,8 @@ export default async function MvCoche({ params, searchParams }: { params: Promis
   const denunciaHref = fichaUsuario && car.added_by !== user?.id ? fichaDenunciaHref(car.id) : undefined;
   const ads = listings({ where: `l.car_id = ? AND l.status = 'active'`, params: [car.id], order: 'l.price ASC', limit: 6 });
   const inCart = user ? cartIds(db, user.id) : new Set<number>();
+  // En su blíster y fuera, con el crédito de cada foto (lib/fotos.mjs).
+  const fotos = fotosFicha(db, car).map((f) => ({ ...f, wiki: wikiDeUrl(f.page_url) }));
   const specs: [string, string | null][] = [
     [t('Año'), car.year ? String(car.year) : null],
     [t('Serie'), car.series],
@@ -49,10 +53,9 @@ export default async function MvCoche({ params, searchParams }: { params: Promis
   return (
     <>
       <MvTop title={car.name} back={modo ? `/m/escanear?modo=${modo}` : '/m/mercado'} sub={modo ? t('Desde tu escaneo') : undefined} />
-      <div className="mv-stage">
-        <CarImage src={car.image_url} alt={car.name} color={car.color} width={900} eager />
+      <FotosFicha fotos={fotos} alt={car.name} color={car.color} width={900} eager stageClass="mv-stage">
         <TierBadge tier={car.tier} />
-      </div>
+      </FotosFicha>
       <div className="mv-head">
         <h2>{car.name}</h2>
         <p>{[car.maker, car.year, car.series].filter(Boolean).join(' · ')}</p>

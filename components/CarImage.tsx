@@ -25,10 +25,17 @@ function sized(url: string, w: number) {
 }
 /** Las fotos propias (/foto/…) ya llegan recortadas y sin fondo. */
 const isOwn = (url: string) => url.startsWith('/foto/');
+/** Foto vertical (un blíster en su cartón): se enseña entera, sin recortar ni quitarle el fondo. */
+const esVertical = (el: HTMLImageElement) => el.naturalHeight > el.naturalWidth * 1.1;
 
-export function CarImage({ src, alt, color, width = 420, eager }: { src?: string | null; alt: string; color?: string | null; width?: number; eager?: boolean }) {
+/**
+ * `vertical`: la foto es de un blíster (o se sabe que es vertical): no se le quita el fondo y lleva la clase `vert`
+ * para que las tarjetas la enseñen entera (object-fit: contain) en vez de recortarla. Sin el dato, se mira al cargar.
+ */
+export function CarImage({ src, alt, color, width = 420, eager, vertical }: { src?: string | null; alt: string; color?: string | null; width?: number; eager?: boolean; vertical?: boolean }) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [vert, setVert] = useState(!!vertical);
   const [cut, setCut] = useState<string | null>(null);
   const ref = useRef<HTMLImageElement>(null);
   const { t } = useI18n();
@@ -36,14 +43,19 @@ export function CarImage({ src, alt, color, width = 420, eager }: { src?: string
   // Si la imagen falló antes de hidratar, onError ya no se dispara: se comprueba al montar.
   useEffect(() => {
     const el = ref.current;
-    if (el && el.complete) el.naturalWidth === 0 ? setFailed(true) : setLoaded(true);
-  }, [src]);
+    setVert(!!vertical);
+    if (el && el.complete) {
+      if (el.naturalWidth === 0) setFailed(true);
+      else { setLoaded(true); if (esVertical(el)) setVert(true); }
+    }
+  }, [src, vertical]);
 
-  // Cuando la foto entra en pantalla se le quita el fondo (o se recupera el recorte ya guardado).
+  // Cuando la foto entra en pantalla se le quita el fondo (o se recupera el recorte ya guardado). A las verticales
+  // (blíster) no: el recorte se comería el cartón. Por eso se espera a saber sus medidas.
   useEffect(() => {
     setCut(null);
     const el = ref.current;
-    if (!src || !el || isOwn(src) || typeof IntersectionObserver === 'undefined') return;
+    if (!src || !el || isOwn(src) || vert || !loaded || typeof IntersectionObserver === 'undefined') return;
     let alive = true;
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -55,7 +67,7 @@ export function CarImage({ src, alt, color, width = 420, eager }: { src?: string
     );
     io.observe(el);
     return () => { alive = false; io.disconnect(); };
-  }, [src]);
+  }, [src, vert, loaded]);
 
   if (!src || failed) {
     const c = tint(color);
@@ -82,11 +94,11 @@ export function CarImage({ src, alt, color, width = 420, eager }: { src?: string
         ref={ref}
         src={cut ?? sized(src, width)}
         alt={alt}
-        className={clean ? 'cut' : undefined}
+        className={clean ? 'cut' : vert ? 'vert' : undefined}
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
         referrerPolicy="no-referrer"
-        onLoad={() => setLoaded(true)}
+        onLoad={(e) => { setLoaded(true); if (!cut && esVertical(e.currentTarget)) setVert(true); }}
         onError={() => (cut ? setCut(null) : setFailed(true))}
       />
     </>

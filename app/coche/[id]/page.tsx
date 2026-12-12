@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CarImage } from '@/components/CarImage';
+import { FotosFicha } from '@/components/FotosFicha';
+import { fotosFicha } from '@/lib/fotos.mjs';
 import { PrecioRef } from '@/components/PrecioRef';
 import { preciosDe, rangosFicha } from '@/lib/precios';
 import { PriceChart, Stars, TierBadge } from '@/components/ui';
@@ -81,6 +83,9 @@ export default async function CarPage({ params, searchParams }: Props) {
   const fab = slugDeMarca(car.maker);
   const modelHref = `/descubrir?casting=${encodeURIComponent(car.casting ?? '')}${fab ? `&fab=${fab}` : ''}`;
   const wiki = wikiDeUrl(car.source_url);
+  // Fotos de la ficha (car_photos): en su blíster y fuera, cada una con su crédito. Sin ellas, la imagen de siempre.
+  const fotos = fotosFicha(db, car).map((f) => ({ ...f, wiki: wikiDeUrl(f.page_url) }));
+  const conCredito = fotos.some((f) => f.page_url);
   // Denuncia de fichas de usuario: no a sí mismo (reportTarget no lo admite).
   const denunciaHref = car.added_by != null && !car.source_url && car.added_by !== user?.id ? fichaDenunciaHref(car.id) : undefined;
   // Las etiquetas se quedan en español aquí y se traducen al pintarlas.
@@ -104,11 +109,10 @@ export default async function CarPage({ params, searchParams }: Props) {
 
       <div className="fc-grid">
         <div className="fc-see">
-          <div className="fc-stage detail-img">
+          <FotosFicha fotos={fotos} alt={car.name} color={car.color} width={1100} eager stageClass="fc-stage detail-img">
             {car.year && <span className="fc-year" aria-hidden="true">{car.year}</span>}
-            <CarImage src={car.image_url} alt={car.name} color={car.color} width={1100} eager />
             <TierBadge tier={car.tier} />
-          </div>
+          </FotosFicha>
           {others.length > 0 && (
             <nav className="fc-vers" aria-label={t('Otras versiones de {casting}', { casting: car.casting })}>
               {others.map((c) => (
@@ -237,7 +241,7 @@ export default async function CarPage({ params, searchParams }: Props) {
               </p>
             )}
             <p className="small muted fc-src">
-              {car.source_url && <span>{t('Datos y foto:')} <a href={car.source_url} target="_blank" rel="noreferrer">{wiki ?? t('la fuente')}</a>{car.licence ? t(', licencia {licence}.', { licence: car.licence }) : '.'}</span>}
+              {car.source_url && <span>{t(conCredito ? 'Datos:' : 'Datos y foto:')} <a href={car.source_url} target="_blank" rel="noreferrer">{wiki ?? t('la fuente')}</a>{car.licence ? t(', licencia {licence}.', { licence: car.licence }) : '.'}</span>}
               {car.added_by != null && !car.source_url && <span>{t('Ficha añadida por un coleccionista, sin foto de catálogo.')}</span>}
               {denunciaHref && <Link href={denunciaHref} className="report-link">{t('Denunciar esta ficha')}</Link>}
               <Link href={`/sugerir?coche=${encodeURIComponent(car.id)}`} className="report-link">{t('¿Falta una versión o hay un dato mal? Avísanos')}</Link>

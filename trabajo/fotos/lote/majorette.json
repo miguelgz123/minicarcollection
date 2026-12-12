@@ -1,0 +1,31 @@
+{
+  "paginas": 9,
+  "modelos": 42,
+  "conFotos": 41,
+  "blister": 0,
+  "suelto": 33,
+  "ambas": 0,
+  "principalBlister": 0,
+  "principalSuelto": 33,
+  "sigueVieja": 9,
+  "fotos": 47,
+  "descartadas": 12,
+  "sinPagina": 0,
+  "pct": {
+    "conBlister": "0.0 %",
+    "conSuelta": "78.6 %",
+    "ambas": "0.0 %",
+    "principalBlister": "0.0 %"
+  },
+  "peticiones": 0,
+  "porOrigen": {
+    "catalogo": 40,
+    "pagina": 7
+  },
+  "porRegla": {
+    "suelto: proporción apaisada": 35
+  },
+  "porDescarte": {
+    "pequeña": 12
+  }
+}
