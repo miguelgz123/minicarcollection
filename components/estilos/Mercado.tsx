@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ShopCard } from '@/components/ShopCard';
 import { carUrl } from '@/lib/format';
 import { sales, shop, shopOf, type Shop } from '@/lib/market';
-import { carsByIds, COUNTRIES, listings, makerCounts, marks, offersOf, releasesByTier, salesOf, type Car } from '@/lib/queries';
+import { carsByIds, listings, makerCounts, marks, offersOf, releasesByTier, salesOf } from '@/lib/queries';
 import { recommend } from '@/lib/recommend';
 import { logoFabricante } from '@/lib/logos-fabricantes';
 import { HERO_CARS, TRIO } from '@/lib/site';
@@ -124,24 +124,6 @@ function Spotlight({ d }: { d: Demo }) {
   );
 }
 
-// País de fabricación tal como lo escribe la wiki («Thailand») → nombre en español («Tailandia»), que luego se traduce.
-const PAIS = new Map(Object.values(COUNTRIES).flatMap((c) => c.names.map((x) => [x.toLowerCase(), c.label] as const)));
-
-/**
- * Datos curiosos del modelo para su cartón en la ruleta de la portada: 2-4 de la ficha, en este orden de interés y solo
- * los que tienen dato (serie con su número, color de fábrica, ruedas, dónde se fabricó; si falta alguno, base,
- * cristales, interior o el toy #). Nada de mercado (precios, vendedores) ni cifras del coche real.
- */
-function curiosidades(c: Car, t: Demo['t']): [string, string][] {
-  const pais = c.country ? PAIS.get(c.country.toLowerCase()) : undefined;
-  const rows: [string, string | null][] = [
-    [t('Serie'), c.series ? (c.series_number ? `${c.series} (${c.series_number})` : c.series) : null],
-    [t('Color'), c.color], [t('Ruedas'), c.wheel_type], [t('Fabricado en'), pais ? t(pais) : c.country],
-    [t('Base'), c.base_color], [t('Cristales'), c.window_color], [t('Interior'), c.interior_color], [t('Toy #'), c.toy_number],
-  ];
-  return rows.filter((r): r is [string, string] => !!r[1]).slice(0, 4);
-}
-
 /** Las tres ventas más altas, en un podio. */
 function Podium({ d }: { d: Demo }) {
   const { t, money, date } = d;
@@ -169,7 +151,7 @@ export function HomeMercado({ d, children }: { d: Demo; children?: React.ReactNo
   const cars = carsByIds(TRIO.map((x) => x.id));
   const trio = TRIO.flatMap((x): TrioItem[] => {
     const c = cars.find((y) => y.id === x.id);
-    return c ? [{ id: c.id, href: carUrl(c.id), img: small(c.id), name: c.name, sub: [c.year, c.brand].filter(Boolean).join(' · '), tone: x.tone, specs: curiosidades(c, t) }] : [];
+    return c ? [{ id: c.id, href: carUrl(c.id), img: x.photo, h: x.h, path: x.path, car: x.car, bub: x.bub, name: c.name, sub: [c.year, c.brand].filter(Boolean).join(' · ') }] : [];
   });
 
   // Escaparate: una selección por pestaña. Sin anuncios todavía, los coches más codiciados del año, sin precio inventado.

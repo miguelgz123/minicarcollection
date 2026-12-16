@@ -1,22 +1,27 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/components/i18n';
-import { SITE } from '@/lib/site';
 
-/** Un modelo de la ruleta: su ficha, su recorte, el nombre, una línea corta debajo (año · marca), los dos colores del
- *  cartón y 2-4 datos del propio modelo ([etiqueta ya traducida, valor]) sacados de la ficha, nunca de mercado. */
-export type TrioItem = { id: string; href: string; img: string; name: string; sub: string; tone: [string, string]; specs: [string, string][] };
+/** Un modelo de la ruleta: su ficha, la foto de su blíster con la silueta del cartón (lib/site.ts, TRIO), el nombre y
+ *  una línea corta debajo (año · marca). */
+export type TrioItem = { id: string; href: string; img: string; h: number; path: string; car: string; bub: [number, number, number, number]; name: string; sub: string };
+
+// Relieve del blíster, en capas apiladas (todo en proporción al ancho del cartón, --w): canto del cartón, coche y plástico.
+const CANTO = [1, 2, 3, 4, 5, 6, 7];
+const COCHE = Array.from({ length: 16 }, (_, i) => i / 15);
+const PLASTICO = Array.from({ length: 12 }, (_, i) => i / 11);
 
 const EVERY = 5000;
 const TURN = 900; // lo que dura el giro en CSS (.trio-it, transition: transform .9s)
 
 /**
- * Ruleta de modelos en abanico (Miguel, 11 dic): tres cartones verticales, el del centro recto y delante y los de los
+ * Ruleta de modelos en abanico (Miguel, 11 dic): tres blísteres verticales, el del centro recto y delante y los de los
  * lados inclinados hacia fuera (el semicírculo gris que había detrás se quitó el mismo día). Todos giran alrededor del
- * mismo punto, muy por debajo, así que al cambiar de modelo el abanico gira como una rueda. Cada cartón lleva arriba el logo, luego los datos del modelo y
- * abajo el coche en su burbuja de plástico en 3D (todo CSS: pesa lo que tres fotos).
+ * mismo punto, muy por debajo, así que al cambiar de modelo el abanico gira como una rueda. Cada uno es la foto
+ * de un blíster real recortada por su silueta (Miguel, 16 dic; antes eran cartones dibujados), y encima, en
+ * relieve de verdad, el coche (la foto apilada por su contorno) dentro de una burbuja de plástico con paredes.
  *
  * - Clic (o Intro/Espacio) en un modelo de detrás: pasa al frente. Los de detrás son botones con nombre («Ver …»).
  * - Clic en el del frente: abre su ficha. En el móvil también se puede deslizar.
@@ -96,26 +101,26 @@ export function Trio({ items, label }: { items: TrioItem[]; label: string }) {
           const was = (i - from + n) % n;
           // pasa de un lado al otro (p1 ↔ p2): giraría por delante del cartón del frente
           const cross = turning && pos !== 0 && was !== 0 && pos !== was;
-          const style = { '--c1': c.tone[0], '--c2': c.tone[1] } as CSSProperties;
           const ref = (el: HTMLElement | null) => { hits.current[i] = el; };
+          const sil = `url(#sil-${c.id})`;
+          const car = `url(#car-${c.id})`;
+          const [x, y, w, h] = c.bub;
+          const caja = { left: `${(x / 542) * 100}%`, top: `${(y / c.h) * 100}%`, width: `${(w / 542) * 100}%`, height: `${(h / c.h) * 100}%` };
           // Siempre el mismo contenedor (para que el giro se anime); solo cambia el control que lleva encima.
           return (
-            <div key={c.id} className={`trio-it p${pos}${cross ? ' cruza' : ''}`} style={style}>
+            <div key={c.id} className={`trio-it p${pos}${cross ? ' cruza' : ''}`}>
               <div className="bl" aria-hidden={pos ? true : undefined}>
-                <div className="bl-card">
-                  <i className="bl-hole" />
-                  <span className="bl-top"><b className="bl-brand"><em /><em /><em />{SITE.shortName.toUpperCase()}</b><span className="bl-scale">1:64</span></span>
-                  {c.specs.length > 0 && (
-                    <dl className="bl-specs">
-                      {c.specs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-                    </dl>
-                  )}
+                <svg className="bl-sil" aria-hidden="true"><clipPath id={`sil-${c.id}`} clipPathUnits="objectBoundingBox"><path d={c.path} transform={`scale(${1 / 542} ${1 / c.h})`} /></clipPath><clipPath id={`car-${c.id}`} clipPathUnits="objectBoundingBox"><path d={c.car} transform={`scale(${1 / 542} ${1 / c.h})`} /></clipPath></svg>
+                <div className="bl-giro">
+                  {CANTO.map((k) => <i key={k} className="bl-canto" style={{ clipPath: sil, transform: `translateZ(${-k}px)` }} />)}
+                  <span className="bl-foto"><img src={c.img} alt="" draggable={false} fetchPriority={i === 0 ? 'high' : undefined} decoding="async" style={{ clipPath: sil }} /></span>
+                  <i className="bl-luz" style={{ clipPath: sil }} />
+                  <i className="bl-base" style={caja} />
+                  <span className="bl-sombra"><i style={{ clipPath: car }} /></span>
+                  {COCHE.map((k) => <img key={k} className={k === 1 ? 'bl-coche' : 'bl-coche lado'} src={c.img} alt="" draggable={false} decoding="async" style={{ clipPath: car, transform: `translateZ(calc(var(--w) * ${(0.012 + k * 0.145).toFixed(4)}))` }} />)}
+                  {/* el plástico se estrecha y se redondea hacia delante, como una burbuja moldeada */}
+                  {PLASTICO.map((k) => <i key={k} className={k === 1 ? 'bl-cara' : 'bl-pared'} style={{ ...caja, transform: `translateZ(calc(var(--w) * ${(k * 0.205).toFixed(4)})) scale(${(1 - 0.05 * k ** 4).toFixed(4)}, ${(1 - 0.09 * k ** 4).toFixed(4)})` }} />)}
                 </div>
-                <span className="bl-bub">
-                  <i className="bl-floor" />
-                  <img src={c.img} alt="" draggable={false} fetchPriority={i === 0 ? 'high' : undefined} decoding="async" />
-                  <i className="bl-side l" /><i className="bl-side r" /><i className="bl-side t" /><i className="bl-side b" /><i className="bl-front" />
-                </span>
               </div>
               <p className="trio-cap" aria-hidden={pos ? true : undefined}><strong>{c.name}</strong>{c.sub && <span>{c.sub}</span>}</p>
               {pos === 0 ? (
