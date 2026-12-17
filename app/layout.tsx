@@ -7,6 +7,8 @@ import './estilos/chrome.css';
 import './estilos/skin.css';
 import './estilos/mercado.css';
 import './estilos/paginas.css';
+import './estilos/commerce.css';
+import { isAdmin } from '@/lib/moderation';
 import { currentUser } from '@/lib/auth';
 import { SITE } from '@/lib/site';
 import { unreadCount } from '@/lib/deals';
@@ -45,7 +47,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const modo = conModo ? await pickedModo() : 'dia';
   const s = stats();
   const c: Chrome = {
-    t, site: SITE.name, user, garage: user ? '/garaje' : '/registro', unread: user ? unreadCount(user.id) : 0, cart: user ? cartCount(db, user.id) : 0, year: currentYear(),
+    t, admin: isAdmin(user), site: SITE.name, user, garage: user ? '/garaje' : '/registro', unread: user ? unreadCount(user.id) : 0, cart: user ? cartCount(db, user.id) : 0, year: currentYear(),
     brands: topBrands(6), tiers: tierTiles(['sth', 'th', 'rlc', 'redline']).filter((x) => x.car), cars: num(s.cars), miny: s.miny, modo: conModo,
   };
   return (
@@ -57,7 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className={`estilo t-chrome t-head ${ROOT[estilo]}`}><ThemeHeader slug={estilo} c={c} /></div>
           <main className="wrap" id="contenido" tabIndex={-1}>{children}</main>
           <div className={`estilo t-chrome t-foot ${ROOT[estilo]}`}><ThemeFooter slug={estilo} c={c} /></div>
-          {conModo && <TabBar user={user?.username ?? null} unread={c.unread} />}
+          {conModo && <TabBar admin={c.admin} user={user?.username ?? null} unread={c.unread} />}
           {probando && <div className="estilo t-chrome"><Switcher slug={probando} /></div>}
         </I18nProvider>
       </body>

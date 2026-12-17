@@ -1,3 +1,4 @@
+import { availableListing } from './orders.mjs';
 import { all, get } from './db';
 import type { Car, Listing } from './queries';
 
@@ -36,7 +37,7 @@ export type Followed = { id: number; username: string; location: string | null; 
 export const followingOf = (userId: number) =>
   all<Followed>(
     `SELECT u.id, u.username, u.location, u.public,
-       (SELECT COUNT(*) FROM listings l WHERE l.seller_id = u.id AND l.status = 'active') selling,
+       (SELECT COUNT(*) FROM listings l WHERE l.seller_id = u.id AND ${availableListing()}) selling,
        (SELECT COALESCE(SUM(qty), 0) FROM garage g WHERE g.user_id = u.id) cars
      FROM follows f JOIN users u ON u.id = f.followed_id
      WHERE f.follower_id = ? AND u.deleted_at IS NULL AND u.suspended = 0 ORDER BY selling DESC, u.username`, userId);
@@ -46,7 +47,7 @@ export const followFeed = (userId: number, limit = 24) =>
     `SELECT l.*, u.username seller, u.location seller_location, u.public seller_public, NULL buyer,
        c.name, c.year, c.series, c.color, c.image_url, c.est_price, c.tier
      FROM listings l JOIN cars c ON c.id = l.car_id JOIN users u ON u.id = l.seller_id
-     WHERE l.status = 'active' AND l.seller_id IN (SELECT followed_id FROM follows WHERE follower_id = ?)
+     WHERE ${availableListing()} AND l.seller_id IN (SELECT followed_id FROM follows WHERE follower_id = ?)
        AND u.deleted_at IS NULL AND u.suspended = 0
      ORDER BY l.created_at DESC LIMIT ${limit}`, userId);
 

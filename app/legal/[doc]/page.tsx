@@ -29,6 +29,7 @@ export default async function Legal({ params }: { params: Promise<{ doc: string 
       {!legalReady() && (
         <p className="flash err" role="note">{t('Borrador: faltan los datos del titular. No publicar así.')}</p>
       )}
+      {doc==='terminos' && <p><Link href="/planes">{t('Planes y comisiones')} →</Link></p>}
       {d.sections.map((s) => (
         <section key={s.h}>
           <h2>{s.h}</h2>

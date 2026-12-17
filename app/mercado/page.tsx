@@ -1,3 +1,4 @@
+import { paymentMode } from '@/lib/orders.mjs';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Filtros } from '@/components/Filtros';
@@ -8,17 +9,19 @@ import { PageHead } from '@/components/estilos/PageHead';
 import { currentUser } from '@/lib/auth';
 import { CONDITIONS, PACKAGINGS, TIER_LABEL, carUrl } from '@/lib/format';
 import { i18n } from '@/lib/i18n';
-import { browse, facet, upTo, TIPOS, VENDEDORES, type Browse } from '@/lib/market';
+import { browse, facet, upTo, offerFilters, TIPOS, VENDEDORES, type Browse } from '@/lib/market';
 import { own } from '@/lib/own';
 import { db } from '@/lib/db';
 import { cartIds } from '@/lib/carrito.mjs';
-import { marks } from '@/lib/queries';
+import { CARD_GRADES } from '@/lib/fees.mjs';
+import { countryName, regionsFor } from '@/lib/countries';
+import { listingPhoto, marks } from '@/lib/queries';
 import { preciosTarjetasDe } from '@/lib/precios';
 import { flat } from '@/lib/safe';
 import { marcaPorSlug, slugDeMarca } from '@/lib/marcas.mjs';
 
 type SP = Promise<Record<string, string | undefined>>;
-type Query = Partial<Record<'q' | 'tier' | 'fab' | 'marca' | 'pack' | 'estado' | 'tipo' | 'vende' | 'max' | 'orden' | 'pag', string>>;
+type Query = Partial<Record<'destino' | 'foto' | 'gratis' | 'carton' | 'q' | 'tier' | 'fab' | 'marca' | 'pack' | 'estado' | 'tipo' | 'vende' | 'max' | 'orden' | 'pag', string>>;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await i18n();
@@ -36,19 +39,23 @@ const Keep = ({ q, but }: { q: Query; but: (keyof Query)[] }) =>
 // Un coche por tarjeta, con su precio más bajo, como en StockX o Cardmarket. Los anuncios de cada vendedor están en la ficha.
 export default async function Mercado({ searchParams }: { searchParams: SP }) {
   const sp = flat(await searchParams);
-  const { t, tn, money } = await i18n();
+  const { t, tn, money,locale } = await i18n();
   const user = await currentUser();
-  const max = Number((sp.max ?? '').replace(',', '.'));
+  const offers=offerFilters(sp);
   const f: Browse = {
     q: sp.q?.trim().slice(0, 80) || undefined, tier: own(TIER_LABEL, sp.tier) ? sp.tier : undefined, fab: marcaPorSlug(sp.fab)?.name, marca: sp.marca?.slice(0, 60) || undefined,
-    pack: PACKAGINGS.find((p) => p === sp.pack), estado: CONDITIONS.find((c) => c === sp.estado), max: max > 0 && Number.isFinite(max) ? max : undefined,
-    tipo: TIPOS.find((x) => x === sp.tipo), vende: VENDEDORES.find((x) => x === sp.vende),
+    pack: PACKAGINGS.find((p) => p === sp.pack), ...offers,
   };
   const TIPO: Record<string, string> = { lote: t('Lotes'), suelto: t('Piezas sueltas') };
   const VENDE: Record<string, string> = { tienda: t('Tiendas'), particular: t('Particulares') };
-  const orden = own({ barato: 'barato', caro: 'caro' } as const, sp.orden);
+  const orden = own({ barato: 'barato', caro: 'caro', entregado: 'entregado' } as const, sp.orden);
   // En la URL el fabricante va por su slug (?fab=matchbox), como en Descubrir.
   const q: Query = { ...f, fab: slugDeMarca(f.fab) ?? undefined, max: f.max ? String(f.max) : undefined, orden };
+  const sellerQuery = new URLSearchParams();
+  for (const [k,v] of Object.entries(offers)) if (v!=null) sellerQuery.set(k,String(v));
+  if(f.pack) sellerQuery.set('formato',f.pack);
+  if(orden==='entregado') sellerQuery.set('orden',orden);
+  const suffix=sellerQuery.size?'?'+sellerQuery:'';
   const r = browse(f, orden ?? 'nuevo', Math.trunc(Number(sp.pag)) || 1, 48, user?.id);
   const inCart = user ? cartIds(db, user.id) : new Set<number>();
   const m = marks(user?.id, r.items.map((c) => c.id));
@@ -58,13 +65,14 @@ export default async function Mercado({ searchParams }: { searchParams: SP }) {
 
   const brands = facet(f, 'marca');
   const fabs = facet(f, 'fab').map((x) => ({ ...x, slug: slugDeMarca(x.v) })).filter((x) => x.slug);
-  const group = (key: 'tier' | 'marca' | 'pack' | 'estado' | 'tipo' | 'vende', rows: { v: string; n: number }[], label = (v: string) => v) => rows.map((x) => ({
+  const group = (key: 'carton' | 'tier' | 'marca' | 'pack' | 'estado' | 'tipo' | 'vende', rows: { v: string; n: number }[], label = (v: string) => v) => rows.map((x) => ({
     key: x.v, label: label(x.v), n: x.n, on: f[key] === x.v, to: href({ ...q, [key]: f[key] === x.v ? undefined : x.v }),
   }));
   const sorted = (rows: { v: string; n: number }[], as: string[]) => rows.filter((x) => as.includes(x.v)).sort((a, b) => as.indexOf(a.v) - as.indexOf(b.v));
   const groups = [
     { name: t('Tipo'), rows: group('tier', sorted(facet(f, 'tier'), Object.keys(TIER_LABEL)), (v) => t(TIER_LABEL[v])) },
     { name: t('Formato'), rows: group('pack', sorted(facet(f, 'pack'), PACKAGINGS), (v) => t(v)) },
+    { name: t('Estado del cartón'), rows: group('carton', sorted(facet(f,'carton'), CARD_GRADES), v=>t(v)) },
     { name: t('Anuncio'), rows: group('tipo', sorted(facet(f, 'tipo'), [...TIPOS]), (v) => TIPO[v]) },
     { name: t('Vendedor'), rows: group('vende', sorted(facet(f, 'vende'), [...VENDEDORES]), (v) => VENDE[v]) },
     { name: t('Precio'), price: true, rows: upTo(f, [5, 15, 50]).map((x) => ({ key: String(x.v), label: t('Hasta {price}', { price: euros(x.v) }), n: x.n, on: f.max === x.v, to: href({ ...q, max: f.max === x.v ? undefined : String(x.v) }) })) },
@@ -73,6 +81,10 @@ export default async function Mercado({ searchParams }: { searchParams: SP }) {
     { name: t('Marca del coche'), rows: group('marca', brands.filter((b, i) => i < 10 || b.v === f.marca)) },
   ];
   const active = [
+    f.destino && { label: t('Envío a {country}', {country:countryName(f.destino,locale)}), to:href({...q,destino:undefined}) },
+    f.foto && { label: t('Foto del vendedor'), to:href({...q,foto:undefined}) },
+    f.gratis && { label: t('Envío gratis'), to:href({...q,gratis:undefined}) },
+    f.carton && { label: t(f.carton), to:href({...q,carton:undefined}) },
     f.q && { label: `«${f.q}»`, to: href({ ...q, q: undefined }) },
     f.tier && { label: t(TIER_LABEL[f.tier]), to: href({ ...q, tier: undefined }) },
     f.pack && { label: t(f.pack), to: href({ ...q, pack: undefined }) },
@@ -87,8 +99,10 @@ export default async function Mercado({ searchParams }: { searchParams: SP }) {
 
   return (
     <div className="mq">
-      <PageHead title={t('Mercado')} live line={<>{tn(r.cars, '{n} coche', '{n} coches')} · {tn(r.ads, '{n} anuncio', '{n} anuncios')}</>} />
+      <PageHead title={t('Mercado')} live={paymentMode()!=='disabled'} line={<>{tn(r.cars, '{n} coche', '{n} coches')} · {tn(r.ads, '{n} anuncio', '{n} anuncios')}</>} />
 
+      {paymentMode()==='disabled' && <p className="mc-notice">{t('Las ventas están en pausa hasta que se activen los cobros.')}</p>}
+      {paymentMode()==='sandbox' && <p className="mc-notice">{t('Demostración local con anuncios de ejemplo. No se mueve dinero.')}</p>}
       <div className="ma-grid">
         <div className="ma-bar">
           <FilterForm action="/mercado" className="ma-form">
@@ -97,6 +111,7 @@ export default async function Mercado({ searchParams }: { searchParams: SP }) {
             <select key={orden} name="orden" defaultValue={orden ?? ''} aria-label={t('Orden')}>
               <option value="">{t('Más recientes')}</option>
               <option value="barato">{t('Más baratos')}</option>
+              <option value="entregado">{t('Precio con envío')}</option>
               <option value="caro">{t('Más caros')}</option>
             </select>
           </FilterForm>
@@ -109,6 +124,19 @@ export default async function Mercado({ searchParams }: { searchParams: SP }) {
         </div>
 
         <Filtros n={nFilters} close={tn(r.cars, 'Ver {n} coche', 'Ver {n} coches')}>
+          <section>
+            <h2>{t('Envío')}</h2>
+            <FilterForm action="/mercado" className="mc-destination">
+              <Keep q={q} but={['destino','gratis','foto']} />
+              <select name="destino" key={f.destino??''} defaultValue={f.destino??''} aria-label={t('País de destino')}>
+                <option value="">{t('Todos los destinos')}</option>
+                {regionsFor(locale).map(r=><option key={r.code} value={r.code}>{r.name}</option>)}
+              </select>
+              <label className="check"><input name="gratis" key={f.gratis??'paid'} type="checkbox" value="1" defaultChecked={!!f.gratis}/>{t('Envío gratis')}</label>
+              <label className="check"><input name="foto" key={f.foto??'all'} type="checkbox" value="1" defaultChecked={!!f.foto}/>{t('Foto del vendedor')}</label>
+              <noscript><button className="btn ghost">{t('Aplicar')}</button></noscript>
+            </FilterForm>
+          </section>
           {groups.filter((g) => g.rows.length > 0).map((g) => (
             <section key={g.name}>
               <h2>{g.name}</h2>
@@ -134,7 +162,13 @@ export default async function Mercado({ searchParams }: { searchParams: SP }) {
 
         <div className="ma-list">
           {r.items.length > 0
-            ? <div className="ma-cards">{r.items.map((c, i) => <ShopCard key={c.id} c={c} wished={!!m.wished[c.id]} eager={i < 8} precio={precios.get(c.id)} buy={c.pick ? { listing: c.pick, inCart: inCart.has(c.pick) } : null} href={`${carUrl(c.id)}${f.pack ? `?formato=${encodeURIComponent(f.pack)}` : ''}`} />)}</div>
+            ? <div className="ma-cards">{r.items.map((c, i) => <ShopCard key={c.id} c={c} wished={!!m.wished[c.id]} eager={i < 8}
+                precio={precios.get(c.id)} buy={c.pick ? { listing: c.pick, inCart: inCart.has(c.pick) } : null}
+                href={carUrl(c.id)+suffix} packaging={c.offer.packaging} photo={c.offer.photo?listingPhoto(c.offer.id,c.offer.photo):undefined}
+                exact={orden==='entregado'}
+                foot={[orden==='entregado'?t('{price} con envío',{price:money(c.low+c.offer.shipping/100)}):
+                  c.offer.shipping?t('+ {price} de envío',{price:money(c.offer.shipping/100)}):t('Envío gratis'),
+                  tn(c.sellers,'{n} anuncio','{n} anuncios')].join(' · ')} />)}</div>
             : <p className="empty">{t('No hay anuncios con esos filtros.')} <Link href="/mercado">{t('Ver todos los anuncios')}</Link>.</p>}
           <MorePages page={r.page} pages={r.pages} href={(n) => href({ ...q, pag: n > 1 ? String(n) : undefined })} />
         </div>

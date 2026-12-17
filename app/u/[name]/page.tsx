@@ -1,3 +1,7 @@
+import { availableListing } from '@/lib/orders.mjs';
+import { UserAvatar } from '@/components/commerce/SellerSettings';
+import { merchant } from '@/lib/commerce';
+import { countryName } from '@/lib/countries';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -20,9 +24,9 @@ import { updateProfile } from '@/app/actions';
 import { postsOf } from '@/lib/posts';
 import { PostCard } from '@/components/Comunidad';
 
-type Owner = { id: number; username: string; location: string | null; bio: string | null; public: number; created_at: string };
+type Owner = { seller_type:string; id: number; username: string; location: string | null; bio: string | null; public: number; created_at: string };
 const find = (name: string) =>
-  get<Owner>('SELECT id, username, location, bio, public, created_at FROM users WHERE username = ? AND deleted_at IS NULL AND suspended = 0', decode(name).toLowerCase());
+  get<Owner>('SELECT seller_type, id, username, location, bio, public, created_at FROM users WHERE username = ? AND deleted_at IS NULL AND suspended = 0', decode(name).toLowerCase());
 
 export async function generateMetadata({ params }: { params: Promise<{ name: string }> }): Promise<Metadata> {
   const o = find((await params).name);
@@ -37,9 +41,10 @@ export default async function Perfil({ params, searchParams }: {
   const owner = find((await params).name);
   if (!owner) notFound();
   const viewer = await currentUser();
-  const { t, num, date } = await i18n();
+  const shop = merchant(owner.id);
+  const { t, num, date,locale } = await i18n();
   const mine = viewer?.id === owner.id;
-  const { tipo, ok, pag, ver, ppag } = flat(await searchParams);
+  const { tipo, ok, pag, ver, ppag, spag } = flat(await searchParams);
 
   const showGarage = !!owner.public || mine;
   const items = showGarage ? garageOf(owner.id, 'valor') : [];
@@ -49,7 +54,10 @@ export default async function Perfil({ params, searchParams }: {
   const PER = 120;
   const pages = Math.max(1, Math.ceil(shown.length / PER));
   const page = Math.min(pages, Math.max(1, parseInt(pag ?? '', 10) || 1));
-  const selling = listings({ where: `l.status = 'active' AND l.seller_id = ?`, params: [owner.id], limit: 100 });
+  const totalAds = get<{n:number}>(`SELECT COUNT(*) n FROM listings l WHERE ${availableListing()} AND l.seller_id=?`,owner.id)!.n;
+  const salePages = Math.max(1, Math.ceil(totalAds / 48));
+  const salePage = Math.min(salePages, Math.max(1, parseInt(spag ?? '', 10) || 1));
+  const selling = listings({ where: `${availableListing()} AND l.seller_id = ?`, params: [owner.id], limit: 48, offset: (salePage-1)*48 });
   const score = scores([owner.id])[owner.id];
   const reviews = ratingsFor(owner.id);
   const done = dealStats(owner.id);
@@ -61,7 +69,7 @@ export default async function Perfil({ params, searchParams }: {
   // Lo que ha publicado en la comunidad (Novedades), paginado aparte con ?ppag=.
   const posted = postsOf(owner.id, viewer?.id, parseInt(ppag ?? '', 10) || 1);
   const tabs = [
-    { id: 'venta', name: t('A la venta'), n: selling.length }, { id: 'coleccion', name: t('La colección'), n: showGarage ? units : null },
+    { id: 'venta', name: t('A la venta'), n: totalAds }, { id: 'coleccion', name: t('La colección'), n: showGarage ? units : null },
     ...(posted.total || mine ? [{ id: 'publicaciones', name: t('Publicaciones'), n: posted.total }] : []),
     { id: 'valoraciones', name: t('Valoraciones'), n: score?.n ?? 0 }, ...(pubLists.length ? [{ id: 'listas', name: mine ? t('Mis listas') : t('Listas'), n: pubLists.length }] : []),
   ];
@@ -74,8 +82,11 @@ export default async function Perfil({ params, searchParams }: {
     <>
       <Flash ok={ok} />
       <Vitrina label={t('Sus piezas más codiciadas')} cars={top}>
-        <span className="avatar" aria-hidden="true">{owner.username[0]?.toUpperCase()}</span>
+        <UserAvatar user={owner}/>
         <h1>@{owner.username}</h1>
+        {shop?.shop_name && <p><strong>{shop.shop_name}</strong></p>}
+        {(selling.length>0 || shop?.country) && <p>{owner.seller_type==='tienda'?t('Tienda (profesional)'):t('Particular')}
+          {shop?.country && <> · {countryName(shop.country,locale)} · {t('Preparación')} {t('Hasta {n} días',{n:shop.dispatch_days})}</>}</p>}
         <p>{owner.location && <>{owner.location} · </>}{t('en {site} desde {year}', { site: SITE.name, year: new Date(owner.created_at.replace(' ', 'T') + 'Z').getFullYear() })}</p>
         <p><Stars score={score} /></p>
         {owner.bio && <p className="bio">{owner.bio}</p>}
@@ -114,12 +125,13 @@ export default async function Perfil({ params, searchParams }: {
 
       <section className="pe-body">
         {tab === 'venta' && (selling.length === 0 ? <p className="empty">{mine ? <>{t('No tienes nada a la venta.')} <Link href="/vender">{t('Publica un coche')}</Link>.</> : t('Ahora mismo no vende nada.')}</p> : (
-          <div className="pe-cards">
+          <><div className="pe-cards">
             {selling.map((l, i) => (
               <ShopCard key={l.id} c={{ ...l, id: l.car_id, low: l.price, sellers: 1, last: null }} exact wished={!!m.wished[l.car_id]} eager={i < 5}
                 href={`/anuncio/${l.id}`} photo={l.photo ? listingPhoto(l.id, l.photo) : undefined} foot={`${t(l.condition)} · ${t(l.packaging)}`} />
             ))}
           </div>
+          <MorePages page={salePage} pages={salePages} href={n=>`${base}?ver=venta&spag=${n}`} /></>
         ))}
         {tab === 'listas' && (
           <>

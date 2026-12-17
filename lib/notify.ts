@@ -1,3 +1,4 @@
+import { availableListing } from './orders.mjs';
 import crypto from 'node:crypto';
 import { headers } from 'next/headers';
 import { all, get, run } from './db';
@@ -130,7 +131,7 @@ export async function mailVerification(to: string, lang: string, token: string, 
 export async function notifyWish(listingId: number, base: string) {
   if (!base) return;
   const l = get<{ id: number; seller_id: number; car_id: string; price: number; name: string; year: number | null; seller: string }>(
-    `SELECT l.id, l.seller_id, l.car_id, l.price, c.name, c.year, u.username seller FROM listings l JOIN cars c ON c.id = l.car_id JOIN users u ON u.id = l.seller_id WHERE l.id = ? AND l.status = 'active'`, listingId);
+    `SELECT l.id, l.seller_id, l.car_id, l.price, c.name, c.year, u.username seller FROM listings l JOIN cars c ON c.id = l.car_id JOIN users u ON u.id = l.seller_id WHERE l.id = ? AND ${availableListing()}`, listingId);
   if (!l) return;
   const rcpts = all<Rcpt>(
     `SELECT u.id, u.username, u.email, u.lang, u.unsub_token FROM wishlist w JOIN users u ON u.id = w.user_id

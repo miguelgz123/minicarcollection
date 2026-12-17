@@ -93,7 +93,7 @@ async function Mine({ userId, username }: { userId: number; username: string }) 
           <Steps items={[
             { href: '/descubrir', title: t('Añade un coche'), text: t('Búscalo por nombre, año o color y pulsa +.'), go: t('Buscar mi coche') },
             { href: '/novedades?ver=lanzamientos', title: t('Marca los que buscas'), text: t('Pulsa el corazón y te avisamos cuando alguien lo ponga a la venta.'), go: t('Ver novedades') },
-            { href: '/vender', title: t('Vende los repetidos'), text: t('Publica un anuncio con tu foto y tu precio. Sin comisiones.'), go: t('Vender un coche') },
+            { href: '/vender', title: t('Vende los repetidos'), text: t('Fija tu precio y mira cuánto recibirás antes de publicar.'), go: t('Vender un coche') },
           ]} />
         </Section>
       </div>

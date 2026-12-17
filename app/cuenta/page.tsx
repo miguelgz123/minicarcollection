@@ -1,3 +1,5 @@
+import { Flash } from '@/components/ui';
+import { SellerSettings, ProfilePhoto } from '@/components/commerce/SellerSettings';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ConfirmButton } from '@/components/client';
@@ -18,9 +20,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('Mi cuenta') };
 }
 
-export default async function Cuenta({ searchParams }: { searchParams: Promise<{ error?: string; correo?: string; clave?: string; vende?: string }> }) {
+export default async function Cuenta({ searchParams }: { searchParams: Promise<{ error?: string; correo?: string; clave?: string; vende?: string; payment?: string }> }) {
   const user = await requireUser('/cuenta');
-  const { error, correo, clave, vende } = flat(await searchParams);
+  const { error, correo, clave, vende, payment } = flat(await searchParams);
   const me = get<{ email: string | null; email_pending: string | null; notify_wish: number; notify_msgs: number; mod_note: string | null; seller_type: string }>(
     'SELECT mod_note, email, email_pending, notify_wish, notify_msgs, seller_type FROM users WHERE id = ?', user.id)!;
   const MAIL_MSG: Record<string, [string, string]> = {
@@ -36,13 +38,16 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
   return (
     <div className="settings">
       <h1>{t('Mi cuenta')}</h1>
+      <p className="muted">@{user.username} · ID {user.id} · <Link href="/pedidos">{t('Mis pedidos')}</Link> · <Link href="/planes">{t('Planes y comisiones')}</Link></p>
+      {error && !['pass','tratos','revision'].includes(error) && <Flash error={error}/>}
       {me.mod_note && <p className="flash err" role="note">{t('Un moderador ha retirado contenido de tu perfil.')} {t('Motivo: {reason}', { reason: me.mod_note })} {t('Si no estás de acuerdo, escribe a {email}.', { email: contactEmail() })}</p>}
       {isAdmin(user) && (
-        <p className="flash ok"><Link href="/admin/denuncias">{t('Moderación')}</Link> · {tn(openReports(), '{n} denuncia pendiente', '{n} denuncias pendientes')} · <Link href="/admin/sugerencias">{t('Avisos del catálogo')}</Link> ({openSuggestions()})</p>
+        <p className="flash ok"><Link href="/admin"><b>{t('Administración')}</b></Link> · <Link href="/admin/denuncias">{t('Moderación')}</Link> · {tn(openReports(), '{n} denuncia pendiente', '{n} denuncias pendientes')} · <Link href="/admin/sugerencias">{t('Avisos del catálogo')}</Link> ({openSuggestions()})</p>
       )}
 
-      <section className="panel">
+      <section className="panel" id="perfil">
         <h2>{t('Perfil y garaje')}</h2>
+        <ProfilePhoto user={user} saved={payment==='avatar'}/>
         <p className="muted">{t('Tu perfil es público. Tu colección solo se ve si haces público tu garaje.')} {user.public ? t('Tu garaje es público.') : t('Tu garaje es privado.')}</p>
         <p className="row">
           <Link href={`/u/${encodeURIComponent(user.username)}`} className="btn ghost">{t('Ver y editar mi perfil')}</Link>
@@ -52,6 +57,7 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
         </p>
       </section>
 
+      <SellerSettings user={user} payment={payment} verified={!!me.email} />
       <section className="panel" id="vendo">
         <h2>{t('Cómo vendes')}</h2>
         <p className="muted">{t('Tus anuncios llevan el distintivo «Tienda» si vendes como tienda, y en el mercado se puede filtrar por tiendas o particulares.')}</p>

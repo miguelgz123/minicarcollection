@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { CartGroups, DemoNote } from '@/components/CarritoFilas';
 import { requireUser } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { bySeller, cartRows, total } from '@/lib/carrito.mjs';
+import { bySeller, cartRows, total, payable, postage } from '@/lib/carrito.mjs';
 import { i18n } from '@/lib/i18n';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -46,8 +46,8 @@ export default async function Carrito() {
             <h2>{t('Resumen')}</h2>
             <dl>
               <div><dt>{tn(ok.length, '{n} coche', '{n} coches')} · {tn(bySeller(ok).length, '{n} vendedor', '{n} vendedores')}</dt><dd>{money(total(ok))}</dd></div>
-              <div><dt>{t('Envío')}</dt><dd className="muted">{t('A acordar')}</dd></div>
-              <div className="cr-total"><dt>{t('Total')}</dt><dd>{money(total(ok))}</dd></div>
+              <div><dt>{t('Envío')}</dt><dd className="muted">{money(postage(ok))}</dd></div>
+              <div className="cr-total"><dt>{t('Total')}</dt><dd>{money(payable(ok))}</dd></div>
             </dl>
             {ok.length > 0
               ? <Link href="/carrito/caja" className="btn fc-go">{t('Pasar por caja')}</Link>

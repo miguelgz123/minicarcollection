@@ -1,5 +1,7 @@
 # Publicar la web
 
+Revisad primero la [guía del marketplace](marketplace.md), incluidas las comprobaciones de Stripe, correo, fotos y permisos. Estos scripts de actualización esperan un repositorio git con la entrega integrada. El ZIP de revisión se puede ejecutar por separado con los pasos del README.
+
 Guía para abrir la web (tarea B16). Vale cualquier servidor con **Node 24, disco persistente y un solo proceso**. No vale un alojamiento sin disco (Vercel, por ejemplo): la base es un archivo SQLite.
 
 Lo que sigue está pensado para un servidor **Hetzner CX23 u OVHcloud con Ubuntu 24.04** y usa los ficheros de `deploy/`:
@@ -55,7 +57,7 @@ Qué deja hecho `instalar.sh`:
    sudo -u minicarcollection ssh-keygen -t ed25519 -N "" -C minicarcollection-codigo -f /var/lib/minicarcollection/.ssh/codigo
    sudo cat /var/lib/minicarcollection/.ssh/codigo.pub      # pegar en GitHub > Settings > Deploy keys (sin escritura)
    sudo -u minicarcollection env GIT_SSH_COMMAND="ssh -i /var/lib/minicarcollection/.ssh/codigo" \
-     git clone git@github.com:<cuenta>/<repositorio>.git /srv/minicarcollection/produccion
+     git clone --branch <rama-con-la-entrega-integrada> git@github.com:<cuenta>/<repositorio>.git /srv/minicarcollection/produccion
    sudo -u minicarcollection git -C /srv/minicarcollection/produccion config core.sshCommand "ssh -i /var/lib/minicarcollection/.ssh/codigo"
    ```
    `public/dev/` y las bases locales no van en git: no hay que subirlas. El catálogo (`data/catalog/versions.ndjson`) sí va.
@@ -161,13 +163,14 @@ Misma máquina, instancia aparte: código en `/srv/minicarcollection/pruebas` (o
 - `sudo systemctl enable --now minicarcollection@pruebas` (la copia diaria de pruebas es opcional).
 
 ## 8. Comprobar antes de abrir
-- `npm test` pasa en el equipo de desarrollo (54 pruebas el 9 de diciembre: arranque, registro, trato completo, contraseña, límites, copias cifradas, migraciones, `/salud`, registro de errores, borrado). La prueba de la web usa la última compilación: `next build` antes.
+- Ejecutad `npm run typecheck`, `npm run build`, `npm test`, `npm run test:e2e` y `npm run test:release` antes de abrir. Repetid la venta con Stripe en pruebas y verificad los dos destinos de eventos.
+- Comprobad `npm run fotos:portada` y la carga de las tres imágenes en Administración → Portada.
 - `https://dominio/salud` responde `ok` después de la primera copia y del primer envío.
 - Restaurar una copia de verdad en una carpeta aparte (apartado 5) y comprobar que la web arranca con ella.
 - Un correo de verdad llega a Gmail y a Outlook (SPF, DKIM y DMARC del dominio puestos).
 - `/legal/privacidad` sin «PENDIENTE».
 - Recorrido en un móvil de verdad: registro, añadir un coche, anuncio con foto, trato y chat.
-- `.env.example` no lista todavía `BACKUP_KEY`, `STORAGE_BOX` y `STORAGE_BOX_DIR`: la referencia completa para el servidor es `deploy/minicarcollection.conf.example`.
+- Utilizad `deploy/minicarcollection.conf.example` como referencia para las variables del servicio, incluidas las del almacenamiento remoto.
 
 ## Plazos de los tratos (`lib/dealcore.mjs`)
 | Paso | Plazo | Si se pasa |

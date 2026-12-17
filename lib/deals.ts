@@ -1,6 +1,7 @@
+import { availableListing } from './orders.mjs';
 import { all, get } from './db';
 
-// Trato guiado: la web acompaña la compraventa paso a paso, pero el dinero va por fuera.
+// Trato guiado asociado al pedido del vendedor.
 // Cada trato es además la conversación entre comprador y vendedor sobre un anuncio.
 export const STEPS = ['open', 'accepted', 'paid', 'shipped', 'received'] as const;
 export type DealStatus = (typeof STEPS)[number] | 'cancelled' | 'declined';
@@ -11,8 +12,13 @@ export const STEP_LABEL: Record<string, string> = {
 /** Los mensajes del sistema se guardan como «#paso|usuario» y se redactan al mostrarlos, en el idioma de quien lee. */
 const SYS: Record<string, string> = {
   want: '@{who} quiere este coche.',
-  accept: '@{who} ha aceptado: el coche queda reservado. Acordad aquí el pago y el envío.',
-  buynow: '@{who} lo ha pedido desde la caja: el coche queda reservado para él. Acordad aquí el pago y el envío (la web no cobra).',
+  accept: '@{who} ha aceptado. Revisa la reserva y paga desde el pedido.',
+  buynow: '@{who} ha reservado el coche. El pago se completa desde el pedido.',
+  stripe: 'Stripe ha confirmado el pago del pedido al vendedor.',
+  simulated: 'Pago simulado. No se ha movido dinero.',
+  groupcancel: 'Se ha cancelado la reserva de este pedido y se han liberado todas sus piezas.',
+  refunded: 'Stripe ha confirmado el reembolso completo.',
+  partial: 'Stripe ha confirmado un reembolso parcial. Consulta el pedido.',
   decline: '@{who} ha rechazado la solicitud.',
   paid: '@{who} indica que ha pagado.',
   shipped: '@{who} indica que lo ha enviado.',
@@ -43,6 +49,7 @@ export const chatOpen = (d: { id: number; status: string; paid_at: string | null
 export const isClosed = (s: string) => s === 'received' || s === 'cancelled' || s === 'declined';
 
 export type Deal = {
+  order_id: number | null; tracking: string | null;
   id: number; listing_id: number; car_id: string; seller_id: number; buyer_id: number; price: number;
   status: DealStatus; created_at: string; updated_at: string; step_at: string | null; paid_at: string | null; buyer_seen: string | null; seller_seen: string | null;
   seller: string; buyer: string; seller_location: string | null; buyer_location: string | null;
@@ -130,18 +137,27 @@ export type Profile = {
   id: number; username: string; location: string | null; bio: string | null; public: number; created_at: string;
   cars: number; selling: number;
 };
-export function searchUsers(q: string, opts: { selling?: boolean; open?: boolean } = {}, limit = 60) {
+export function searchUsers(q: string, opts: { selling?: boolean; open?: boolean; shops?:boolean; country?:string; page?:number } = {}, limit = 48) {
   const where: string[] = ['u.deleted_at IS NULL', 'u.suspended = 0'];
   const params: (string | number)[] = [];
-  if (q) { where.push('(u.username LIKE ? OR u.location LIKE ?)'); params.push(`%${q}%`, `%${q}%`); }
+  if (q) {
+    where.push('(u.username LIKE ? OR u.location LIKE ? OR m.shop_name LIKE ?)');
+    params.push(...Array(3).fill(`%${q}%`));
+  }
   if (opts.open) where.push('u.public = 1');
-  const having = opts.selling ? 'HAVING selling > 0' : '';
-  return all<Profile>(
-    `SELECT u.id, u.username, u.location, u.bio, u.public, u.created_at,
-       (SELECT COALESCE(SUM(qty), 0) FROM garage g WHERE g.user_id = u.id) cars,
-       (SELECT COUNT(*) FROM listings l WHERE l.seller_id = u.id AND l.status = 'active') selling
-     FROM users u ${where.length ? 'WHERE ' + where.join(' AND ') : ''} GROUP BY u.id ${having}
-     ORDER BY selling DESC, cars DESC, u.username LIMIT ${limit}`,
-    ...params,
+  if (opts.shops) where.push("u.seller_type='tienda'");
+  if (opts.country) { where.push('m.country=?'); params.push(opts.country); }
+  if (opts.selling) where.push(`EXISTS(SELECT 1 FROM listings l WHERE l.seller_id=u.id AND ${availableListing()})`);
+  const from = `FROM users u LEFT JOIN merchants m ON u.id=m.user_id WHERE ${where.join(' AND ')}`;
+  const total = get<{n:number}>(`SELECT COUNT(*) n ${from}`, ...params)!.n;
+  const pages = Math.ceil(total/limit) || 1;
+  const page = Math.max(1, Math.min(pages, opts.page || 1));
+  const users = all<Profile & {seller_type:string; shop_name:string|null; country:string|null}>(
+    `SELECT u.id, u.username, u.location, u.bio, u.public, u.created_at, u.seller_type, m.shop_name, m.country,
+       CASE WHEN u.public=1 THEN (SELECT COALESCE(SUM(qty), 0) FROM garage g WHERE g.user_id = u.id) ELSE 0 END cars,
+       (SELECT COUNT(*) FROM listings l WHERE l.seller_id = u.id AND ${availableListing()}) selling
+     ${from} ORDER BY selling DESC, cars DESC, u.username LIMIT ? OFFSET ?`,
+    ...params, limit, (page-1)*limit,
   );
+  return {users,pages,page};
 }

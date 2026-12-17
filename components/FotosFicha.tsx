@@ -9,6 +9,8 @@ import { useI18n } from './i18n';
 
 export type FotoFichaVista = {
   url: string;
+  alternatives?: string[];
+  contourHeight?: number;
   kind: 'blister' | 'suelto' | 'otro';
   page_url: string | null;
   author: string | null;
@@ -59,7 +61,7 @@ export function FotosFicha({ fotos, alt, color, width, eager, stageClass, childr
         {...(conPestanas ? { role: 'tabpanel', id: `${base}-p`, 'aria-labelledby': `${base}-t${i}` } : {})}
       >
         {children}
-        <CarImage key={f?.url ?? 'nada'} src={f?.url} alt={altDe(f)} color={color} width={width} eager={eager} vertical={vertical} />
+        <CarImage key={f?.url ?? 'nada'} src={f?.url} alternatives={f?.alternatives} contourHeight={f?.contourHeight} alt={altDe(f)} color={color} width={width} eager={eager} vertical={vertical} />
       </div>
       {(conPestanas || (f && f.page_url)) && (
         <div className="ff-bar">

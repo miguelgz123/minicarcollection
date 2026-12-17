@@ -1,7 +1,6 @@
 'use server';
 
-// Carrito y caja del mercado (lógica en lib/carrito.mjs). Sin pasarela de pago: la caja reserva los anuncios y abre
-// un trato por cada uno, como «Lo quiero» con el vendedor ya conforme; el pago y el envío se acuerdan en el trato.
+// La caja reserva y genera un pedido por vendedor. Cada vendedor cobra desde su propia cuenta.
 
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
@@ -48,7 +47,7 @@ export async function checkoutCart(fd: FormData) {
   const back = solo ? `/carrito/caja?l=${ids[0]}` : '/carrito/caja';
   const user = await requireUser(back);
   if (!allow(`checkout:${user.id}`, 20, 3600)) redirect(`${back}${solo ? '&' : '?'}error=rate`);
-  const r = checkout(db, user, ids, Number(str(fd, 'total')));
+  const r = checkout(db, user, ids, Number(str(fd, 'total')),str(fd,'version'));
   if (!r.ok) {
     // No se ha reservado nada: vuelve a la caja, que enseña qué ha cambiado.
     const why = r.changed ? 'changed' : r.lost.length ? 'lost' : 'empty';

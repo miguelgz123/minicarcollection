@@ -1,3 +1,4 @@
+import { availableListing } from '@/lib/orders.mjs';
 import Link from 'next/link';
 import { ShopCard } from '@/components/ShopCard';
 import { carUrl } from '@/lib/format';
@@ -5,6 +6,7 @@ import { sales, shop, shopOf, type Shop } from '@/lib/market';
 import { carsByIds, listings, makerCounts, marks, offersOf, releasesByTier, salesOf } from '@/lib/queries';
 import { recommend } from '@/lib/recommend';
 import { logoFabricante } from '@/lib/logos-fabricantes';
+import { blisterSources } from '@/lib/portada';
 import { HERO_CARS, TRIO } from '@/lib/site';
 import type { Demo } from './data';
 import { Escaparate } from './Escaparate';
@@ -90,7 +92,7 @@ function Spotlight({ d }: { d: Demo }) {
   if (!live.length) return null;
   const { id, s } = live[Math.floor(Date.now() / 864e5) % live.length];
   const car = carsByIds([id])[0];
-  const who = listings({ where: `l.status = 'active' AND l.car_id = ?`, params: [id], order: 'l.price ASC', limit: 4 });
+  const who = listings({ where: `${availableListing()} AND l.car_id = ?`, params: [id], order: 'l.price ASC', limit: 4 });
   const p = s.points.map((x) => x.price);
   const lo = Math.min(...p), hi = Math.max(...p), span = hi - lo || 1;
   const xy = p.map((v, i) => [(i * 600) / (p.length - 1), 130 - ((v - lo) / span) * 110] as const);
@@ -151,7 +153,7 @@ export function HomeMercado({ d, children }: { d: Demo; children?: React.ReactNo
   const cars = carsByIds(TRIO.map((x) => x.id));
   const trio = TRIO.flatMap((x): TrioItem[] => {
     const c = cars.find((y) => y.id === x.id);
-    return c ? [{ id: c.id, href: carUrl(c.id), img: x.photo, h: x.h, path: x.path, car: x.car, bub: x.bub, name: c.name, sub: [c.year, c.brand].filter(Boolean).join(' · ') }] : [];
+    return c ? [{ id: c.id, href: carUrl(c.id), photos: blisterSources(x), code: x.ref, h: x.h, path: x.path, car: x.car, bub: x.bub, name: c.name, sub: [c.year, c.brand].filter(Boolean).join(' · ') }] : [];
   });
 
   // Escaparate: una selección por pestaña. Sin anuncios todavía, los coches más codiciados del año, sin precio inventado.
@@ -174,7 +176,7 @@ export function HomeMercado({ d, children }: { d: Demo; children?: React.ReactNo
       {/* Cabecera (boceto de Miguel, 11 dic): la ruleta de modelos bajo un arco, el titular a lo ancho y, debajo, lo que
           es la web a la izquierda y las dos entradas (Mercado de valores, Comprar / Vender) a la derecha. */}
       <section className="mk-hero">
-        {trio.length === 3 && <Trio items={trio} label={t('Piezas destacadas')} />}
+        {trio.length === 3 && <Trio initialNight={d.initialNight} items={[trio[2], trio[0], trio[1]]} label={t('Piezas destacadas')} />}
         <h1>{t('La colección & el mercado de los coches a escala')}</h1>
         <div className="mk-hero-foot">
           <div className="mk-points">
@@ -225,7 +227,7 @@ export function HomeMercado({ d, children }: { d: Demo; children?: React.ReactNo
       {!d.user && children}
 
       <section className="mk-sell">
-        <div><h2>{t('¿Tienes repetidos?')}</h2><p>{t('Publica en un minuto, pon tu precio y trata directamente con el comprador. Sin comisiones.')}</p></div>
+        <div><h2>{t('¿Tienes repetidos?')}</h2><p>{t('Fija tu precio y mira cuánto recibirás antes de publicar.')} <Link href="/planes">{t('Ver tarifas')} →</Link></p></div>
         <Link href="/vender" className="fe-btn solid">{t('Vender un coche')}</Link>
       </section>
     </div>

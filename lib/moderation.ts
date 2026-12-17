@@ -5,7 +5,7 @@ import type { User } from './auth';
 // En producción se identifican por su número de usuario (ADMIN_USER_IDS="1,7"), no por el nombre: un nombre
 // se puede volver a registrar si la cuenta se borra, un número no se repite.
 const adminIds = () => (process.env.ADMIN_USER_IDS ?? '').split(',').map((x) => Number(x.trim())).filter((n) => Number.isInteger(n) && n > 0);
-export const isAdmin = (u: User | null | undefined) =>
+export const isAdmin = (u: Pick<User,'id'|'username'> | null | undefined) =>
   !!u && (adminIds().includes(u.id) || (process.env.NODE_ENV !== 'production' && u.username === 'demo'));
 
 // «car»: ficha de catálogo aportada por un coleccionista (cars.added_by). Como cars.id es texto y reports.target_id

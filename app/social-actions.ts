@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { get, run, tx } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { carUrl } from '@/lib/format';
+import { audit } from '@/lib/commerce';
 import { isAdmin } from '@/lib/moderation';
 import { allow, safePath } from '@/lib/safe';
 import { MAX_LISTS, MAX_LIST_ITEMS, SUGGEST_KINDS } from '@/lib/social';
@@ -120,6 +121,10 @@ export async function resolveSuggestion(fd: FormData) {
   const user = await requireUser('/admin/sugerencias');
   if (!isAdmin(user)) redirect('/');
   const status = str(fd, 'status') === 'done' ? 'done' : 'dismissed';
-  run(`UPDATE suggestions SET status = ?, resolved_at = datetime('now') WHERE id = ? AND status = 'open'`, status, Number(str(fd, 'id')));
+  const id=Number(str(fd, 'id'));
+  tx(()=>{
+    if (run(`UPDATE suggestions SET status = ?, resolved_at = datetime('now') WHERE id = ? AND status = 'open'`,status,id).changes)
+      audit(user.id,'suggestion.'+status,'#'+id,'');
+  });
   redirect('/admin/sugerencias');
 }

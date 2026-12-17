@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { fitsBlister } from '@/lib/blister.mjs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/components/i18n';
 
 /** Un modelo de la ruleta: su ficha, la foto de su blíster con la silueta del cartón (lib/site.ts, TRIO), el nombre y
  *  una línea corta debajo (año · marca). */
-export type TrioItem = { id: string; href: string; img: string; h: number; path: string; car: string; bub: [number, number, number, number]; name: string; sub: string };
+export type TrioItem = { id: string; href: string; photos: string[]; code: string; h: number; path: string; car: string; bub: [number, number, number, number]; name: string; sub: string };
 
 // Relieve del blíster, en capas apiladas (todo en proporción al ancho del cartón, --w): canto del cartón, coche y plástico.
 const CANTO = [1, 2, 3, 4, 5, 6, 7];
@@ -31,10 +32,17 @@ const TURN = 900; // lo que dura el giro en CSS (.trio-it, transition: transform
  *   un lado al otro por detrás del del frente va invisible: así nunca se ven tres cartones ni tres nombres amontonados.
  * No depende de la cabecera en la que va: es una pieza suelta que se puede poner en cualquier otra disposición.
  */
-export function Trio({ items, label }: { items: TrioItem[]; label: string }) {
+export function Trio({ items, label, initialNight=false }: { items: TrioItem[]; label: string; initialNight?: boolean }) {
   const { t } = useI18n();
-  const [at, setAt] = useState(0);
-  const [from, setFrom] = useState(0);
+  const [at, setAt] = useState(initialNight?2:0);
+  // Solo se prueba otra resolución de la misma fotografía. Nunca se sustituye el cartón.
+  const [images,setImages] = useState<Record<string,{index:number;loaded:boolean}>>({});
+  const result = (id:string,index:number,loaded:boolean) => setImages(prev=>{
+    const current=prev[id];
+    if ((current?.index??0)!==index || current?.loaded) return prev;
+    return {...prev,[id]:{index:loaded?index:index+1,loaded}};
+  });
+  const [from, setFrom] = useState(at);
   const [turning, setTurning] = useState(false);
   const stop = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [auto, setAuto] = useState(true);
@@ -44,6 +52,24 @@ export function Trio({ items, label }: { items: TrioItem[]; label: string }) {
   const hits = useRef<(HTMLElement | null)[]>([]);
   const focusFront = useRef(false);
   const n = items.length;
+  const unavailable=items.every(item=>(images[item.id]?.index??0)>=item.photos.length);
+
+  // Las dos composiciones de portada. Al girar a mano siempre prevalece la elección del visitante.
+  useEffect(()=>{
+    if(!auto) return;
+    const root=document.documentElement;
+    let last:boolean|undefined;
+    const arrange=()=>{
+      const dark=root.classList.contains('noche');
+      if(last===dark) return;
+      last=dark;
+      setAt(dark?2:0);
+    };
+    arrange();
+    const observer=new MutationObserver(arrange);
+    observer.observe(root,{attributes:true,attributeFilter:['class']});
+    return ()=>observer.disconnect();
+  },[auto]);
 
   // Cada cambio recuerda de dónde venía (para saber qué cartón cruza por detrás) y marca el giro hasta que acaba.
   const go = useCallback((to: (a: number) => number) => {
@@ -66,13 +92,13 @@ export function Trio({ items, label }: { items: TrioItem[]; label: string }) {
 
   useEffect(() => {
     const el = box.current;
-    if (!el || !auto || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!el || unavailable || !auto || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let seen = true;
     const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; });
     io.observe(el);
     const id = setInterval(() => { if (seen && !hold.current && document.visibilityState === 'visible') turn(1); }, EVERY);
     return () => { clearInterval(id); io.disconnect(); };
-  }, [auto, turn]);
+  }, [auto, turn, unavailable]);
 
   // El cartón del frente se inclina un poco hacia el ratón.
   const lean = (e: React.PointerEvent) => {
@@ -84,6 +110,13 @@ export function Trio({ items, label }: { items: TrioItem[]; label: string }) {
     el.classList.add('lean');
   };
   const rest = () => { hold.current = false; box.current?.classList.remove('lean'); };
+
+  if (unavailable) return <div className="trio-links" role="group" aria-label={label}>
+    {[items[(at+n-1)%n],items[at],items[(at+1)%n]].map(item=><Link key={item.id} href={item.href}>
+      <small>{item.sub} · {item.code}</small><strong>{item.name}</strong>
+    </Link>)}
+    <button className="link" onClick={()=>setImages({})}>{t('Volver a cargar las fotos originales')}</button>
+  </div>;
 
   return (
     <div className={`trio${turning ? ' gira' : ''}`} role="group" aria-roledescription={t('carrusel')} aria-label={label} ref={box}
@@ -105,23 +138,43 @@ export function Trio({ items, label }: { items: TrioItem[]; label: string }) {
           const sil = `url(#sil-${c.id})`;
           const car = `url(#car-${c.id})`;
           const [x, y, w, h] = c.bub;
+          const index=images[c.id]?.index??0;
+          const src=c.photos[index];
+          const loaded=images[c.id]?.loaded;
+          const checkPhoto=(el:HTMLImageElement)=>result(c.id,index,fitsBlister(el.naturalWidth,el.naturalHeight,c.h));
           const caja = { left: `${(x / 542) * 100}%`, top: `${(y / c.h) * 100}%`, width: `${(w / 542) * 100}%`, height: `${(h / c.h) * 100}%` };
           // Siempre el mismo contenedor (para que el giro se anime); solo cambia el control que lleva encima.
           return (
             <div key={c.id} className={`trio-it p${pos}${cross ? ' cruza' : ''}`}>
-              <div className="bl" aria-hidden={pos ? true : undefined}>
-                <svg className="bl-sil" aria-hidden="true"><clipPath id={`sil-${c.id}`} clipPathUnits="objectBoundingBox"><path d={c.path} transform={`scale(${1 / 542} ${1 / c.h})`} /></clipPath><clipPath id={`car-${c.id}`} clipPathUnits="objectBoundingBox"><path d={c.car} transform={`scale(${1 / 542} ${1 / c.h})`} /></clipPath></svg>
-                <div className="bl-giro">
+              {src ? <div className="bl" aria-hidden={pos ? true : undefined}>
+                <svg className="bl-sil" aria-hidden="true">
+                  <clipPath id={`sil-${c.id}`} clipPathUnits="objectBoundingBox">
+                    <path clipRule="evenodd" d={c.path} transform={`scale(${1/542} ${1/c.h})`}/>
+                  </clipPath>
+                  <clipPath id={`car-${c.id}`} clipPathUnits="objectBoundingBox">
+                    <path d={c.car} transform={`scale(${1/542} ${1/c.h})`}/>
+                  </clipPath>
+                </svg>
+                <div className="bl-giro" data-loaded={loaded?'1':'0'}>
                   {CANTO.map((k) => <i key={k} className="bl-canto" style={{ clipPath: sil, transform: `translateZ(${-k}px)` }} />)}
-                  <span className="bl-foto"><img src={c.img} alt="" draggable={false} fetchPriority={i === 0 ? 'high' : undefined} decoding="async" style={{ clipPath: sil }} /></span>
+                  <span className="bl-foto">
+                    <img key={src} src={src} alt={c.name+' · '+c.code} draggable={false} fetchPriority={pos===0?'high':undefined}
+                      decoding="async" referrerPolicy="no-referrer" style={{clipPath:sil}}
+                      onLoad={e=>checkPhoto(e.currentTarget)} onError={()=>result(c.id,index,false)}
+                      ref={el=>{if(el?.complete && !loaded) checkPhoto(el);}}/>
+                  </span>
                   <i className="bl-luz" style={{ clipPath: sil }} />
                   <i className="bl-base" style={caja} />
                   <span className="bl-sombra"><i style={{ clipPath: car }} /></span>
-                  {COCHE.map((k) => <img key={k} className={k === 1 ? 'bl-coche' : 'bl-coche lado'} src={c.img} alt="" draggable={false} decoding="async" style={{ clipPath: car, transform: `translateZ(calc(var(--w) * ${(0.012 + k * 0.145).toFixed(4)}))` }} />)}
+                  {loaded && COCHE.map(k=>{
+                    const style={clipPath:car,transform:`translateZ(calc(var(--w) * ${(0.012+k*0.145).toFixed(4)}))`};
+                    const cls=k===1?'bl-coche':'bl-coche lado';
+                    return <img key={k} className={cls} src={src} referrerPolicy="no-referrer" alt="" draggable={false} decoding="async" style={style}/>;
+                  })}
                   {/* el plástico se estrecha y se redondea hacia delante, como una burbuja moldeada */}
                   {PLASTICO.map((k) => <i key={k} className={k === 1 ? 'bl-cara' : 'bl-pared'} style={{ ...caja, transform: `translateZ(calc(var(--w) * ${(k * 0.205).toFixed(4)})) scale(${(1 - 0.05 * k ** 4).toFixed(4)}, ${(1 - 0.09 * k ** 4).toFixed(4)})` }} />)}
                 </div>
-              </div>
+              </div> : <div className="trio-missing"><strong>{c.code}</strong><span>{t('Foto no disponible')}</span></div>}
               <p className="trio-cap" aria-hidden={pos ? true : undefined}><strong>{c.name}</strong>{c.sub && <span>{c.sub}</span>}</p>
               {pos === 0 ? (
                 <Link ref={ref} href={c.href} className="trio-hit" aria-label={c.name} draggable={false}

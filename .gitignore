@@ -33,3 +33,6 @@ GoogleService-Info.plist
 *.p12
 *.mobileprovision
 android/app/release/
+
+# Fotos originales de portada con autorización local, sin redistribución en git
+public/hero/originales/

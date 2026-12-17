@@ -2,6 +2,7 @@ import { carsByIds, currentYear, marketCars, newReleases, stats, tierTiles, topB
 import { statSync } from 'node:fs';
 import path from 'node:path';
 import { HERO_CARS, SITE } from '@/lib/site';
+import { pickedModo } from '@/lib/modo';
 import { currentUser } from '@/lib/auth';
 import { i18n } from '@/lib/i18n';
 
@@ -50,6 +51,7 @@ export async function demoData(first: string) {
   if (at > 0) heroes = [...heroes.slice(at), ...heroes.slice(0, at)];
   return {
     t, tn, num, money, date, user, year, heroes,
+    initialNight:(await pickedModo())==='noche',
     s: stats(),
     fresh: newReleases(year, 10),
     brands: topBrands(8),

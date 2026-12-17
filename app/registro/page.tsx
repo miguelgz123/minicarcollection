@@ -20,7 +20,16 @@ export default async function Registro({ searchParams }: { searchParams: Promise
       <h1>{t('Crea tu garaje')}</h1>
       <Flash error={sp.error} />
       <form action={register} className="form-col">
-        <input type="hidden" name="next" value={sp.next ?? '/garaje'} />
+        <input type="hidden" name="next" value={sp.next ?? ''} />
+        <label>{t('Quiero empezar por')}
+          <select name="interest" defaultValue="collector" aria-describedby="interest-help">
+            <option value="collector">{t('Organizar mi colección')}</option>
+            <option value="buyer">{t('Comprar miniaturas')}</option>
+            <option value="seller">{t('Vender como particular')}</option>
+            <option value="tienda">{t('Vender como profesional')}</option>
+          </select>
+          <span id="interest-help" className="small">{t('Una sola cuenta para coleccionar, comprar y vender. Elegir un perfil profesional es gratis.')}</span>
+        </label>
         <label>{t('Usuario')}<input name="username" autoComplete="username" required minLength={3} maxLength={20} pattern="[A-Za-z0-9_]+" autoFocus aria-describedby="u-help" />
           <span id="u-help" className="small">{t('De 3 a 20 letras, números o guion bajo. Es el nombre que verán los demás.')}</span></label>
         <label>{t('Contraseña (mínimo 8 caracteres)')}<input name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={200} /></label>

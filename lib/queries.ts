@@ -1,3 +1,4 @@
+import { availableListing } from './orders.mjs';
 import { memo } from './memo';
 import { own } from './own';
 import { all, get } from './db';
@@ -105,7 +106,7 @@ export function scope(f: Filters) {
   if (ctry) { where.push(`c.country IN (${ctry.names.map(() => '?').join(',')})`); params.push(...ctry.names); }
   // Estos filtros van por rid (la clave interna) y no con EXISTS por coche: así no hace falta leer cada ficha
   // para sacar su id, y «en venta» baja de unos 100 ms a menos de 1 ms (medido en trabajo/servidor/).
-  if (f.selling) where.push(`c.rid IN (SELECT c2.rid FROM listings l JOIN cars c2 ON c2.id = l.car_id WHERE l.status = 'active')`);
+  if (f.selling) where.push(`c.rid IN (SELECT c2.rid FROM listings l JOIN cars c2 ON c2.id = l.car_id WHERE ${availableListing()})`);
   if (f.userId && f.mine === 'tengo') { where.push('c.rid IN (SELECT c2.rid FROM garage g JOIN cars c2 ON c2.id = g.car_id WHERE g.user_id = ?)'); params.push(f.userId); }
   if (f.userId && f.mine === 'falta') { where.push('c.rid NOT IN (SELECT c2.rid FROM garage g JOIN cars c2 ON c2.id = g.car_id WHERE g.user_id = ?)'); params.push(f.userId); }
   if (f.userId && f.mine === 'deseo') { where.push('c.rid IN (SELECT c2.rid FROM wishlist wl JOIN cars c2 ON c2.id = wl.car_id WHERE wl.user_id = ?)'); params.push(f.userId); }
@@ -205,7 +206,7 @@ export function searchModels(f: Filters, userId?: number) {
       : [];
     const market = all<Key & { n: number; p: number }>(
       `SELECT c.casting, c.maker, COUNT(*) n, MIN(l.price) p FROM listings l JOIN cars c ON c.id = l.car_id
-       WHERE l.status = 'active' AND c.casting IN (${marks}) GROUP BY c.maker, c.casting`,
+       WHERE ${availableListing()} AND c.casting IN (${marks}) GROUP BY c.maker, c.casting`,
       ...names,
     );
     for (const r of rows) {
@@ -232,24 +233,26 @@ export const years = memo(() =>
   all<{ year: number }>('SELECT DISTINCT year FROM cars WHERE year IS NOT NULL ORDER BY year DESC').map((r) => r.year));
 
 export type Listing = {
+  revision:number; shipping:number; domestic:string|null; base_cents:number|null; tariff_id:number|null; card_condition:string|null;
   id: number; seller_id: number; seller: string; seller_location: string | null; seller_public: number; car_id: string;
   /** 'tienda' (vendedor profesional) o 'particular', como lo marca el vendedor en su cuenta. */
-  seller_type: string;
+  seller_type: string; seller_country: string|null;
   garage_id: number | null; price: number; condition: string; packaging: string; is_lot: number;
   description: string | null; status: string; buyer_id: number | null; buyer: string | null;
   created_at: string; sold_at: string | null; photo: string | null;
   name: string; year: number | null; series: string | null; color: string | null;
   image_url: string | null; est_price: number; tier: string;
 };
-const LISTING_SELECT = `SELECT l.*, u.username seller, u.location seller_location, u.public seller_public, u.seller_type, b.username buyer,
+const LISTING_SELECT = `SELECT l.*, u.username seller, u.location seller_location, u.public seller_public, u.seller_type, b.username buyer, m.country seller_country,
   c.name, c.year, c.series, c.color, c.image_url, c.est_price, c.tier
   FROM listings l JOIN cars c ON c.id = l.car_id JOIN users u ON u.id = l.seller_id
+  LEFT JOIN merchants m ON m.user_id = u.id
   LEFT JOIN users b ON b.id = l.buyer_id`;
 
-export function listings(opts: { where?: string; params?: (string | number)[]; order?: string; limit?: number } = {}) {
+export function listings(opts: { where?: string; params?: (string | number)[]; order?: string; limit?: number; offset?: number } = {}) {
   return all<Listing>(
-    `${LISTING_SELECT} ${opts.where ? 'WHERE ' + opts.where : ''} ORDER BY ${opts.order ?? 'l.created_at DESC'} LIMIT ${opts.limit ?? 60}`,
-    ...(opts.params ?? []),
+    `${LISTING_SELECT} ${opts.where ? 'WHERE ' + opts.where : ''} ORDER BY ${opts.order ?? 'l.created_at DESC'}, l.id DESC LIMIT ? OFFSET ?`,
+    ...(opts.params ?? []), opts.limit ?? 60, opts.offset ?? 0,
   );
 }
 export const getListing = (id: number) => all<Listing>(`${LISTING_SELECT} WHERE l.id = ? LIMIT 1`, id)[0];
@@ -282,7 +285,7 @@ export const stats = memo(function () {
   return get<{ cars: number; castings: number; miny: number; maxy: number; active: number; photos: number }>(
     `SELECT (SELECT COUNT(*) FROM cars WHERE kind = 'car') cars, (SELECT COUNT(*) FROM (SELECT 1 FROM cars WHERE kind = 'car' GROUP BY maker, casting)) castings,
       (SELECT MIN(year) FROM cars) miny, (SELECT MAX(year) FROM cars) maxy,
-      (SELECT COUNT(*) FROM listings WHERE status = 'active') active,
+      (SELECT COUNT(*) FROM listings l WHERE ${availableListing()}) active,
       (SELECT COUNT(*) FROM cars WHERE image_url IS NOT NULL) photos`,
   )!;
 }, 60);
@@ -297,7 +300,7 @@ export function offersOf(ids: string[]) {
   const m: Record<string, Offer> = {};
   if (ids.length === 0) return m;
   const rows = all<{ car_id: string; n: number; p: number }>(
-    `SELECT car_id, COUNT(*) n, MIN(price) p FROM listings WHERE status = 'active' AND car_id IN (${ids.map(() => '?').join(',')}) GROUP BY car_id`,
+    `SELECT car_id, COUNT(*) n, MIN(price) p FROM listings l WHERE ${availableListing()} AND car_id IN (${ids.map(() => '?').join(',')}) GROUP BY car_id`,
     ...ids,
   );
   for (const r of rows) m[r.car_id] = { n: r.n, from: r.p };
@@ -331,8 +334,8 @@ export type Wish = Car & { wished_at: string; min_price: number | null; listing_
 export function wishlistOf(userId: number) {
   return all<Wish>(
     `SELECT c.*, w.created_at wished_at,
-       (SELECT MIN(l.price) FROM listings l WHERE l.car_id = c.id AND l.status = 'active' AND l.seller_id != ?) min_price,
-       (SELECT l.id FROM listings l WHERE l.car_id = c.id AND l.status = 'active' AND l.seller_id != ? ORDER BY l.price LIMIT 1) listing_id
+       (SELECT MIN(l.price) FROM listings l WHERE l.car_id = c.id AND ${availableListing()} AND l.seller_id != ?) min_price,
+       (SELECT l.id FROM listings l WHERE l.car_id = c.id AND ${availableListing()} AND l.seller_id != ? ORDER BY l.price LIMIT 1) listing_id
      FROM wishlist w JOIN cars c ON c.id = w.car_id WHERE w.user_id = ?
      ORDER BY (min_price IS NULL), w.created_at DESC`,
     userId, userId, userId,
@@ -435,7 +438,7 @@ export const brandList = memo(() =>
 export function marketCars(limit = 12) {
   return all<Car>(
     `SELECT c.*, MAX(l.created_at) latest FROM listings l JOIN cars c ON c.id = l.car_id
-     WHERE l.status = 'active' GROUP BY c.id ORDER BY latest DESC LIMIT ${limit}`,
+     WHERE ${availableListing()} GROUP BY c.id ORDER BY latest DESC LIMIT ${limit}`,
   );
 }
 

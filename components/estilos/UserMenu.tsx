@@ -17,7 +17,7 @@ export function Avatar({ name }: { name: string | null }) {
 }
 
 /** Rutas que cuentan como «del usuario» para marcar el botón en la barra del móvil. */
-const MINE = ['/garaje', '/tratos', '/ventas', '/listas', '/lista', '/cuenta', '/siguiendo', '/login', '/registro'];
+const MINE = ['/admin','/pedidos','/pedido','/planes','/garaje', '/tratos', '/ventas', '/listas', '/lista', '/cuenta', '/siguiendo', '/login', '/registro'];
 
 /**
  * Menú desplegable del usuario (patrón «disclosure»): un botón con su avatar abre la lista de enlaces.
@@ -26,7 +26,7 @@ const MINE = ['/garaje', '/tratos', '/ventas', '/listas', '/lista', '/cuenta', '
  * `tab`: versión para la barra inferior del móvil (abre hacia arriba y lleva etiqueta debajo del icono).
  * `icon`: en la barra de escritorio el botón es el icono de usuario de siempre, no la inicial (Miguel, 10 dic).
  */
-export function UserMenu({ user, unread, modo, tab, icon, className }: { user: string | null; unread: number; modo?: boolean; tab?: boolean; icon?: boolean; className?: string }) {
+export function UserMenu({ user, unread, modo, tab, icon, className,admin }: { admin?:boolean;user: string | null; unread: number; modo?: boolean; tab?: boolean; icon?: boolean; className?: string }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -61,6 +61,7 @@ export function UserMenu({ user, unread, modo, tab, icon, className }: { user: s
         {user && <p className="um-who"><Avatar name={user} /><span>@{user}</span></p>}
         {user && !tab && <ul className="um-sell"><li><Link href={sellLink(t)[0]}>{sellLink(t)[1]}</Link></li></ul>}
         <ul>
+          {admin && <li><Link href="/admin">{t('Administración')}</Link></li>}
           {links.map(([h, l]) => (
             <li key={h}><Link href={h}>{l}{h === '/tratos' && badge && <b aria-label={t('{n} sin leer', { n: unread })}>{badge}</b>}</Link></li>
           ))}

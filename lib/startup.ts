@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { db, get, run } from './db';
+import { paymentMode } from './orders.mjs';
 import { isTrial, problems, warnings } from './config.mjs';
 import { sweepDeals } from './dealcore.mjs';
 import { logError } from './errlog.mjs';
@@ -14,8 +15,9 @@ export function startServer() {
     return;
   }
   const bad = problems(process.env, {
-    // «demo» es un nombre reservado: solo existe si se han cargado los datos de ejemplo.
-    demoUsers: get<{ n: number }>("SELECT COUNT(*) n FROM users WHERE username = 'demo'")!.n,
+    // Una base local tampoco es apta para producción tras borrar la cuenta reservada.
+    demoUsers: get<{ n: number }>(`SELECT EXISTS(SELECT 1 FROM users WHERE username='demo')
+      OR EXISTS(SELECT 1 FROM payment_orders WHERE mode='sandbox') AS n`)!.n,
     cars: get<{ n: number }>('SELECT COUNT(*) n FROM cars')!.n,
   });
   if (bad.length) {
@@ -24,6 +26,7 @@ export function startServer() {
     process.exit(1);
   }
   for (const w of warnings(process.env)) console.warn(`[arranque] Aviso: ${w}`);
+  if (paymentMode()==='disabled') console.warn('[arranque] Cobros en pausa. Consulta docs/marketplace.md para activar Stripe.');
   if (!process.env.ADMIN_USER_IDS) console.warn('[arranque] Sin ADMIN_USER_IDS no hay moderadores: regístrate y pon tu número de usuario.');
   setTimeout(housekeeping, 60_000).unref();
   setInterval(housekeeping, 3_600_000).unref();

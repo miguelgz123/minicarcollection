@@ -1,12 +1,15 @@
+import { availableListing } from '@/lib/orders.mjs';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CarImage } from '@/components/CarImage';
+import { modelPhotos } from '@/lib/portada';
 import { FotosFicha } from '@/components/FotosFicha';
-import { fotosFicha } from '@/lib/fotos.mjs';
 import { PrecioRef } from '@/components/PrecioRef';
 import { preciosDe, rangosFicha } from '@/lib/precios';
-import { PriceChart, Stars, TierBadge } from '@/components/ui';
+import { offerFilters, sellerClause } from '@/lib/market';
+import { countryName } from '@/lib/countries';
+import { MorePages, PriceChart, Stars, TierBadge } from '@/components/ui';
 import { scores } from '@/lib/deals';
 import { flat, decode } from '@/lib/safe';
 import { listsForCar } from '@/lib/social';
@@ -43,11 +46,26 @@ export default async function CarPage({ params, searchParams }: Props) {
   if (!car) notFound();
   const user = await currentUser();
   const { t, tn, money, date, locale } = await i18n();
-  const order = sp.orden === 'recientes' ? 'l.created_at DESC' : 'l.price ASC';
-  const onSale = listings({ where: `l.status = 'active' AND l.car_id = ?`, params: [car.id], order, limit: 100 });
-  const fmt = PACKAGINGS.find((p) => p === sp.formato && onSale.some((l) => l.packaging === p));
-  const forSale = fmt ? onSale.filter((l) => l.packaging === fmt) : onSale;
-  const lowest = (list: typeof onSale) => list.reduce<(typeof onSale)[number] | null>((a, l) => (a == null || l.price < a.price ? l : a), null);
+  const offers=offerFilters(sp);
+  const {where,params:values}=sellerClause(offers);
+  const orderByTotal=sp.orden==='entregado';
+  const bestOrder=orderByTotal?'ROUND(l.price*100)+l.shipping,l.price,l.id':'l.price,l.shipping,l.id';
+  const order = sp.orden === 'recientes' ? 'l.created_at DESC' : bestOrder;
+  const criteria=(format?:string)=>({
+    where:where+' AND l.car_id=?'+(format?' AND l.packaging=?':''),
+    params:[...values,car.id,...(format?[format]:[])],
+  });
+  const counts=all<{packaging:string;n:number}>(`SELECT l.packaging,COUNT(*) n FROM listings l
+    JOIN users u ON u.id=l.seller_id WHERE ${where} AND l.car_id=? GROUP BY l.packaging`,...values,car.id);
+  const fmt=PACKAGINGS.find(p=>p===sp.formato && counts.some(row=>row.packaging===p));
+  const offerCount=counts.reduce((sum,row)=>sum+(!fmt || fmt===row.packaging?row.n:0),0);
+  const pages=Math.max(1,Math.ceil(offerCount/30));
+  const page=Math.min(pages,Math.max(1,parseInt(sp.pag??'',10)||1));
+  const forSale=listings({...criteria(fmt),order,limit:30,offset:(page-1)*30});
+  const lowest=(format?:string)=>listings({...criteria(format),order:`l.seller_id=${user?.id??0},${bestOrder}`,limit:1})[0];
+  const featured=offerCount?lowest(fmt):undefined;
+  const buy=featured?.seller_id===user?.id?undefined:featured;
+  const finalPrice=(l:typeof forSale[number])=>l.price+(orderByTotal?l.shipping/100:0);
   const myLists = user ? listsForCar(user.id, car.id) : [];
   const inLists = myLists.filter((l) => l.has).length;
   const ebay = ebayUrl(car, locale);
@@ -55,8 +73,7 @@ export default async function CarPage({ params, searchParams }: Props) {
     ? t('Enlace de afiliado: sales de {site} y, si compras allí, podemos recibir una comisión sin coste para ti.', { site: SITE.name })
     : t('Enlace externo: sales de {site}. Lo que compres allí queda fuera de nuestros tratos.', { site: SITE.name });
   const rep = scores(forSale.map((l) => l.seller_id));
-  const cheapest = lowest(forSale)?.price ?? null;
-  const buy = lowest(forSale.filter((l) => l.seller_id !== user?.id));
+  const cheapest=featured ? finalPrice(featured):null;
   const inCart = user ? cartIds(db, user.id) : new Set<number>();
   const sold = listings({ where: `l.status = 'sold' AND l.car_id = ?${fmt ? ' AND l.packaging = ?' : ''}`, params: fmt ? [car.id, fmt] : [car.id], order: 'l.sold_at DESC', limit: 8 });
   const sales = salesOf(car.id, fmt);
@@ -67,24 +84,27 @@ export default async function CarPage({ params, searchParams }: Props) {
   // Las demás versiones del modelo; primero las que se pueden comprar.
   const others = car.casting ? all<Car>(
     `SELECT * FROM cars c WHERE casting = ? AND maker = ? AND id != ?
-     ORDER BY EXISTS (SELECT 1 FROM listings l WHERE l.car_id = c.id AND l.status = 'active') DESC, (image_url IS NULL), year DESC LIMIT 14`,
+     ORDER BY EXISTS (SELECT 1 FROM listings l WHERE l.car_id = c.id AND ${availableListing()}) DESC, (image_url IS NULL), year DESC LIMIT 14`,
     car.casting, car.maker, car.id,
   ) : [];
   const m = marks(user?.id, [car.id, ...others.map((c) => c.id)]);
   const ctx = seriesContext(user?.id, car);
   const owned = m.owned[car.id] ?? 0;
-  const url = (q: { formato?: string; orden?: string }, hash = '') => {
-    const qs = new URLSearchParams(Object.entries(q).filter((e): e is [string, string] => !!e[1])).toString();
+  const hasFilters=Object.values(offers).some(Boolean);
+  const url = (q: { formato?: string; orden?: string; pag?: number }, hash = '') => {
+    const query=new URLSearchParams();
+    for(const [k,v] of Object.entries({...offers,...q})) if(v!=null) query.set(k,String(v));
+    const qs=query.toString();
     return `${carUrl(car.id)}${qs ? `?${qs}` : ''}${hash}`;
   };
-  const orden = sp.orden === 'recientes' ? 'recientes' : undefined;
+  const orden = sp.orden === 'recientes' ? 'recientes' : orderByTotal?'entregado':undefined;
   const sell = `/vender?coche=${encodeURIComponent(car.id)}`;
   // Fabricante del juguete (Hot Wheels, Matchbox…): su página y el enlace al modelo dentro de esa marca.
   const fab = slugDeMarca(car.maker);
   const modelHref = `/descubrir?casting=${encodeURIComponent(car.casting ?? '')}${fab ? `&fab=${fab}` : ''}`;
   const wiki = wikiDeUrl(car.source_url);
   // Fotos de la ficha (car_photos): en su blíster y fuera, cada una con su crédito. Sin ellas, la imagen de siempre.
-  const fotos = fotosFicha(db, car).map((f) => ({ ...f, wiki: wikiDeUrl(f.page_url) }));
+  const fotos=modelPhotos(car);
   const conCredito = fotos.some((f) => f.page_url);
   // Denuncia de fichas de usuario: no a sí mismo (reportTarget no lo admite).
   const denunciaHref = car.added_by != null && !car.source_url && car.added_by !== user?.id ? fichaDenunciaHref(car.id) : undefined;
@@ -134,11 +154,14 @@ export default async function CarPage({ params, searchParams }: Props) {
           <h1>{car.name}</h1>
           <p className="fc-sub">{[car.color, car.toy_number].filter(Boolean).join(' · ')}</p>
 
-          {onSale.length > 0 && (
+          {hasFilters && <p className="fc-note">
+            {offers.destino?t('Envío a {country}',{country:countryName(offers.destino,locale)}):t('Filtros del mercado')} · <Link href={carUrl(car.id)}>{t('Ver todas las ofertas')}</Link>
+          </p>}
+          {offerCount > 0 && (
             <nav className="fc-fmt" aria-label={t('Formato')}>
               {[undefined, ...PACKAGINGS].map((p) => {
-                const low = lowest(p ? onSale.filter((l) => l.packaging === p) : onSale);
-                const inner = <><span>{p ? t(p) : t('Cualquiera')}</span><b>{low ? money(low.price) : '—'}</b></>;
+                const low = p===fmt?featured:lowest(p);
+                const inner = <><span>{p ? t(p) : t('Cualquiera')}</span><b>{low ? money(finalPrice(low)) : '—'}</b></>;
                 return low
                   ? <Link key={p ?? ''} href={url({ formato: p, orden })} scroll={false} replace aria-current={p === fmt ? 'true' : undefined}>{inner}</Link>
                   : <span key={p ?? ''} className="off">{inner}</span>;
@@ -148,14 +171,14 @@ export default async function CarPage({ params, searchParams }: Props) {
 
           <p className="fc-price">
             {cheapest != null
-              ? <><span>{forSale.length > 1 ? t('Desde') : t('Precio')}</span><strong>{money(cheapest)}</strong></>
-              : <><span>{t('A la venta')}</span><strong className="none">{t('Nadie lo vende')}</strong></>}
+              ? <><span>{orderByTotal?t('Precio con envío'):offerCount > 1 ? t('Desde') : t('Precio')}</span><strong>{money(cheapest)}</strong></>
+              : <><span>{t('A la venta')}</span><strong className="none">{hasFilters?t('Sin ofertas'):t('Nadie lo vende')}</strong></>}
           </p>
           {buy ? (
             <>
-              <Link href={`/carrito/caja?l=${buy.id}`} className="btn fc-go">{t('Comprar por {price}', { price: money(buy.price) })}</Link>
+              <Link href={`/carrito/caja?l=${buy.id}`} className="btn fc-go">{t('Comprar por {price}', { price: money(finalPrice(buy)) })}</Link>
               <CartButton listing={buy.id} name={car.name} on={inCart.has(buy.id)} />
-              <p className="fc-note">{t('De @{seller}', { seller: buy.seller })} · {t(buy.condition)} · {t(buy.packaging)}. {t('El pago y el envío los acordáis en el chat.')}</p>
+              <p className="fc-note">{t('De @{seller}', { seller: buy.seller })} · {t(buy.condition)} · {t(buy.packaging)}. {buy.shipping?t('{price} con envío',{price:money(buy.price+buy.shipping/100)}):t('Envío gratis')}. {t('Revisa el importe y el destino antes de pagar al vendedor.')}</p>
             </>
           ) : forSale.length > 0 ? (
             <Link href={`/anuncio/${forSale[0].id}`} className="btn fc-go">{t('Tu anuncio')}</Link>
@@ -250,18 +273,19 @@ export default async function CarPage({ params, searchParams }: Props) {
 
           <section id="vendedores">
             <header className="sec-head">
-              <h2>{t('Vendedores')} <span className="h-count">{forSale.length}</span></h2>
-              {forSale.length > 1 && (
+              <h2>{t('Vendedores')} <span className="h-count">{offerCount}</span></h2>
+              {offerCount > 1 && (
                 <p className="sortbar plain">
                   <span>{t('Ordenar:')}</span>
                   <Link href={url({ formato: fmt }, '#vendedores')} scroll={false} className={!orden ? 'on' : ''}>{t('Precio')}</Link>
-                  <Link href={url({ formato: fmt, orden: 'recientes' }, '#vendedores')} scroll={false} className={orden ? 'on' : ''}>{t('Recientes')}</Link>
+                  <Link href={url({ formato: fmt, orden: 'entregado' }, '#vendedores')} scroll={false} className={orderByTotal ? 'on' : ''}>{t('Precio con envío')}</Link>
+                  <Link href={url({ formato: fmt, orden: 'recientes' }, '#vendedores')} scroll={false} className={orden==='recientes' ? 'on' : ''}>{t('Recientes')}</Link>
                 </p>
               )}
             </header>
             {forSale.length === 0 ? (
           <div className="empty">
-            <p><strong>{t('Nadie vende este coche ahora mismo.')}</strong></p>
+            <p><strong>{hasFilters?t('No hay anuncios con esos filtros.'):t('Nadie vende este coche ahora mismo.')}</strong></p>
             <p>{t('Guárdalo en tu lista de deseos para tenerlo localizado, o sé el primero en ofrecerlo.')}</p>
             <p className="row center">
               <a href={ebay} target="_blank" rel="sponsored nofollow noopener" className="btn ghost">{t('Buscar este coche en eBay')} <span aria-hidden="true">↗</span></a>
@@ -271,7 +295,7 @@ export default async function CarPage({ params, searchParams }: Props) {
             ) : (
           <ul className="offers">
             {forSale.map((l) => (
-              <li key={l.id} className={l.price === cheapest ? 'offer best' : 'offer'}>
+              <li key={l.id} className={l.id === featured?.id ? 'offer best' : 'offer'}>
                 <Link href={`/anuncio/${l.id}`} className="offer-photo" aria-label={t('Ver el anuncio de @{seller}', { seller: l.seller })}>
                   {l.photo
                     ? <img src={listingPhoto(l.id, l.photo)} alt={t('Foto del vendedor: {name}', { name: l.name })} loading="lazy" />
@@ -279,17 +303,19 @@ export default async function CarPage({ params, searchParams }: Props) {
                 </Link>
                 <div className="offer-seller">
                   <strong><Link href={`/u/${encodeURIComponent(l.seller)}`}>@{l.seller}</Link></strong>
-                  <span className="muted small">{l.seller_location ?? t('Ubicación sin indicar')}</span>
+                  <span className="muted small">{[l.seller_location,countryName(l.seller_country,locale)].filter(Boolean).join(' · ') || t('Ubicación sin indicar')}</span>
                   <Stars score={rep[l.seller_id]} />
                 </div>
                 <div className="offer-item">
-                  <p><strong>{t(l.condition)}</strong> · {t(l.packaging)}</p>
+                  <p><strong>{t(l.condition)}</strong> · {t(l.packaging)}{l.card_condition && <> · {t(l.card_condition)}</>}</p>
+                  <p className="small muted">{l.domestic?t('Solo envíos a {country}',{country:countryName(l.domestic,locale)}):t('Envío internacional')}</p>
                   {l.description && <p className="muted small offer-desc">{l.description}</p>}
                   <p className="muted small">{t('Publicado el {date}', { date: date(l.created_at) })}</p>
                 </div>
                 <div className="offer-buy">
                   <strong className="offer-price">{money(l.price)}</strong>
-                  {l.price === cheapest && forSale.length > 1 && <span className="offer-tag">{t('El más barato')}</span>}
+                  <span className="small muted">{l.shipping?t('{price} con envío',{price:money(l.price+l.shipping/100)}):t('Envío gratis')}</span>
+                  {l.id===buy?.id && offerCount > 1 && <span className="offer-tag">{t('El más barato')}</span>}
                   {user?.id === l.seller_id
                     ? <Link href={`/anuncio/${l.id}`} className="btn sm ghost">{t('Tu anuncio')}</Link>
                     : <span className="offer-acts">
@@ -302,6 +328,7 @@ export default async function CarPage({ params, searchParams }: Props) {
             ))}
           </ul>
             )}
+        <MorePages page={page} pages={pages} href={pag=>url({formato:fmt,orden,pag},'#vendedores')}/>
         {forSale.length > 0 && (
           <p className="ebay-line small muted">
             {t('¿No te encaja ninguno?')} <a href={ebay} target="_blank" rel="sponsored nofollow noopener" className="ebay-link">{t('Buscar este coche en eBay')} <span aria-hidden="true">↗</span></a> · {ebayNote}
@@ -327,7 +354,7 @@ export default async function CarPage({ params, searchParams }: Props) {
 
       {buy && (
         <div className="fc-bar">
-          <span><small>{[forSale.length > 1 && t('Desde'), fmt && t(fmt)].filter(Boolean).join(' · ') || t('Precio')}</small><strong>{money(buy.price)}</strong></span>
+          <span><small>{[orderByTotal?t('Con envío'):offerCount > 1 && t('Desde'), fmt && t(fmt)].filter(Boolean).join(' · ') || t('Precio')}</small><strong>{money(finalPrice(buy))}</strong></span>
           <Link href={`/carrito/caja?l=${buy.id}`} className="btn">{t('Comprar')}</Link>
         </div>
       )}

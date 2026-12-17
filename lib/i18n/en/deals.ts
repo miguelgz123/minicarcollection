@@ -1,5 +1,8 @@
 // Tratos, mensajes, perfiles y buscador de coleccionistas.
+import { COMMERCE } from './commerce';
+
 export const DEALS: Record<string, string> = {
+  ...COMMERCE,
   // Lista de tratos
   'Mis tratos': 'My deals',
   'Mis anuncios': 'My listings',

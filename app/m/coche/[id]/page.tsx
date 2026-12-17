@@ -1,8 +1,8 @@
+import { availableListing } from '@/lib/orders.mjs';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FotosFicha } from '@/components/FotosFicha';
-import { fotosFicha } from '@/lib/fotos.mjs';
-import { wikiDeUrl } from '@/lib/marcas.mjs';
+import { modelPhotos } from '@/lib/portada';
 import { TierBadge } from '@/components/ui';
 import { PrecioRef } from '@/components/PrecioRef';
 import { preciosDe, rangosFicha } from '@/lib/precios';
@@ -38,10 +38,10 @@ export default async function MvCoche({ params, searchParams }: { params: Promis
   // Ficha aportada por un coleccionista: se dice y se puede denunciar (no por su autor).
   const fichaUsuario = car.added_by != null && !car.source_url;
   const denunciaHref = fichaUsuario && car.added_by !== user?.id ? fichaDenunciaHref(car.id) : undefined;
-  const ads = listings({ where: `l.car_id = ? AND l.status = 'active'`, params: [car.id], order: 'l.price ASC', limit: 6 });
+  const ads = listings({ where: `l.car_id = ? AND ${availableListing()}`, params: [car.id], order: 'l.price ASC', limit: 6 });
   const inCart = user ? cartIds(db, user.id) : new Set<number>();
   // En su blíster y fuera, con el crédito de cada foto (lib/fotos.mjs).
-  const fotos = fotosFicha(db, car).map((f) => ({ ...f, wiki: wikiDeUrl(f.page_url) }));
+  const fotos = modelPhotos(car);
   const specs: [string, string | null][] = [
     [t('Año'), car.year ? String(car.year) : null],
     [t('Serie'), car.series],

@@ -8,6 +8,10 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { CUR_COOKIE, LANG_COOKIE, isCurrency, isLocale, prefs } from '@/lib/i18n';
 import { all, db, get, run, tx } from '@/lib/db';
+import { commerceFor, orderFor, paused } from '@/lib/commerce';
+import { cartBlock } from '@/lib/carrito.mjs';
+import { groupOrders, paymentMode, paidOrder } from '@/lib/orders.mjs';
+import { CARD_GRADES, parseCents, PLANS, splitGross } from '@/lib/fees.mjs';
 import { NOSHIP_DAYS, RATE_DAYS, closePaid, completeDeal, declineOpen as declineIn, setStatus } from '@/lib/dealcore.mjs';
 import { dataPath } from '@/lib/paths.mjs';
 import { readPhoto } from '@/lib/photo.mjs';
@@ -17,6 +21,7 @@ import { MAX_PASS, currentUser, endSession, hashPass, knownDevice, requireUser, 
 import { CONDITIONS, PACKAGINGS, carUrl } from '@/lib/format';
 import { allow, clientIp, safePath } from '@/lib/safe';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 const safeNext = (n: string) => safePath(n, '/garaje');
@@ -36,7 +41,9 @@ export async function register(fd: FormData) {
   const username = str(fd, 'username').toLowerCase();
   const password = str(fd, 'password');
   const location = str(fd, 'location').slice(0, 60) || null;
-  const next = safeNext(str(fd, 'next'));
+  const interest = str(fd, 'interest');
+  const firstPage = interest === 'buyer' ? '/mercado' : ['seller', 'tienda'].includes(interest) ? '/cuenta#vendedor' : '/garaje';
+  const next = safePath(str(fd, 'next'), '');
   const fail = (m: string) => redirect(`/registro?error=${encodeURIComponent(m)}&next=${encodeURIComponent(next)}`);
   if (!/^[a-z0-9_]{3,20}$/.test(username)) fail('El usuario debe tener de 3 a 20 letras, números o _');
   if (password.length < 8 || password.length > MAX_PASS) fail('La contraseña debe tener entre 8 y 200 caracteres');
@@ -45,7 +52,8 @@ export async function register(fd: FormData) {
   if (fd.get('terms') !== '1') fail('Debes confirmar tu edad y aceptar las condiciones');
   if (RESERVED.test(username) || get('SELECT 1 FROM users WHERE username = ?', username)) fail('Ese usuario ya existe');
   if (!allow(`reg:${await clientIp()}`, 5, 3600)) fail('Demasiados intentos. Espera un rato y vuelve a probar.');
-  const r = run(`INSERT INTO users (username, pass_hash, location, terms_at) VALUES (?,?,?, datetime('now'))`, username, hashPass(password), location);
+  const r = run(`INSERT INTO users (username, pass_hash, location, terms_at, seller_type) VALUES (?,?,?, datetime('now'),?)`,
+    username, hashPass(password), location, interest === 'tienda' ? 'tienda' : 'particular');
   await startSession(Number(r.lastInsertRowid));
   // Correo opcional: se confirma con un enlace y sirve para recuperar la contraseña. Que falle no impide el alta.
   if (email) {
@@ -53,7 +61,7 @@ export async function register(fd: FormData) {
     const base = await baseUrl();
     if (allow(`mail:${await clientIp()}`, 6, 3600) && allow(mailKey(email), 3, 86400)) after(() => startEmail(Number(r.lastInsertRowid), email, locale, base));
   }
-  redirect(next);
+  redirect(next || firstPage);
 }
 
 export async function login(fd: FormData) {
@@ -138,48 +146,83 @@ export async function removeFromGarage(fd: FormData) {
 
 export async function createListing(fd: FormData) {
   const user = await requireUser('/vender');
-  const gidRaw = str(fd, 'gid');
-  // Foto real del artículo (opcional): llega ya reducida desde el navegador. Se lee antes de comprobar
-  // nada más: así no hay esperas entre mirar si ya está anunciado y guardarlo.
+  const id = Number(str(fd,'edit'));
   const file = fd.get('photo');
-  const photo = file instanceof Blob && file.size > 0 ? await readPhoto(file) : null;
-  const price = money(str(fd, 'price'));
-  let carId = str(fd, 'car_id');
-  let gid: number | null = null;
-  if (gidRaw) {
-    const g = get<{ id: number; car_id: string }>('SELECT id, car_id FROM garage WHERE id = ? AND user_id = ?', Number(gidRaw), user.id);
-    if (!g) redirect('/vender');
-    gid = g.id;
-    carId = g.car_id;
-    if (get(`SELECT 1 FROM listings WHERE garage_id = ? AND status IN ('active','reserved')`, gid)) redirect('/ventas?ok=dup');
+  const upload = file instanceof Blob && file.size > 0;
+  const photo = upload ? await readPhoto(file) : null;
+  const cents = parseCents(str(fd,'price'));
+  const shipping = parseCents(str(fd,'shipping') || '0');
+  const gid = Number(str(fd,'gid')) || null;
+  const car = str(fd,'car_id');
+  const path = id ? 'editar='+id : gid ? 'garaje='+gid : 'coche='+encodeURIComponent(car);
+  const fail = (why:string):never => redirect('/vender?'+path+'&error='+encodeURIComponent(why));
+  if (upload && !photo) return fail('No hemos podido preparar esa foto. Prueba con otra imagen.');
+  if (cents === null || cents < 100 || shipping === null || shipping > 100000 || cents+shipping > 99999999)
+    return fail('El precio mínimo es 1 €. Revisa el precio y el envío.');
+  if (!allow('list:'+user.id,60,3600)) return fail('Has llegado al límite de anuncios. Retira alguno o espera un rato.');
+  if (photo) await fs.promises.mkdir(dataPath('uploads'),{recursive:true});
+
+  const listingId=tx(()=>{
+    const {m,mode,tariff,ready,plan}=commerceFor(user.id);
+    if (!ready) return fail('Configura tu cuenta de cobro antes de publicar.');
+    if (str(fd,'fees')!=='1' || Number(fd.get('tariff'))!==tariff.id || str(fd,'plan')!==plan)
+      return fail('Revisa el cálculo y acepta las comisiones vigentes.');
+    const domestic = str(fd,'domestic');
+    if (domestic && domestic!==m?.country) return fail('Revisa tu país de envío.');
+    const {base}=splitGross(cents,tariff,plan);
+    const packaging=oneOf(str(fd,'packaging'),PACKAGINGS);
+    const card=packaging==='Suelto'?CARD_GRADES[0]:str(fd,'card_condition');
+    if (packaging==='Blíster' && !CARD_GRADES.slice(1).includes(card)) return fail('Elige el estado del cartón');
+    const values=[
+      cents/100,oneOf(str(fd,'condition'),CONDITIONS),packaging,
+      str(fd,'description').slice(0,600)||null,fd.get('lot')==='1'?1:0,
+      base,tariff.id,shipping,domestic||null,card,
+    ];
+    let lid=id;
+    if (id) {
+      const current=get<{photo:string|null;revision:number}>(
+        "SELECT photo,revision FROM listings WHERE id=? AND status='active' AND seller_id=?",id,user.id);
+      if (!current) redirect('/ventas');
+      if (current.revision!==Number(fd.get('revision'))) return fail('El anuncio ha cambiado. Revisa los datos antes de guardar.');
+      if (get("SELECT 1 FROM deals WHERE listing_id=? AND status IN ('open','accepted','paid','shipped')",id))
+        return fail('Hay un trato abierto. Resuélvelo antes de editar.');
+      if (mode!=='sandbox' && !photo && !current.photo) return fail('Sube una foto real del artículo antes de publicar.');
+      run(`UPDATE listings SET price=?,condition=?,packaging=?,description=?,is_lot=?,base_cents=?,
+        tariff_id=?,shipping=?,domestic=?,card_condition=?,revision=revision+1 WHERE id=?`,...values,lid);
+    } else {
+      if (mode!=='sandbox' && !photo) return fail('Sube una foto real del artículo antes de publicar.');
+      let carId=car;
+      if (gid) {
+        const g=get<{car_id:string}>('SELECT car_id FROM garage WHERE id=? AND user_id=?',gid,user.id);
+        if (!g) redirect('/vender');
+        if (get("SELECT 1 FROM listings WHERE garage_id=? AND status IN ('active','reserved')",gid)) redirect('/ventas?ok=dup');
+        carId=g.car_id;
+      }
+      if (!get('SELECT 1 FROM cars WHERE id=?',carId)) redirect('/vender');
+      const count=get<{n:number}>("SELECT COUNT(*) n FROM listings WHERE seller_id=? AND status IN ('active','reserved')",user.id)!.n;
+      if (count>=PLANS[plan].listings) return fail('Has llegado al límite de anuncios. Retira alguno o espera un rato.');
+      lid=Number(run(`INSERT INTO listings (seller_id,car_id,garage_id,price,condition,packaging,description,is_lot,
+        base_cents,tariff_id,shipping,domestic,card_condition) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,user.id,carId,gid,...values).lastInsertRowid);
+    }
+    if (photo) {
+      // La reserva nunca debe ver la revisión nueva con la foto a medio escribir.
+      const version=crypto.randomUUID();
+      const temporary=dataPath('uploads',version+'.part');
+      try {
+        fs.writeFileSync(temporary,photo,{flag:'wx'});
+        run('UPDATE listings SET photo=? WHERE id=?',version,lid);
+        fs.renameSync(temporary,dataPath('uploads','anuncio-'+lid+'.webp'));
+      } finally { fs.rmSync(temporary,{force:true}); }
+    }
+    return lid;
+  });
+  if (!id) {
+    const base=await baseUrl();
+    after(()=>notifyWish(listingId,base));
   }
-  if (!get('SELECT 1 FROM cars WHERE id = ?', carId)) redirect('/vender');
-  if (price == null) {
-    redirect(`/vender?${gid ? `garaje=${gid}` : `coche=${encodeURIComponent(carId)}`}&error=${encodeURIComponent('Indica un precio válido')}`);
-  }
-  const tooMany = get<{ n: number }>(`SELECT COUNT(*) n FROM listings WHERE seller_id = ? AND status IN ('active','reserved')`, user.id)!.n >= 300;
-  if (tooMany || !allow(`list:${user.id}`, 60, 3600)) {
-    redirect(`/vender?error=${encodeURIComponent('Has llegado al límite de anuncios. Retira alguno o espera un rato.')}`);
-  }
-  if (file instanceof Blob && file.size > 0 && !photo) {
-    redirect(`/vender?${gid ? `garaje=${gid}` : `coche=${encodeURIComponent(carId)}`}&error=${encodeURIComponent('No hemos podido preparar esa foto. Prueba con otra imagen.')}`);
-  }
-  const r = run(
-    'INSERT INTO listings (seller_id, car_id, garage_id, price, condition, packaging, description, is_lot) VALUES (?,?,?,?,?,?,?,?)',
-    user.id, carId, gid, price, oneOf(str(fd, 'condition'), CONDITIONS), oneOf(str(fd, 'packaging'), PACKAGINGS),
-    str(fd, 'description').slice(0, 600) || null, fd.get('lot') === '1' ? 1 : 0,
-  );
-  if (photo) {
-    const fs = await import('node:fs');
-    await fs.promises.mkdir(dataPath('uploads'), { recursive: true });
-    await fs.promises.writeFile(dataPath('uploads', `anuncio-${Number(r.lastInsertRowid)}.webp`), photo);
-    run('UPDATE listings SET photo = ? WHERE id = ?', Date.now().toString(36), Number(r.lastInsertRowid));
-  }
-  const base = await baseUrl();
-  const newId = Number(r.lastInsertRowid);
-  after(() => notifyWish(newId, base));
   revalidatePath('/mercado');
-  redirect('/ventas?ok=pub');
+  revalidatePath('/anuncio/'+listingId);
+  redirect('/ventas?ok='+(id?'edit':'pub'));
 }
 
 export async function cancelListing(fd: FormData) {
@@ -326,7 +369,7 @@ export async function removeModel(fd: FormData) {
 
 // =====================================================================
 // Trato guiado: interesado → reservado → pagado → enviado → recibido.
-// La web lleva la cuenta de los pasos y la conversación; el dinero va por fuera.
+// Cada reserva crea un pedido. Los pagos con tarjeta los confirma el proveedor.
 // =====================================================================
 const say = (dealId: number, senderId: number | null, body: string) =>
   run('INSERT INTO messages (deal_id, sender_id, body) VALUES (?,?,?)', dealId, senderId, body);
@@ -341,6 +384,7 @@ export async function startDeal(fd: FormData) {
   if (!l || l.status !== 'active' || l.seller_id === user.id) redirect(`/anuncio/${listingId}?error=1`);
   const open = get<{ id: number }>(`SELECT id FROM deals WHERE listing_id = ? AND buyer_id = ? AND status NOT IN ('cancelled','declined','received')`, listingId, user.id);
   if (open) redirect(`/tratos/${open.id}`);
+  if (cartBlock(db, user.id, listingId) === 'payments') redirect(`/anuncio/${listingId}?error=${encodeURIComponent('El vendedor aún no tiene el cobro disponible.')}`);
   // Quien te ha bloqueado no recibe más solicitudes tuyas; y por un mismo anuncio se puede insistir una vez, no veinte.
   const tries = get<{ n: number }>('SELECT COUNT(*) n FROM deals WHERE listing_id = ? AND buyer_id = ?', listingId, user.id)!.n;
   if (tries >= 2 || isBlocked(l.seller_id, user.id)) redirect(`/anuncio/${listingId}?error=${encodeURIComponent('No puedes abrir otro trato por este anuncio.')}`);
@@ -374,6 +418,40 @@ export async function sendMessage(fd: FormData) {
   redirect(`/tratos/${d.id}`);
 }
 
+function sent(id:number,tracking:string,seller:string) {
+  run('UPDATE deals SET tracking=? WHERE id=?',tracking||null,id);
+  setStatus(db,id,'shipped');
+  say(id,null,`#shipped|${seller}`);
+}
+
+/** Un único paquete, un solo aviso. Si una pieza ha cambiado, no se modifica ninguna. */
+export async function shipOrder(fd:FormData) {
+  const user=await requireUser('/pedidos?ver=ventas');
+  const id=Number(str(fd,'order'));
+  const tracking=str(fd,'tracking');
+  if (!Number.isSafeInteger(id) || id<1) redirect('/pedidos?ver=ventas');
+  const path='/pedido/'+id;
+  const first=tx(()=>{
+    const order=get<{buyer_id:number}>(`SELECT buyer_id FROM payment_orders
+      WHERE id=? AND seller_id=? AND state='paid' AND dispute IS NULL AND refunded=0`,id,user.id);
+    if (!order || paused(id) || tracking.length<3 || tracking.length>100) return;
+    const pieces=all<{id:number;seller_id:number;buyer_id:number;status:string}>(`SELECT id,seller_id,buyer_id,status
+      FROM deals WHERE order_id=? ORDER BY id`,id);
+    if (pieces.length<2 || pieces.some(d=>d.status!=='paid' || d.seller_id!==user.id || d.buyer_id!==order.buyer_id)) return;
+    for (const piece of pieces) {
+      sent(piece.id,tracking,user.username);
+      touch(piece.id,user.id,piece.buyer_id);
+    }
+    return pieces[0].id;
+  });
+  if (!first) redirect(path+'?error='+encodeURIComponent('Revisa el seguimiento y el estado de cada artículo antes de enviar.'));
+  const base=await baseUrl();
+  after(()=>notifyDeal(first,user.id,base));
+  after(()=>pushDeal(first,user.id));
+  revalidatePath('/pedidos');
+  redirect(path+'?ok=shipped');
+}
+
 /** Avanza, rechaza o cancela un trato. Cada paso solo lo puede dar quien corresponde. */
 export async function dealStep(fd: FormData) {
   const user = await requireUser('/tratos');
@@ -385,6 +463,9 @@ export async function dealStep(fd: FormData) {
       'SELECT * FROM deals WHERE id = ? AND (seller_id = ? OR buyer_id = ?)', dealId, user.id, user.id,
     );
     if (!d) return false;
+    const order = orderFor(d.id);
+    if (order && (order.state === 'pending' || order.dispute || paused(order.id))) return false;
+    const trial = paymentMode() === 'sandbox' && (!order || order.mode === 'sandbox');
     const seller = user.id === d.seller_id;
     const set = (status: string) => setStatus(db, d.id, status);
     const who = user.username;
@@ -393,22 +474,28 @@ export async function dealStep(fd: FormData) {
       if (l?.status !== 'active') return false;
       set('accepted');
       run(`UPDATE listings SET status = 'reserved' WHERE id = ?`, d.listing_id);
+      if (!groupOrders(db, [d.id])) redirect(`/tratos/${d.id}?error=payment`);
       say(d.id, null, `#accept|${who}`);
     } else if (step === 'decline' && seller && d.status === 'open') {
       set('declined');
       say(d.id, null, `#decline|${who}`);
-    } else if (step === 'paid' && !seller && d.status === 'accepted') {
-      set('paid');
-      say(d.id, null, `#paid|${who}`);
+    } else if (step === 'paid' && trial && !seller && d.status === 'accepted') {
+      if (order) {
+        if (!paidOrder(db, order.id, null)) return false;
+      } else {
+        set('paid');
+        say(d.id, null, '#simulated|');
+      }
     } else if (step === 'shipped' && seller && d.status === 'paid') {
-      set('shipped');
-      say(d.id, null, `#shipped|${who}`);
+      const tracking = str(fd, 'tracking').slice(0, 100);
+      if (!trial && tracking.length < 3) return false;
+      sent(d.id,tracking,who);
     } else if (step === 'received' && !seller && d.status === 'shipped') {
       freed = completeDeal(db, d, 'received', who);
     } else if (step === 'noship' && !seller && d.status === 'paid'
       && get(`SELECT 1 FROM deals WHERE id = ? AND COALESCE(step_at, updated_at) < datetime('now', ?)`, d.id, `-${NOSHIP_DAYS} days`)) {
       closePaid(db, d, 'noship', who);
-    } else if (step === 'cancel' && d.status === 'paid' && seller) {
+    } else if (step === 'cancel' && trial && d.status === 'paid' && seller) {
       // Con el pago ya indicado, solo el vendedor puede cancelar (para devolver el dinero), y queda constancia:
       // si no, podría cobrar, cancelar y volver a ofrecer el coche al siguiente.
       closePaid(db, d, 'cancelpaid', who);

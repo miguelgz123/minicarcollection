@@ -25,6 +25,12 @@ ADMIN_USER_IDS=""
 # Caddy está delante: confiar en 1 salto para sacar la IP real (límites de intentos).
 TRUSTED_PROXIES="1"
 
+# --- Stripe. Deja los cobros desactivados hasta completar la prueba en un entorno separado. ---
+STRIPE_LIVE="0"
+STRIPE_SECRET_KEY=""
+STRIPE_WEBHOOK_SECRET=""
+STRIPE_CONNECT_WEBHOOK_SECRET=""
+
 # --- Datos legales (aviso legal y privacidad; sin ellos la web no arranca) ----
 LEGAL_OWNER="<nombre y apellidos o razón social>"
 LEGAL_TAX_ID="<NIF o CIF>"

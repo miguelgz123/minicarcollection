@@ -1,7 +1,9 @@
+import { paymentMode } from '@/lib/orders.mjs';
+import { countryName } from '@/lib/countries';
 import Link from 'next/link';
 import { CarImage } from '@/components/CarImage';
 import { removeFromCart } from '@/app/carrito-actions';
-import { bySeller, total, type CartRow } from '@/lib/carrito.mjs';
+import { bySeller, total, postage, type CartRow } from '@/lib/carrito.mjs';
 import { cartWhy } from '@/lib/carrito-why';
 import { listingPhoto } from '@/lib/queries';
 import { i18n } from '@/lib/i18n';
@@ -20,6 +22,7 @@ async function Line({ r, next }: { r: CartRow; next?: string }) {
         <Link href={`/anuncio/${r.id}`}><strong>{r.name}</strong></Link>
         <span className="muted small">{[r.year, r.series].filter(Boolean).join(' · ')}</span>
         <span className="small">{t(r.condition)} · {t(r.packaging)}</span>
+        {r.base_cents!=null && <span className="muted small">{t('Comisión de compra incluida')} · {money((Math.round(r.price * 100) - r.base_cents)/100)}</span>}
         {r.block && <span className="cr-why" role="note">{cartWhy(t, r.block)}</span>}
       </div>
       <strong className="cr-price">{money(r.price)}</strong>
@@ -36,7 +39,7 @@ async function Line({ r, next }: { r: CartRow; next?: string }) {
 
 /** Los anuncios agrupados por vendedor, con su subtotal y la nota del envío. */
 export async function CartGroups({ rows, next }: { rows: CartRow[]; next?: string }) {
-  const { t, tn, money } = await i18n();
+  const { t, tn, money,locale } = await i18n();
   return (
     <>
       {bySeller(rows).map((g) => (
@@ -49,7 +52,7 @@ export async function CartGroups({ rows, next }: { rows: CartRow[]; next?: strin
           <ul className="cr-lines">{g.map((r) => <Line key={r.id} r={r} next={next} />)}</ul>
           <dl className="cr-sub">
             <div><dt>{tn(g.length, '{n} coche', '{n} coches')}</dt><dd>{money(total(g))}</dd></div>
-            <div><dt>{t('Envío')}</dt><dd className="muted">{t('Lo acordáis con @{seller} (no incluido)', { seller: g[0].seller })}</dd></div>
+            <div><dt>{t('Envío')}</dt><dd className="muted">{money(postage(g))} · {g.some(x=>x.domestic) ? t('Solo {country}', {country:countryName(g.find(x=>x.domestic)?.domestic,locale)}) : t('Internacional')}</dd></div>
           </dl>
         </section>
       ))}
@@ -57,12 +60,13 @@ export async function CartGroups({ rows, next }: { rows: CartRow[]; next?: strin
   );
 }
 
-/** Aviso fijo: la web no cobra. */
 export async function DemoNote() {
   const { t } = await i18n();
-  return (
-    <p className="cr-demo" role="note">
-      <b>{t('Demostración, sin pago.')}</b> {t('La web no cobra: al confirmar, cada coche queda reservado para ti y se abre un trato con su vendedor, donde acordáis el pago y el envío.')}
-    </p>
-  );
+  const mode=paymentMode();
+  return <p className="cr-demo" role="note">
+    {mode==='sandbox' && <b>{t('Simulación local. No se mueve dinero.')} </b>}
+    {mode==='test' && <b>{t('Stripe en modo de prueba. Utiliza solo tarjetas de prueba.')} </b>}
+    {mode==='disabled' ? t('Las ventas están en pausa hasta que se activen los cobros.') :
+      t('Reservar no genera un cargo. Cada vendedor recibe un único pago en euros. Solo se aplica el envío más alto por vendedor.')}
+  </p>;
 }

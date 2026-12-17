@@ -5,7 +5,7 @@ import { SubmitButton } from '@/components/client';
 import { checkoutCart } from '@/app/carrito-actions';
 import { requireUser } from '@/lib/auth';
 import { all, db } from '@/lib/db';
-import { bySeller, cartRows, oneRow, total } from '@/lib/carrito.mjs';
+import { bySeller, cartRows, cartVersion, oneRow, total, payable, postage } from '@/lib/carrito.mjs';
 import { cartWhy } from '@/lib/carrito-why';
 import { i18n } from '@/lib/i18n';
 import { flat } from '@/lib/safe';
@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('Caja'), robots: { index: false } };
 }
 
-type Done = { id: number; seller: string; name: string; price: number };
+type Done = { id: number; order_id: number; subtotal: number; shipping: number; state: string; seller: string; name: string; price: number };
 
 // Caja: repaso y confirmación. Con ?l=ID es «Comprar» de un solo anuncio, sin pasar por el carrito.
 // Con ?pedidos= enseña lo que se acaba de reservar. Mirar esta página no cambia nada: solo el botón de confirmar.
@@ -28,15 +28,21 @@ export default async function Caja({ searchParams }: { searchParams: Promise<Rec
   if (sp.pedidos) {
     const ids = sp.pedidos.split(',').map((s) => Math.trunc(Number(s))).filter((n) => n > 0).slice(0, 50);
     const done = ids.length ? all<Done>(
-      `SELECT d.id, u.username seller, c.name, d.price FROM deals d JOIN users u ON u.id = d.seller_id JOIN cars c ON c.id = d.car_id
+      `SELECT d.id, d.order_id, p.subtotal, p.shipping, p.state, u.username seller, c.name, d.price
+       FROM deals d JOIN payment_orders p ON p.id=d.order_id JOIN users u ON u.id = d.seller_id JOIN cars c ON c.id = d.car_id
        WHERE d.buyer_id = ? AND d.id IN (${ids.map(() => '?').join(',')}) ORDER BY u.username, d.id`, user.id, ...ids) : [];
+    const orders = Array.from(new Map(done.map(row=>[row.order_id,row])).values());
     return (
       <div className="cr">
         <header className="cr-head">
-          <h1>{t('Pedido hecho')}</h1>
-          <p className="muted">{done.length ? tn(done.length, 'Tienes {n} coche reservado.', 'Tienes {n} coches reservados.') : t('No hay nada que enseñar aquí.')}</p>
+          <h1>{t('Tus pedidos')}</h1>
+          <p className="muted">{done.length ? tn(orders.length, 'Un pedido con un vendedor.', '{n} pedidos, uno por vendedor.') : t('No hay nada que enseñar aquí.')}</p>
         </header>
         <DemoNote />
+        {orders.map(p=><div className="mc-order-link" key={p.order_id}>
+          <div><strong>{t('Pedido')} #{p.order_id} · @{p.seller}</strong> · {money((p.subtotal+p.shipping)/100)}</div>
+          <Link className="btn" href={'/pedido/'+p.order_id}>{['ready','pending'].includes(p.state) ? t('Revisar y pagar') : t('Ver pedido')}</Link>
+        </div>)}
         {done.length > 0 && (
           <ul className="cr-done">
             {done.map((d) => (
@@ -48,7 +54,7 @@ export default async function Caja({ searchParams }: { searchParams: Promise<Rec
             ))}
           </ul>
         )}
-        <p className="cr-next">{t('Cada vendedor ha recibido un aviso. Si alguno cancela, el coche vuelve al mercado.')} <Link href="/tratos">{t('Ver todos mis tratos')}</Link></p>
+        <p className="cr-next">{t('Puedes consultar cada reserva en tus pedidos.')} <Link href="/pedidos">{t('Mis pedidos')}</Link> · <Link href="/tratos">{t('Ver todos mis tratos')}</Link></p>
       </div>
     );
   }
@@ -58,7 +64,7 @@ export default async function Caja({ searchParams }: { searchParams: Promise<Rec
   const ok = rows.filter((r) => !r.block);
   const gone = rows.filter((r) => r.block);
   const err: Record<string, string> = {
-    changed: t('El precio de algún anuncio ha cambiado. Revisa el total y confirma otra vez.'),
+    changed: t('Algún anuncio ha cambiado. Revisa los artículos y el total antes de confirmar.'),
     lost: t('Algún anuncio ya no está disponible y no se ha reservado nada. Revisa la lista y confirma otra vez.'),
     empty: t('No hay nada que confirmar.'),
     rate: t('Demasiados pedidos seguidos. Espera un rato.'),
@@ -91,17 +97,18 @@ export default async function Caja({ searchParams }: { searchParams: Promise<Rec
             <h2>{t('Tu pedido')}</h2>
             <dl>
               <div><dt>{tn(ok.length, '{n} coche', '{n} coches')} · {tn(bySeller(ok).length, '{n} vendedor', '{n} vendedores')}</dt><dd>{money(total(ok))}</dd></div>
-              <div><dt>{t('Envío')}</dt><dd className="muted">{t('A acordar')}</dd></div>
-              <div><dt>{t('Pago')}</dt><dd className="muted">{t('En el trato, con cada vendedor')}</dd></div>
-              <div className="cr-total"><dt>{t('Total')}</dt><dd>{money(total(ok))}</dd></div>
+              <div><dt>{t('Envío')}</dt><dd className="muted">{money(postage(ok))}</dd></div>
+              <div><dt>{t('Pago')}</dt><dd className="muted">{t('Uno por vendedor')}</dd></div>
+              <div className="cr-total"><dt>{t('Total')}</dt><dd>{money(payable(ok))}</dd></div>
             </dl>
             <DemoNote />
             {ok.length > 0 && (
               <form action={checkoutCart}>
                 <input type="hidden" name="ids" value={ok.map((r) => r.id).join(',')} />
-                <input type="hidden" name="total" value={String(total(ok))} />
+                <input type="hidden" name="version" value={cartVersion(ok)} />
+                <input type="hidden" name="total" value={String(payable(ok))} />
                 {solo > 0 && <input type="hidden" name="solo" value="1" />}
-                <SubmitButton className="btn fc-go" pendingText={t('Reservando…')}>{t('Confirmar pedido (sin pago)')}</SubmitButton>
+                <SubmitButton className="btn fc-go" pendingText={t('Reservando…')}>{t('Reservar y continuar')}</SubmitButton>
               </form>
             )}
             <Link href={solo > 0 ? `/anuncio/${solo}` : '/carrito'} className="cr-back">{solo > 0 ? t('Volver al anuncio') : t('Volver al carrito')}</Link>

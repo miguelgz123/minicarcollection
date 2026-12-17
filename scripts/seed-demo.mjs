@@ -6,11 +6,14 @@
 // tratos, mensajes, valoraciones, deseos, listas y seguidos). No toca el catálogo ni las sesiones.
 // Determinista: con el mismo catálogo sale siempre lo mismo (mismos ids si la base solo tiene datos
 // de ejemplo); las fechas se cuentan hacia atrás desde el momento en que se ejecuta.
+import '../lib/env.mjs';
+import { checkDemo, demoCommerce } from './demo-comercio.mjs';
 import crypto from 'node:crypto';
 import { openDb } from '../lib/dbcore.mjs';
 import { rng, hash32 } from '../lib/pricing.mjs';
 
 const db = openDb();
+checkDemo(db);
 const hashPass = (p) => {
   const salt = crypto.randomBytes(16).toString('hex');
   return `${salt}:${crypto.scryptSync(p, salt, 32).toString('hex')}`;
@@ -214,6 +217,7 @@ db.exec(`
   DELETE FROM messages WHERE deal_id IN (${dealIds});
   DELETE FROM ratings WHERE deal_id IN (${dealIds}) OR from_id IN (${inList}) OR to_id IN (${inList});
   DELETE FROM deals WHERE seller_id IN (${inList}) OR buyer_id IN (${inList});
+  DELETE FROM payment_orders WHERE mode='sandbox' AND (buyer_id IN (${inList}) OR seller_id IN (${inList}));
   DELETE FROM cart_items WHERE user_id IN (${inList}) OR listing_id IN (SELECT id FROM listings WHERE seller_id IN (${inList}));
   DELETE FROM listings WHERE seller_id IN (${inList});
   DELETE FROM garage WHERE user_id IN (${inList});
@@ -582,6 +586,7 @@ for (const { id } of db.prepare(`SELECT id FROM listings WHERE seller_id IN (?, 
     AND id NOT IN (SELECT listing_id FROM deals WHERE listing_id IS NOT NULL) ORDER BY id LIMIT 4`).all(lola, paco)) {
   db.prepare('UPDATE listings SET is_lot = 1, description = ? WHERE id = ?').run(LOT_TEXT, id);
 }
+demoCommerce(db,ids);
 db.exec('COMMIT');
 
 // ---------- resumen ----------

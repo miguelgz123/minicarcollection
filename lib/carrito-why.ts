@@ -4,7 +4,7 @@
 type T = (s: string, v?: Record<string, string | number>) => string;
 
 export const cartWhy = (t: T, why?: string | null) =>
-  why === 'mine' ? t('Es tu anuncio.')
+  why === 'payments' ? t('El cobro aún no está disponible.') : why === 'mine' ? t('Es tu anuncio.')
     : why === 'full' ? t('El carrito está lleno: caben 50 anuncios.')
       : why === 'rate' ? t('Demasiados cambios seguidos. Espera un rato.')
         : why === 'reserved' ? t('Reservado: hay un trato en curso por este coche.')

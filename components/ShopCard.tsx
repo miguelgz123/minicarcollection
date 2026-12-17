@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
+import { listingPhotoProps } from '@/lib/portada';
 import { CarImage } from '@/components/CarImage';
 import { CartButton } from '@/components/Carrito';
 import { IcoChat } from '@/components/estilos/iconos';
@@ -14,8 +15,8 @@ import type { Precio } from '@/lib/precios';
 type Item = Pick<Shop, 'id' | 'name' | 'year' | 'series' | 'color' | 'image_url' | 'tier' | 'low' | 'sellers' | 'last' | 'lots' | 'shops'>;
 
 /** Tarjeta de compra: foto, nombre y, sobre todo, el precio. `photo` es la foto real de un anuncio, si la hay. */
-export async function ShopCard({ c, wished, foot, href, photo, big, eager, exact, precio, buy, i = 0 }: {
-  c: Item; wished: boolean; foot?: string; href?: string; photo?: string; big?: boolean; eager?: boolean;
+export async function ShopCard({ c, wished, foot, href, photo, packaging, big, eager, exact, precio, buy, i = 0 }: {
+  c: Item; wished: boolean; foot?: string; href?: string; photo?: string; packaging?: string; big?: boolean; eager?: boolean;
   /** El precio es el de un anuncio concreto, no el más bajo de varios. */
   exact?: boolean; i?: number;
   /** Mediana de referencia ya leída para TODA la página con preciosTarjetasDe (caché de eBay o anuncios propios, una
@@ -32,7 +33,7 @@ export async function ShopCard({ c, wished, foot, href, photo, big, eager, exact
       <Link href={href ?? carUrl(c.id)}>
         <span className="sp-img">
           {/* A11: el nombre ya está en el texto del enlace; la imagen es decorativa (alt vacío) para no leerlo dos veces */}
-          {photo ? <img src={photo} alt="" loading="lazy" /> : <CarImage src={c.image_url} alt="" color={c.color} width={big ? 900 : 420} eager={eager} />}
+          {photo ? <img src={photo} alt="" loading="lazy" /> : <CarImage {...listingPhotoProps(c.id,packaging,c.image_url)} alt="" color={c.color} width={big ? 900 : 420} eager={eager} />}
           <TierBadge tier={c.tier} />
           {tags.length > 0 && <span className="sp-tags">{tags.map((x) => <i key={x}>{x}</i>)}</span>}
         </span>

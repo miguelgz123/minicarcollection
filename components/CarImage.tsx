@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { fitsBlister } from '@/lib/blister.mjs';
 import { cutoutOf } from './cutout';
 import { useI18n } from './i18n';
 
@@ -32,8 +33,10 @@ const esVertical = (el: HTMLImageElement) => el.naturalHeight > el.naturalWidth 
  * `vertical`: la foto es de un blíster (o se sabe que es vertical): no se le quita el fondo y lleva la clase `vert`
  * para que las tarjetas la enseñen entera (object-fit: contain) en vez de recortarla. Sin el dato, se mira al cargar.
  */
-export function CarImage({ src, alt, color, width = 420, eager, vertical }: { src?: string | null; alt: string; color?: string | null; width?: number; eager?: boolean; vertical?: boolean }) {
-  const [failed, setFailed] = useState(false);
+export function CarImage({ src, alternatives, contourHeight, alt, color, width = 420, eager, vertical }: { src?: string | null; alternatives?:string[];contourHeight?:number;alt: string; color?: string | null; width?: number; eager?: boolean; vertical?: boolean }) {
+  const [broken,setBroken]=useState<{src:string|null|undefined;index:number}>();
+  const attempt=broken?.src===src?broken?.index??0:0;
+  const current=attempt?alternatives?.[attempt-1]:src && sized(src,width);
   const [loaded, setLoaded] = useState(false);
   const [vert, setVert] = useState(!!vertical);
   const [cut, setCut] = useState<string | null>(null);
@@ -45,10 +48,10 @@ export function CarImage({ src, alt, color, width = 420, eager, vertical }: { sr
     const el = ref.current;
     setVert(!!vertical);
     if (el && el.complete) {
-      if (el.naturalWidth === 0) setFailed(true);
+      if (el.naturalWidth === 0 || (contourHeight && !fitsBlister(el.naturalWidth,el.naturalHeight,contourHeight))) setBroken({src,index:attempt+1});
       else { setLoaded(true); if (esVertical(el)) setVert(true); }
     }
-  }, [src, vertical]);
+  }, [src, vertical, attempt, contourHeight]);
 
   // Cuando la foto entra en pantalla se le quita el fondo (o se recupera el recorte ya guardado). A las verticales
   // (blíster) no: el recorte se comería el cartón. Por eso se espera a saber sus medidas.
@@ -69,7 +72,8 @@ export function CarImage({ src, alt, color, width = 420, eager, vertical }: { sr
     return () => { alive = false; io.disconnect(); };
   }, [src, vert, loaded]);
 
-  if (!src || failed) {
+  if (!src || !current) {
+    if (alternatives?.length) return <span className="muted small">{t('Foto no disponible')}</span>;
     const c = tint(color);
     return (
       <svg className="car-ph" viewBox="0 0 240 120" {...(alt ? { role: 'img', 'aria-label': t('{name} (sin foto)', { name: alt }) } : { 'aria-hidden': true })}>
@@ -86,20 +90,28 @@ export function CarImage({ src, alt, color, width = 420, eager, vertical }: { sr
       </svg>
     );
   }
-  const clean = !!cut || isOwn(src);
+  const clean = !!cut || (isOwn(src) && !src.startsWith('/foto/portada/'));
   return (
     <>
       {!loaded && <span className="img-wait" aria-hidden="true" />}
       <img
+        key={current}
         ref={ref}
-        src={cut ?? sized(src, width)}
+        src={cut ?? current}
         alt={alt}
         className={clean ? 'cut' : vert ? 'vert' : undefined}
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
         referrerPolicy="no-referrer"
-        onLoad={(e) => { setLoaded(true); if (!cut && esVertical(e.currentTarget)) setVert(true); }}
-        onError={() => (cut ? setCut(null) : setFailed(true))}
+        onLoad={(e) => {
+          if (contourHeight && !fitsBlister(e.currentTarget.naturalWidth,e.currentTarget.naturalHeight,contourHeight)) {
+            setBroken({src,index:attempt+1});
+            return;
+          }
+          setLoaded(true);
+          if (!cut && esVertical(e.currentTarget)) setVert(true);
+        }}
+        onError={() => (cut ? setCut(null) : setBroken({src,index:attempt+1}))}
       />
     </>
   );

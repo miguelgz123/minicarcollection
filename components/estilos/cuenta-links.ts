@@ -10,6 +10,7 @@ export const userLinks = (t: T, name: string): [string, string][] => [
   ['/garaje', t('Garaje')],
   ['/tratos', t('Chat')],
   ['/tratos?ver=cerrados', t('Tratos')],
+  ['/pedidos', t('Mis pedidos')],
   ['/ventas', t('Ventas')],
   ['/listas', t('Listas')],
   ['/cuenta', t('Cuenta')],
@@ -22,6 +23,7 @@ export const sellLink = (t: T): [string, string] => ['/vender', t('Vender un coc
 export const peopleLinks = (t: T, logged: boolean): [string, string][] => [
   ...(logged ? [['/siguiendo', t('Siguiendo')] as [string, string]] : []),
   ['/usuarios', t('Coleccionistas')],
+  ['/planes', t('Planes y comisiones')],
 ];
 
 /** Sin sesión. */

@@ -13,6 +13,7 @@ import { guestLinks, peopleLinks, userLinks } from './cuenta-links';
 
 /** Lo que necesitan la cabecera y el pie de un estilo para pintarse en cualquier página. */
 export type Chrome = {
+  admin?: boolean;
   t: (s: string, v?: Record<string, string | number>) => string;
   site: string; user: User | null; garage: string; unread: number; year: number;
   /** Anuncios en el carrito (0 sin sesión). */
@@ -100,7 +101,7 @@ export function ThemeHeader({ slug, c }: { slug: Tema; c: Chrome }) {
               <>
                 <NavA href="/garaje" className="fe-ico fe-desk" label={t('Mi garaje')}><IcoGarage /></NavA>
                 {/* En el móvil el menú del usuario está en la barra inferior (TabBar); aquí se oculta por CSS. */}
-                <UserMenu className="fe-user" icon user={c.user.username} unread={c.unread} />
+                <UserMenu admin={c.admin} className="fe-user" icon user={c.user.username} unread={c.unread} />
               </>
             ) : (
               <span className="fe-guest">{guestLinks(t).map(([h, l]) => <NavA key={h} href={h} className={h === '/registro' ? 'fe-join' : undefined}>{l}</NavA>)}</span>
@@ -156,7 +157,7 @@ function Cols({ c, cls }: { c: Chrome; cls: string }) {
   const { t } = c;
   return (
     <div className={cls}>
-      <div><h4>{t('Explorar')}</h4>{mainNav().map(([h, l]) => <Link key={h} href={h}>{t(l)}</Link>)}<Link href="/usuarios">{t('Coleccionistas')}</Link><Link href="/vender">{t('Vender un coche')}</Link><Link href="/sugerir">{t('Sugerir un coche')}</Link></div>
+      <div><h4>{t('Explorar')}</h4>{mainNav().map(([h, l]) => <Link key={h} href={h}>{t(l)}</Link>)}<Link href="/usuarios">{t('Coleccionistas')}</Link><Link href="/vender">{t('Vender un coche')}</Link><Link href="/planes">{t('Planes y comisiones')}</Link><Link href="/sugerir">{t('Sugerir un coche')}</Link></div>
       <div><h4>{t('Por marca')}</h4>{c.brands.slice(0, 6).map((b) => <Link key={b.brand} href={brandUrl(b.brand)}>{b.brand}</Link>)}</div>
       <div><h4>{t('Los más buscados')}</h4>{c.tiers.map((x) => <Link key={x.tier} href={tierUrl(x.tier)}>{t(TIER_LABEL[x.tier])}</Link>)}</div>
     </div>

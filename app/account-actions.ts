@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { all, db, get, run, tx } from '@/lib/db';
+import { audit } from '@/lib/commerce';
+import { hasBillingCommitment, paymentInProgress, protectedMember } from '@/lib/admin';
 import { retirarFicha } from '@/lib/ficha-usuario.mjs';
 import { MAX_PASS, currentUser, endSession, hashPass, knownDevice, requireUser, startSession, verifyPass } from '@/lib/auth';
 import { tokenHash } from '@/lib/dbcore.mjs';
@@ -79,6 +81,12 @@ export async function resolveReport(fd: FormData) {
   if (action === 'removecar' && (r.kind !== 'car' || !r.about_user_id)) redirect('/admin/denuncias');
   if (action !== 'dismiss' && note.length < 5) redirect('/admin/denuncias?error=motivo');
   tx(() => {
+    if ((action==='suspend' && r.about_user_id && (protectedMember(r.about_user_id) || hasBillingCommitment(r.about_user_id) || paymentInProgress('member',r.about_user_id))) ||
+        (action==='remove' && r.listing_id && paymentInProgress('listing',r.listing_id)) ||
+        (action==='close' && r.kind==='deal' && paymentInProgress('deal',r.target_id)) ||
+        (action==='removecar' && paymentInProgress('car',r.target_id))) redirect('/admin/denuncias?error=protegido');
+    if (!get("SELECT 1 FROM reports WHERE id=? AND status='open'",id)) redirect('/admin/denuncias');
+    audit(user.id, 'report.'+action, '#'+id, note);
     if (action === 'remove' && r.listing_id) {
       // Retirar es retirar: el texto y la foto dejan de servirse.
       const rr = run(`UPDATE listings SET status = 'removed', removed_reason = ?, photo = NULL WHERE id = ? AND status IN ('active','reserved')`, note, r.listing_id);
@@ -89,6 +97,8 @@ export async function resolveReport(fd: FormData) {
     }
     if (action === 'clean' && r.about_user_id) {
       // Perfil limpio: sin texto ni ciudad, colección y listas en privado, y fuera los comentarios que dejó.
+      run('DELETE FROM avatars WHERE user_id=?',r.about_user_id);
+      run('UPDATE merchants SET shop_name=NULL WHERE user_id=?',r.about_user_id);
       run('UPDATE users SET bio = NULL, location = NULL, public = 0, mod_note = ? WHERE id = ?', note, r.about_user_id);
       for (const g of all<{ id: number }>('SELECT id FROM garage WHERE user_id = ? AND photo IS NOT NULL', r.about_user_id)) photos.push(g.id);
       run('UPDATE garage SET photo = NULL WHERE user_id = ?', r.about_user_id);
@@ -143,7 +153,11 @@ export async function resolveReport(fd: FormData) {
 export async function unsuspend(fd: FormData) {
   const user = await requireUser('/admin/denuncias');
   if (!isAdmin(user)) redirect('/');
-  run('UPDATE users SET suspended = 0, suspended_reason = NULL WHERE id = ?', Number(str(fd, 'user')));
+  const id=Number(str(fd,'user'));
+  tx(()=>{
+    if (run('UPDATE users SET suspended=0, suspended_reason=NULL WHERE id=? AND suspended=1',id).changes)
+      audit(user.id,'member.restore','#'+id,'');
+  });
   redirect('/admin/denuncias?ver=cerradas&ok=1');
 }
 
@@ -163,6 +177,11 @@ export async function deleteAccount(fd: FormData) {
   const gone = `eliminado_${user.id}`;
   let minePosts: number[] = [];
   tx(() => {
+    if (hasBillingCommitment(user.id))
+      redirect('/cuenta?error='+encodeURIComponent('Finaliza tu suscripción o espera a que caduque la sesión de Stripe antes de borrar la cuenta.'));
+    if (paymentInProgress('member',user.id)) redirect('/cuenta?error=revision');
+    run('DELETE FROM avatars WHERE user_id=?',user.id);
+    run('DELETE FROM merchants WHERE user_id=?',user.id);
     closeDeals('seller_id = ?', user.id, 'gone');
     for (const l of all<{ id: number }>(`SELECT id FROM listings WHERE seller_id = ? AND status = 'active'`, user.id)) closeDeals('listing_id = ?', l.id, 'gone');
     closeDeals('buyer_id = ?', user.id, 'gone');

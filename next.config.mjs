@@ -12,7 +12,7 @@ const CSP = [
   "worker-src 'self' blob: data:",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  "form-action 'self' https://checkout.stripe.com https://connect.stripe.com https://billing.stripe.com",
   "frame-ancestors 'none'",
 ].join('; ');
 

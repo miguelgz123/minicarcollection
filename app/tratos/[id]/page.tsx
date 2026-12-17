@@ -1,3 +1,6 @@
+import { orderFor, paused } from '@/lib/commerce';
+import { paymentMode } from '@/lib/orders.mjs';
+import { euros } from '@/lib/fees.mjs';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -19,13 +22,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('Trato') };
 }
 
-export default async function Trato({ params }: { params: Promise<{ id: string }> }) {
+export default async function Trato({ params,searchParams }: { params: Promise<{ id: string }>; searchParams:Promise<{error?:string}> }) {
   const id = Number((await params).id);
   const user = await requireUser(`/tratos/${id}`);
-  const { t, money, date, dateTime } = await i18n();
+  const { t, money, date, dateTime,locale } = await i18n();
   const d = getDeal(id, user.id);
   if (!d) notFound();
   const selling = d.seller_id === user.id;
+  const order = orderFor(d.id);
+  const sandbox = paymentMode()==='sandbox' && (!order || order.mode==='sandbox');
+  const hold = !!order && (order.state==='pending' || !!order.dispute || paused(order.id));
+  const orderError = (await searchParams).error;
   // Abrir la conversación la marca como leída.
   run(`UPDATE deals SET ${selling ? 'seller_seen' : 'buyer_seen'} = datetime('now') WHERE id = ?`, d.id);
   const msgs = messagesOf(d.id);
@@ -38,8 +45,8 @@ export default async function Trato({ params }: { params: Promise<{ id: string }
 
   // Qué le toca hacer a cada uno en cada paso.
   const next: { step: string; label: string; help: string } | null =
-    d.status === 'open' && selling ? { step: 'accept', label: t('Aceptar y reservar'), help: t('El coche deja de verse a la venta mientras cerráis el trato.') }
-    : d.status === 'accepted' && !selling ? { step: 'paid', label: t('He pagado'), help: t('Paga a @{who} por el medio que acordéis y márcalo aquí.', { who: d.seller }) }
+    hold ? null : d.status === 'open' && selling ? { step: 'accept', label: t('Aceptar y reservar'), help: t('El coche deja de verse a la venta mientras cerráis el trato.') }
+    : d.status === 'accepted' && !selling && sandbox ? {step:'paid', label:t('Simular pago'),help:t('Se simula el pago de todo el pedido. No se mueve dinero.')}
     : d.status === 'paid' && selling ? { step: 'shipped', label: t('Lo he enviado'), help: t('Comprueba que has recibido el pago antes de enviar.') }
     : d.status === 'shipped' && !selling ? { step: 'received', label: t('Lo he recibido'), help: t('Al confirmarlo, el coche pasa a tu garaje y podéis valoraros.') }
     : null;
@@ -61,7 +68,7 @@ export default async function Trato({ params }: { params: Promise<{ id: string }
     : d.status === 'accepted' ? t('Si el pago no se marca antes del {date}, el trato se cancela y el coche vuelve a estar a la venta.', { date: limit })
     : d.status === 'paid' ? t('Si el envío no se marca antes del {date}, el trato se cierra y lo revisa un moderador.', { date: limit })
     : t('Si el comprador no dice nada antes del {date}, el trato se dará por recibido. Si el coche no llega, hay que denunciarlo antes.', { date: limit });
-  const canCancel = ['open', 'accepted'].includes(d.status) || (d.status === 'paid' && selling);
+  const canCancel = !hold && (['open', 'accepted'].includes(d.status) || (d.status === 'paid' && selling && sandbox));
 
   return (
     <div className="ch">
@@ -94,23 +101,30 @@ export default async function Trato({ params }: { params: Promise<{ id: string }
             ))}
           </ol>
         )}
+        {orderError==='payment' && <p className="flash err">{t('Revisa la cuenta de cobro y la tarifa del anuncio antes de aceptar.')}</p>}
+        {order && <div className="mc-order-link">
+          <span>{t('Pedido')} #{order.id} · {euros(order.subtotal+order.shipping,locale)}</span>
+          <Link className="btn sm" href={'/pedido/'+order.id}>{!selling && !sandbox && d.status==='accepted' ? t('Revisar y pagar') : t('Ver pedido')}</Link>
+        </div>}
+        {d.tracking && <p className="small">{t('Seguimiento')} · <strong>{d.tracking}</strong></p>}
         {!closed && (
           <section className="ch-next">
             {next ? (
               <form action={dealStep} className="ch-do">
                 <input type="hidden" name="deal" value={d.id} />
                 <input type="hidden" name="step" value={next.step} />
+                {next.step==='shipped' && <label>{t('Transportista y seguimiento')}<input name="tracking" maxLength={100} minLength={3} required={!sandbox} /></label>}
                 <ConfirmButton title={t('¿Marcar «{label}»?', { label: next.label })} confirmLabel={next.label} body={<p>{next.help} {t('Este paso queda registrado y la otra persona lo verá.')}</p>}>
                   {next.label}
                 </ConfirmButton>
                 <span className="muted small">{next.help}</span>
               </form>
             ) : (
-              <p className="muted" style={{ margin: 0 }}>{waiting}</p>
+              <p className="muted" style={{ margin: 0 }}>{hold ? t('Consulta el estado del pedido antes de continuar.') : waiting}</p>
             )}
-            <p className="small">{deadline}</p>
+            {!hold && <p className="small">{deadline}</p>}
             <p className="muted small">
-              {t('El pago y el envío los acordáis entre vosotros: la web no cobra ni custodia el dinero y no puede garantizar la operación.')}
+              {sandbox ? t('Simulación local. No se mueve dinero.') : t('Paga solo desde el pedido. Stripe confirma el pago directamente en la cuenta del vendedor.')}
             </p>
             <div className="trato-alt">
               {d.status === 'open' && selling && (
@@ -123,13 +137,13 @@ export default async function Trato({ params }: { params: Promise<{ id: string }
                 <form action={dealStep}>
                   <input type="hidden" name="deal" value={d.id} /><input type="hidden" name="step" value="cancel" />
                   <ConfirmButton className="link" danger title={t('¿Cancelar este trato?')} confirmLabel={t('Sí, cancelar')}
-                    body={<p>{d.status === 'open' ? t('Se cerrará la conversación.') : d.status === 'paid' ? t('Devuelve antes el dinero. El anuncio se retira y un moderador comprobará la devolución.') : t('El coche volverá a estar a la venta. Si ya hubo un pago, acordad antes la devolución.')}</p>}>
+                    body={<p>{d.status === 'open' ? t('Se cerrará la conversación.') : d.status === 'paid' ? t('Devuelve antes el dinero. El anuncio se retira y un moderador comprobará la devolución.') : t('Se liberarán todas las piezas de este pedido con el mismo vendedor.')}</p>}>
                     {t('Cancelar el trato')}
                   </ConfirmButton>
                 </form>
               )}
             </div>
-            {d.status === 'paid' && !selling && past(NOSHIP_DAYS) && (
+            {!hold && d.status === 'paid' && !selling && past(NOSHIP_DAYS) && (
               <form action={dealStep}>
                 <input type="hidden" name="deal" value={d.id} /><input type="hidden" name="step" value="noship" />
                 <ConfirmButton className="link" danger title={t('¿Cerrar el trato porque no lo envía?')} confirmLabel={t('Sí, cerrar y avisar')}

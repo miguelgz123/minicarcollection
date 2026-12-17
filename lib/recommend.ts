@@ -1,3 +1,4 @@
+import { availableListing } from './orders.mjs';
 import { all } from './db';
 import { memo } from './memo';
 import type { Car } from './queries';
@@ -67,7 +68,7 @@ export function recommend(userId: number, limit = 10, skip: string[] = []): Pick
   if (ids.length) take(`SELECT ${COLS} FROM cars WHERE id IN (${marks(ids.length)}) AND ${OK}`, ...ids);
   for (const r of all<{ car_id: string }>('SELECT car_id FROM garage WHERE user_id = ? UNION SELECT car_id FROM wishlist WHERE user_id = ?', userId, userId)) pool.delete(r.car_id);
   for (const id of skip) pool.delete(id);
-  const selling = new Set(all<{ car_id: string }>(`SELECT DISTINCT car_id FROM listings WHERE status = 'active' AND seller_id != ?`, userId).map((r) => r.car_id));
+  const selling = new Set(all<{ car_id: string }>(`SELECT DISTINCT car_id FROM listings l WHERE ${availableListing()} AND seller_id != ?`, userId).map((r) => r.car_id));
 
   const day = new Date().toISOString().slice(0, 10);
   const now = new Date().getFullYear();

@@ -98,7 +98,7 @@ function useTeclado(path: string) {
 }
 
 /** Barra inferior del móvil, como la de una app: las cuatro secciones del menú y el menú del usuario. */
-export function TabBar({ user, unread }: { user: string | null; unread: number }) {
+export function TabBar({ user, unread,admin }: { admin?:boolean; user: string | null; unread: number }) {
   const path = usePathname();
   const { t } = useI18n();
   useTeclado(path);
@@ -123,7 +123,7 @@ export function TabBar({ user, unread }: { user: string | null; unread: number }
           </Link>
         );
       })}
-      <UserMenu tab user={user} unread={unread} modo />
+      <UserMenu tab admin={admin} user={user} unread={unread} modo />
     </nav>
   );
 }

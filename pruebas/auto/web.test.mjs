@@ -16,6 +16,8 @@ const PORT = 3290, SMTP = 3291, URL_ = `http://127.0.0.1:${PORT}`;
 const ENV = {
   ...process.env, NODE_ENV: 'production', DATA_DIR: DATA, BACKUP_DIR: path.join(TMP, 'copias'), SITE_URL: 'https://prueba.example', SMTP_URL: `smtp://127.0.0.1:${SMTP}`, MAIL_FROM: 'Prueba <avisos@prueba.example>',
   LEGAL_OWNER: 'Titular de prueba', LEGAL_TAX_ID: '00000000T', LEGAL_ADDRESS: 'Calle de prueba', LEGAL_EMAIL: 'hola@prueba.example', LEGAL_HOSTING: 'Prueba (España)', PRUEBA_LOCAL: '', ADMIN_USER_IDS: '3',
+  STRIPE_LIVE:'',STRIPE_SECRET_KEY:'',STRIPE_WEBHOOK_SECRET:'',STRIPE_CONNECT_WEBHOOK_SECRET:'',
+  EBAY_CLIENT_ID:'',EBAY_CLIENT_SECRET:'',PRECIOS_EBAY_AGREGADOS:'0',FAL_KEY:'',FEATURE_3D:'0',
 };
 const mails = [];
 let server, smtp, db;
@@ -92,7 +94,8 @@ before(async () => {
   const imp = spawnSync(process.execPath, ['scripts/import-catalog.mjs'], { cwd: ROOT, env: ENV, encoding: 'utf8' });
   assert.equal(imp.status, 0, imp.stderr);
   smtp = smtpSink().listen(SMTP, '127.0.0.1');
-  server = spawn(process.execPath, [NEXT, 'start', '-p', String(PORT)], { cwd: ROOT, env: ENV, stdio: ['ignore', 'pipe', 'pipe'] });
+  // La prueba de arranque anterior mantiene la protección de producción. Aquí simulamos los cargos en local.
+  server = spawn(process.execPath, [NEXT, 'start', '-H','127.0.0.1','-p', String(PORT)], { cwd: ROOT, env: {...ENV,PRUEBA_LOCAL:'1',STRIPE_SECRET_KEY:'',STRIPE_LIVE:''}, stdio: ['ignore', 'pipe', 'pipe'] });
   server.log = ''; server.stdout.on('data', (d) => (server.log += d)); server.stderr.on('data', (d) => (server.log += d));
   await until(() => fetch(`${URL_}/salud`).then((r) => r.ok, () => false), 'arranque', 40000).catch((e) => { throw new Error(`${e.message}\n${server.log}`); });
   db = new DatabaseSync(path.join(DATA, 'app.db'));
@@ -135,9 +138,21 @@ test('registro, con validación y correo opcional', async () => {
   assert.equal(db.prepare('SELECT COUNT(*) n FROM sessions WHERE token = ?').get(ana.jar.get('g164_sid')).n, 0);
 });
 
+test('antes de publicar se aceptan las tarifas vigentes', async () => {
+  const path='/vender?coche='+encodeURIComponent(car);
+  const form=await ana.form(path,'name="price"');
+  assert.ok(form.tariff && form.plan);
+  assert.match(await ana.post(path,{...form,price:'10'}),/error=/);
+  assert.match(await ana.post(path,{...form,price:'10',fees:'1',tariff:'0'}),/error=/);
+  assert.match(await ana.post(path,{...form,price:'10',fees:'1',plan:'shop'}),/error=/);
+  assert.match(await ana.post(path,{...form,price:'10',fees:'1',packaging:'Blíster',card_condition:'Sin cartón'}),/error=/);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM listings').get().n,0);
+});
+
 test('anuncio y trato completo, con valoración', async () => {
-  assert.match(await ana.send(`/vender?coche=${encodeURIComponent(car)}`, 'name="price"', { price: '12,50', condition: 'Como nuevo', packaging: 'Suelto', description: 'De prueba' }), /ok=pub/);
+  assert.match(await ana.send(`/vender?coche=${encodeURIComponent(car)}`, 'name="price"', { fees:'1', price: '12,50', condition: 'Como nuevo', packaging: 'Suelto',card_condition:'Impecable',description:'De prueba' }), /ok=pub/);
   listing = db.prepare('SELECT id FROM listings').get().id;
+  assert.equal(db.prepare('SELECT card_condition FROM listings WHERE id=?').get(listing).card_condition,'Sin cartón');
   assert.equal((await new Visitor().html(`/anuncio/${listing}`)).status, 200);
   deal = Number((await bea.send(`/anuncio/${listing}`, 'name="listing"')).match(/\/tratos\/(\d+)/)[1]);
   const p = `/tratos/${deal}`;
@@ -213,7 +228,7 @@ test('un ladrón no conserva la cuenta tras el cambio de contraseña, y la dueñ
 });
 
 const publish = async (v, extra = {}) => {
-  const to = await v.send(`/vender?coche=${encodeURIComponent(car)}`, 'name="price"', { price: '10', condition: 'Como nuevo', packaging: 'Suelto', ...extra });
+  const to = await v.send(`/vender?coche=${encodeURIComponent(car)}`, 'name="price"', { fees:'1', price: '10', condition: 'Como nuevo', packaging: 'Suelto', ...extra });
   return /ok=pub/.test(to) ? db.prepare('SELECT MAX(id) i FROM listings').get().i : to;
 };
 const status = (d) => db.prepare('SELECT d.status, l.status l FROM deals d JOIN listings l ON l.id = d.listing_id WHERE d.id = ?').get(d);
@@ -274,8 +289,12 @@ test('no se puede insistir abriendo tratos, y bloquear funciona', async () => {
   const form = await ana.form(`/anuncio/${l}`, 'name="listing"');
   for (let i = 0; i < 2; i++) { const to = await ana.post(`/anuncio/${l}`, form); await ana.send(to, 'value="cancel"'); }
   assert.match(await ana.post(`/anuncio/${l}`, form), /error=/);
+  assert.doesNotMatch((await ana.html(`/anuncio/${l}`)).text,/name="listing"/);
+  // La persona bloqueada deja de ver el formulario. Una pestaña que ya lo tenía abierto tampoco puede enviarlo.
+  const beforeBlock=await eva.form(`/anuncio/${l}`, 'name="listing"');
   await bea.send('/u/eva_prueba', 'Bloquear a este usuario');
-  assert.match(await eva.send(`/anuncio/${l}`, 'name="listing"'), /error=/);
+  assert.doesNotMatch((await eva.html(`/anuncio/${l}`)).text,/name="listing"/);
+  assert.match(await eva.post(`/anuncio/${l}`,beforeBlock), /error=/);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM deals WHERE listing_id = ? AND buyer_id = 3').get(l).n, 0);
 });
 
@@ -414,9 +433,9 @@ test('eBay con el interruptor encendido: la ficha con su bloque; las tarjetas de
   // Segundo servidor sobre la misma base, con el interruptor encendido, claves de mentira y tope diario 0: si falta
   // la caché no se pide nada a eBay (no sale ninguna llamada). La caché lleva datos ficticios (mediana 77,77 €).
   const PORT2 = 3292, URL2 = `http://127.0.0.1:${PORT2}`;
-  const s2 = spawn(process.execPath, [NEXT, 'start', '-p', String(PORT2)], {
+  const s2 = spawn(process.execPath, [NEXT, 'start', '-H', '127.0.0.1', '-p', String(PORT2)], {
     cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...ENV, PRECIOS_EBAY_AGREGADOS: '1', EBAY_CLIENT_ID: 'prueba-ficticia', EBAY_CLIENT_SECRET: 'prueba-ficticia', PRECIOS_EBAY_TOPE_DIA: '0', PRECIOS_EBAY_MERCADO: 'EBAY_ES' },
+    env: { ...ENV, PRUEBA_LOCAL:'1', PRECIOS_EBAY_AGREGADOS: '1', EBAY_CLIENT_ID: 'prueba-ficticia', EBAY_CLIENT_SECRET: 'prueba-ficticia', PRECIOS_EBAY_TOPE_DIA: '0', PRECIOS_EBAY_MERCADO: 'EBAY_ES' },
   });
   s2.log = ''; s2.stdout.on('data', (d) => (s2.log += d)); s2.stderr.on('data', (d) => (s2.log += d));
   try {

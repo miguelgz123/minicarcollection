@@ -1,3 +1,7 @@
+import { availableListing } from '@/lib/orders.mjs';
+import { ListingPrice, ListingPackaging } from '@/components/commerce/ListingPrice';
+import { Availability } from '@/components/commerce/Availability';
+import { commerceFor } from '@/lib/commerce';
 import { flat } from '@/lib/safe';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -5,8 +9,8 @@ import { CarImage } from '@/components/CarImage';
 import { MorePages, CarCard, Flash } from '@/components/ui';
 import { get } from '@/lib/db';
 import { PhotoField, SubmitButton } from '@/components/client';
-import { garageOf, getCar, type Car } from '@/lib/queries';
-import { CONDITIONS, PACKAGINGS } from '@/lib/format';
+import { garageOf, getCar, getListing,listingPhoto, type Car } from '@/lib/queries';
+import { CONDITIONS } from '@/lib/format';
 import { requireUser } from '@/lib/auth';
 import { createListing } from '@/app/actions';
 import { i18n } from '@/lib/i18n';
@@ -19,15 +23,23 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('Vender un coche') };
 }
 
-type SP = Promise<{ coche?: string; garaje?: string; error?: string; pag?: string }>;
+type SP = Promise<{ editar?:string; coche?: string; garaje?: string; error?: string; pag?: string }>;
 
 export default async function Vender({ searchParams }: { searchParams: SP }) {
   const sp = flat(await searchParams);
   const user = await requireUser('/vender');
   const { t, tn, money, locale } = await i18n();
+  const {m,mode,tariff,plan,ready} = commerceFor(user.id);
   let car: Car | undefined;
   let g: { id: number; car_id: string; condition: string; packaging: string } | undefined;
-  if (sp.garaje) {
+  const edit=sp.editar?getListing(Number(sp.editar)):null;
+  if (sp.editar && (!edit || edit.seller_id!==user.id || edit.status!=='active')) {
+    return <p className="flash err">{t('No se puede editar este anuncio.')} <Link href="/ventas">{t('Mis ventas')}</Link></p>;
+  }
+  const title=edit?t('Editar anuncio'):t('Publicar anuncio');
+  if (edit) {
+    car=getCar(edit.car_id);
+  } else if (sp.garaje) {
     g = get('SELECT id, car_id, condition, packaging FROM garage WHERE id = ? AND user_id = ?', Number(sp.garaje), user.id);
     if (g) car = getCar(g.car_id);
   } else if (sp.coche) {
@@ -43,6 +55,8 @@ export default async function Vender({ searchParams }: { searchParams: SP }) {
       <>
         <h1>{t('Vender un coche')}</h1>
         <p className="muted">{t('Elige qué coche de tu garaje quieres anunciar. ¿No lo tienes guardado? Búscalo en el')} <Link href="/descubrir">{t('catálogo')}</Link> {t('y pulsa «Vender este coche».')} {t('¿Es de una marca sin catálogo o no lo encuentras?')} <Link href="/garaje/nuevo?desde=vender">{t('Añádelo a mano')}</Link>.</p>
+        <Flash error={sp.error} />
+        <Availability mode={mode} ready={ready} />
         <div className="grid">
           {items.map((it, i) => (
             <CarCard key={it.gid} car={it} eager={i < 8} href={`/vender?garaje=${it.gid}`}>
@@ -62,19 +76,20 @@ export default async function Vender({ searchParams }: { searchParams: SP }) {
     );
   }
 
-  const cheapest = get<{ p: number; n: number }>(`SELECT MIN(price) p, COUNT(*) n FROM listings WHERE car_id = ? AND status = 'active'`, car.id);
+  const cheapest = get<{ p: number; n: number }>(`SELECT MIN(price) p, COUNT(*) n FROM listings l WHERE car_id = ? AND ${availableListing()}`, car.id);
   const lastSale = get<{ price: number }>(`SELECT price FROM listings WHERE car_id = ? AND status = 'sold' ORDER BY sold_at DESC LIMIT 1`, car.id);
   // El precio se escribe y se guarda siempre en euros; solo cambia el separador decimal según el idioma.
-  const suggested = (cheapest?.p ?? lastSale?.price)?.toFixed(2) ?? '';
-  const ref = precioPropioDe(car, { packaging: g?.packaging });
+  const suggested = (edit?.price ?? cheapest?.p ?? lastSale?.price)?.toFixed(2) ?? '';
+  const ref = precioPropioDe(car, { packaging: edit?.packaging??g?.packaging });
 
   return (
     <>
-      <p className="crumbs"><Link href="/vender">{t('Vender')}</Link> › {t('Publicar anuncio')}</p>
-      <h1>{t('Publicar anuncio')}</h1>
+      <p className="crumbs"><Link href="/vender">{t('Vender')}</Link> › {title}</p>
+      <h1>{title}</h1>
       <Flash error={sp.error} />
       <div className="detail">
-        <div className="detail-img"><CarImage src={car.image_url} alt={car.name} color={car.color} width={900} eager /></div>
+        <div className="detail-img">{edit?.photo ? <img className="real" src={listingPhoto(edit.id,edit.photo)} alt={car.name}/> :
+          <CarImage src={car.image_url} alt={car.name} color={car.color} width={900} eager />}</div>
         <form action={createListing} className="panel form-col">
           <h2>{car.name}</h2>
           <p className="muted">{[car.maker, car.year, car.series, car.color].filter(Boolean).join(' · ')}</p>
@@ -83,17 +98,18 @@ export default async function Vender({ searchParams }: { searchParams: SP }) {
             {lastSale && <li><span className="muted">{t('Última venta aquí')}</span> <strong>{money(lastSale.price)}</strong></li>}
             <li><PrecioLinea p={ref} /></li>
           </ul>
+          {edit && <><input type="hidden" name="edit" value={edit.id}/><input type="hidden" name="revision" value={edit.revision}/></>}
           {g ? <input type="hidden" name="gid" value={g.id} /> : <input type="hidden" name="car_id" value={car.id} />}
-          <PhotoField />
-          <label>{t('Tu precio (€)')}<input name="price" inputMode="decimal" required defaultValue={locale === 'es' ? suggested.replace('.', ',') : suggested} placeholder={locale === 'es' ? '0,00' : '0.00'} aria-describedby="price-help" />
-            <span id="price-help" className="small">{t('Tú decides el precio. Arriba tienes lo que piden otros vendedores y la última venta, si las hay.')}</span></label>
-          <label>{t('Estado')}<select name="condition" defaultValue={g?.condition ?? 'Como nuevo'}>{CONDITIONS.map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></label>
-          <label>{t('Formato')}<select name="packaging" defaultValue={g?.packaging ?? 'Suelto'}>{PACKAGINGS.map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></label>
-          <label className="check"><input type="checkbox" name="lot" value="1" aria-describedby="lot-help" /> {t('Es un lote de varios coches')}</label>
+          <Availability mode={mode} ready={ready} />
+          <PhotoField help={edit?.photo?t('Si no subes otra imagen, conservaremos la actual.'):mode==='sandbox'?undefined:t('Necesitas una foto real del artículo para poder venderlo.')} />
+          <label>{t('Estado')}<select name="condition" defaultValue={edit?.condition ?? g?.condition ?? 'Como nuevo'}>{CONDITIONS.map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></label>
+          <ListingPackaging initial={edit?.packaging ?? g?.packaging} grade={edit?.card_condition} />
+          <ListingPrice price={suggested} tariff={tariff} plan={plan} country={m?.country} local={edit?!!edit.domestic:undefined} shipping={edit?(edit.shipping/100).toFixed(2):'0'} />
+          <label className="check"><input type="checkbox" name="lot" value="1" defaultChecked={!!edit?.is_lot} aria-describedby="lot-help" /> {t('Es un lote de varios coches')}</label>
           <span id="lot-help" className="small muted">{t('Márcalo si vendes este coche junto con otros por un solo precio. Cuenta en la descripción qué coches entran.')}</span>
-          <label>{t('Descripción')}<textarea name="description" rows={4} maxLength={600} placeholder={t('Detalles del estado, del cartón, envío…')} /></label>
+          <label>{t('Descripción')}<textarea name="description" defaultValue={edit?.description??''} rows={4} maxLength={600} placeholder={t('Detalles del estado, del cartón, envío…')} /></label>
           <div className="row">
-            <SubmitButton className="btn big-btn" pendingText={t('Publicando…')}>{t('Publicar anuncio')}</SubmitButton>
+            {ready && <SubmitButton className="btn big-btn" pendingText={t('Guardando…')}>{edit?t('Guardar cambios'):title}</SubmitButton>}
             <Link href={g ? '/garaje' : '/vender'} className="btn ghost">{t('Cancelar')}</Link>
           </div>
         </form>

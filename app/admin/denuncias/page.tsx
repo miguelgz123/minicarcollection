@@ -29,7 +29,8 @@ export default async function Denuncias({ searchParams }: { searchParams: Promis
         <Link href="/admin/sugerencias">{t('Avisos del catálogo')}</Link>
       </nav>
       {sp.ok && <p className="flash ok" role="status">{t('Decisión guardada.')}</p>}
-      {sp.error && <p className="flash err" role="alert">{t('Para retirar un anuncio, una publicación o una ficha, o suspender una cuenta, hay que escribir el motivo: es lo que verá el usuario afectado.')}</p>}
+      {sp.error==='protegido' && <p className="flash err" role="alert">{t('Hay un pago, una suscripción, una disputa o una cuenta protegida. Revisa la operación antes de actuar.')}</p>}
+      {sp.error==='motivo' && <p className="flash err" role="alert">{t('Para retirar un anuncio, una publicación o una ficha, o suspender una cuenta, hay que escribir el motivo: es lo que verá el usuario afectado.')}</p>}
       {list.length === 0 ? <p className="empty" style={{ marginTop: 18 }}>{closed ? t('Aún no hay denuncias resueltas.') : t('No hay denuncias pendientes.')}</p> : (
         <ul className="reports">
           {list.map((r) => (
